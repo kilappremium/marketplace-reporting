@@ -6,6 +6,8 @@ const PAGE_TITLES = {
   '/ads': { title: 'Performance Marketing', sub: 'Reporting Shopee Ads · TikTok Ads · Meta Ads' },
   '/affiliate': { title: 'Affiliate Reporting', sub: 'Monthly · Weekly · Paid Partnership' },
   '/livestream': { title: 'Livestream Reporting', sub: 'Performa sesi live per platform' },
+  '/analytics': { title: 'Analytics', sub: 'Detail laporan marketplace harian' },
+  '/garansi': { title: 'Tracker Garansi', sub: 'Pencatatan proses garansi marketplace' },
   '/input': { title: 'Input Data', sub: 'Tambah data baru ke sistem' },
 }
 

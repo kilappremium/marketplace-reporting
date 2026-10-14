@@ -26,6 +26,15 @@ const MENU = [
       },
       { label: 'Affiliate', href: '/affiliate', icon: '◉' },
       { label: 'Livestream', href: '/livestream', icon: '▶' },
+      {
+        label: 'Marketplace Report',
+        href: '/analytics',
+        icon: '▤',
+        submenu: [
+          { label: 'Analytics', href: '/analytics' },
+          { label: 'Tracker Garansi', href: '/garansi' },
+        ],
+      },
     ]
   },
   {
@@ -44,9 +53,13 @@ const PLATFORM_COLORS = {
 
 export default function Sidebar({ collapsed, setCollapsed, activePlatform, setActivePlatform }) {
   const pathname = usePathname()
-  const [openSubmenu, setOpenSubmenu] = useState(
-    pathname.startsWith('/ads') ? 'Performance Marketing' : null
-  )
+  const [openSubmenu, setOpenSubmenu] = useState(() => {
+    if (pathname.startsWith('/ads')) return 'Performance Marketing'
+    if (pathname.startsWith('/analytics') || pathname.startsWith('/garansi')) {
+      return 'Marketplace Report'
+    }
+    return null
+  })
   const [user, setUser] = useState(null)
 
   useEffect(() => {
@@ -128,8 +141,14 @@ export default function Sidebar({ collapsed, setCollapsed, activePlatform, setAc
               }}>{group.group}</p>
             )}
             {group.items.map(item => {
-              const active = pathname === item.href ||
-                (item.href !== '/' && pathname.startsWith(item.href))
+              const active = item.submenu
+                ? item.submenu.some((sub) =>
+                    sub.href
+                      ? pathname === sub.href || pathname.startsWith(`${sub.href}/`)
+                      : pathname.startsWith(item.href)
+                  ) || pathname === item.href || pathname.startsWith(`${item.href}?`)
+                : pathname === item.href ||
+                  (item.href !== '/' && pathname.startsWith(item.href))
               const isOpen = openSubmenu === item.label
 
               return (
@@ -233,14 +252,21 @@ export default function Sidebar({ collapsed, setCollapsed, activePlatform, setAc
                       overflow: 'hidden',
                     }}>
                       {item.submenu.map((sub, idx) => {
-                        const pc = PLATFORM_COLORS[sub.key]
-                        const isActive = activePlatform === sub.key && pathname.startsWith('/ads')
+                        const pc = PLATFORM_COLORS[sub.key] || {
+                          bg: '#FFF3ED', text: '#993C1D', dot: '#FF6B35',
+                        }
+                        const href = sub.href || `/ads?platform=${sub.key}`
+                        const isActive = sub.href
+                          ? pathname === sub.href || pathname.startsWith(`${sub.href}/`)
+                          : activePlatform === sub.key && pathname.startsWith('/ads')
                         return (
                           <Link
-                            key={sub.key}
-                            href={`/ads?platform=${sub.key}`}
+                            key={sub.href || sub.key}
+                            href={href}
                             style={{ textDecoration: 'none' }}
-                            onClick={() => setActivePlatform && setActivePlatform(sub.key)}>
+                            onClick={() => {
+                              if (sub.key && setActivePlatform) setActivePlatform(sub.key)
+                            }}>
                             <div style={{
                               display: 'flex',
                               alignItems: 'center',
