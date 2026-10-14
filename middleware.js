@@ -27,6 +27,14 @@ export async function middleware(request) {
     },
   );
 
+  const pathname = request.nextUrl.pathname;
+  const isMarketplaceSyncApi = pathname === "/api/marketplace/sync";
+  const isCronSyncApi = pathname.startsWith("/api/cron/");
+
+  if (isMarketplaceSyncApi || isCronSyncApi) {
+    return response;
+  }
+
   const {
     data: { user },
   } = await supabase.auth.getUser();

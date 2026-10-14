@@ -2,24 +2,21 @@
 import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../../lib/supabase'
 import {
+  fetchLivestreamRows,
+  LIVESTREAM_BRANDS,
+  LIVESTREAM_JADWAL,
+  LIVESTREAM_PLATFORMS,
+  uniqueSorted,
+} from '../../lib/livestream'
+import { previousComparisonRange } from '../../lib/marketplace/pengunjungPeriode'
+import {
   LineChart, Line, XAxis, YAxis, CartesianGrid,
   Tooltip, ResponsiveContainer, BarChart, Bar, Legend
 } from 'recharts'
 
-// ─── Constants ────────────────────────────────────────────
-const PLATFORMS = ['Shopee','Tiktok']
-const BRANDS = ['Kilap Premium', 'Purfress', 'Pusat Pengkilap', 'KP Affiliate Internal']
-
-const JADWAL_SESI = [
-  'SHOPEE | Shift 1 (06.00 - 12.00)',
-  'SHOPEE | Shift 2 (12.00 - 18.00)',
-  'SHOPEE | Shift 3 (18.00 - 00.00)',
-  'SHOPEE | Shift 4 (00.00 - 06.00)',
-  'TIKTOK | Shift 1 (06.00 - 12.00)',
-  'TIKTOK | Shift 2 (12.00 - 18.00)',
-  'TIKTOK | Shift 3 (18.00 - 00.00)',
-  'TIKTOK | Shift 4 (00.00 - 06.00)',
-]
+const PLATFORMS = LIVESTREAM_PLATFORMS
+const BRANDS = LIVESTREAM_BRANDS
+const JADWAL_SESI = LIVESTREAM_JADWAL
 
 const EMPTY_FORM = {
   tanggal: new Date().toISOString().split('T')[0],
@@ -110,7 +107,6 @@ export default function LivestreamPage() {
 
   useEffect(() => {
     fetchData()
-    fetchHosts()
   }, [])
 
   useEffect(() => {
@@ -120,35 +116,15 @@ export default function LivestreamPage() {
   async function fetchData() {
     setLoading(true)
     const tahun = new Date().getFullYear()
-    const { data: rows } = await supabase
-      .from('livestream')
-      .select('*')
-      .gte('tanggal', `${tahun}-01-01`)
-      .order('tanggal', { ascending: false })
-    setData(rows || [])
-    setLoading(false)
-  }
-
-  async function fetchHosts() {
-    // Ambil tanggal 30 hari lalu
-    const thirtyDaysAgo = new Date()
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30)
-    const fromDate = thirtyDaysAgo.toISOString().split('T')[0]
-
-    const { data } = await supabase
-      .from('livestream')
-      .select('nama_host')
-      .gte('tanggal', fromDate)
-      .not('nama_host', 'is', null)
-      .neq('nama_host', '')
-
-    if (data) {
-      // Ambil nama unik dan urutkan A-Z
-      const unique = [...new Set(data.map(r => r.nama_host))]
-        .filter(Boolean)
-        .sort()
-      setHostList(unique)
+    try {
+      const rows = await fetchLivestreamRows({ gte: `${tahun}-01-01` })
+      setData(rows)
+      setHostList(uniqueSorted(rows.map((row) => row.nama_host)))
+    } catch (err) {
+      setNotif(`error:${err.message || 'Gagal memuat data livestream'}`)
+      setData([])
     }
+    setLoading(false)
   }
 
   function handleChange(e) {
@@ -225,7 +201,6 @@ export default function LivestreamPage() {
     setForm(EMPTY_FORM)
     setShowForm(false)
     fetchData()
-    fetchHosts()
     setTimeout(() => setNotif(''), 3000)
   }
 
@@ -267,6 +242,7 @@ Analisis performa livestream berikut dalam Bahasa Indonesia, maksimal 3 paragraf
 Gunakan **bold** untuk angka atau insight penting.
 
 Filter aktif: ${filterInfo}
+Pembanding bulan kalender sebelumnya: ${prevLiveRange ? `${prevLiveRange.start} s/d ${prevLiveRange.end}` : '-'}
 Total sesi: ${totalSesi} sesi
 Total durasi: ${totalDurasi.toFixed(1)} jam
 
@@ -320,6 +296,7 @@ Berikan: ringkasan performa livestream, temuan penting (host terbaik, sesi terba
 Kamu memiliki data performa livestream berikut dan harus menjawab berdasarkan data ini.
 
 Filter aktif: ${filterInfo}
+Pembanding bulan kalender sebelumnya: ${prevLiveRange ? `${prevLiveRange.start} s/d ${prevLiveRange.end}` : '-'}
 Total sesi: ${totalSesi} sesi | Total durasi: ${totalDurasi.toFixed(1)} jam
 
 DATA METRIK:
@@ -385,40 +362,25 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
   })
 
   // ─── Data periode sebelumnya ──────────────────────────
+  const liveCompareRange = (filterStart && filterEnd)
+    ? { start: filterStart, end: filterEnd }
+    : filtered.length
+      ? (() => {
+          const sorted = filtered.map((r) => r.tanggal).sort()
+          return { start: sorted[0], end: sorted[sorted.length - 1] }
+        })()
+      : null
+  const prevLiveRange = liveCompareRange
+    ? previousComparisonRange(liveCompareRange.start, liveCompareRange.end)
+    : null
   const filteredPrev = (() => {
-    if (filterStart && filterEnd) {
-      const start  = new Date(filterStart)
-      const end    = new Date(filterEnd)
-      const durasi = Math.round((end - start) / (1000*60*60*24)) + 1
-      const prevEnd   = new Date(start); prevEnd.setDate(prevEnd.getDate() - 1)
-      const prevStart = new Date(prevEnd); prevStart.setDate(prevStart.getDate() - durasi + 1)
-      const ps = prevStart.toISOString().split('T')[0]
-      const pe = prevEnd.toISOString().split('T')[0]
-      return data.filter(r => {
-        if (filterHost     && r.nama_host !== filterHost)     return false
-        if (filterPlatform && r.platform  !== filterPlatform) return false
-        if (filterBrand    && r.brand     !== filterBrand)    return false
-        if (filterSesi     && r.jadwal_sesi !== filterSesi)   return false
-        return r.tanggal >= ps && r.tanggal <= pe
-      })
-    }
-    // Default: bandingkan dengan periode sama panjang sebelumnya
-    // Jika tidak ada filter tanggal, ambil data 30 hari sebelum data tertua di filtered
-    if (filtered.length === 0) return []
-    const dates   = filtered.map(r => r.tanggal).sort()
-    const oldest  = dates[0]
-    const newest  = dates[dates.length - 1]
-    const durasi  = Math.round((new Date(newest) - new Date(oldest)) / (1000*60*60*24)) + 1
-    const prevEnd   = new Date(oldest); prevEnd.setDate(prevEnd.getDate() - 1)
-    const prevStart = new Date(prevEnd); prevStart.setDate(prevStart.getDate() - durasi + 1)
-    const ps = prevStart.toISOString().split('T')[0]
-    const pe = prevEnd.toISOString().split('T')[0]
-    return data.filter(r => {
-      if (filterHost     && r.nama_host !== filterHost)     return false
-      if (filterPlatform && r.platform  !== filterPlatform) return false
-      if (filterBrand    && r.brand     !== filterBrand)    return false
-      if (filterSesi     && r.jadwal_sesi !== filterSesi)   return false
-      return r.tanggal >= ps && r.tanggal <= pe
+    if (!prevLiveRange) return []
+    return data.filter((r) => {
+      if (filterHost && r.nama_host !== filterHost) return false
+      if (filterPlatform && r.platform !== filterPlatform) return false
+      if (filterBrand && r.brand !== filterBrand) return false
+      if (filterSesi && r.jadwal_sesi !== filterSesi) return false
+      return r.tanggal >= prevLiveRange.start && r.tanggal <= prevLiveRange.end
     })
   })()
 
@@ -475,21 +437,31 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
     }
   }).filter(Boolean).sort((a,b) => b.gmv - a.gmv)
 
+  const jadwalOptions = uniqueSorted([
+    ...JADWAL_SESI,
+    ...data.map((row) => row.jadwal_sesi),
+  ])
+  const brandOptions = uniqueSorted([
+    ...BRANDS,
+    ...data.map((row) => row.brand),
+  ])
+
   // ─── Sales per Sesi ────────────────────────────────────
-  const perSesi = JADWAL_SESI.map(sesi => {
-    const rows = filtered.filter(r => r.jadwal_sesi === sesi)
-    if (rows.length === 0) return null
-    const gmv = sum(rows, 'gmv')
-    const durasi = sum(rows, 'durasi_jam')
-    return {
-      jadwal_sesi: sesi,
-      durasi_jam: durasi,
-      gmv,
-      gmv_per_jam: durasi > 0 ? gmv / durasi : 0,
-      produk_terjual: sum(rows, 'pesanan'),
-      sesi: rows.length,
-    }
-  }).filter(Boolean).sort((a,b) => b.gmv - a.gmv)
+  const perSesi = uniqueSorted(filtered.map((row) => row.jadwal_sesi))
+    .map((sesi) => {
+      const rows = filtered.filter((r) => r.jadwal_sesi === sesi)
+      const gmv = sum(rows, 'gmv')
+      const durasi = sum(rows, 'durasi_jam')
+      return {
+        jadwal_sesi: sesi,
+        durasi_jam: durasi,
+        gmv,
+        gmv_per_jam: durasi > 0 ? gmv / durasi : 0,
+        produk_terjual: sum(rows, 'pesanan'),
+        sesi: rows.length,
+      }
+    })
+    .sort((a, b) => b.gmv - a.gmv)
 
   // ─── Grafik tren ──────────────────────────────────────
   const grafikTren = Object.entries(
@@ -671,14 +643,14 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
                 <select name="brand" value={form.brand}
                   onChange={handleChange} style={selectStyle}>
                   <option value="">-- Pilih Brand --</option>
-                  {BRANDS.map(b => <option key={b} value={b}>{b}</option>)}
+                  {brandOptions.map(b => <option key={b} value={b}>{b}</option>)}
                 </select>
               </Field>
               <Field label="Jadwal Sesi" required>
                 <select name="jadwal_sesi" value={form.jadwal_sesi}
                   onChange={handleChange} style={selectStyle}>
                   <option value="">-- Pilih Sesi --</option>
-                  {JADWAL_SESI.map(s => <option key={s} value={s}>{s}</option>)}
+                  {jadwalOptions.map(s => <option key={s} value={s}>{s}</option>)}
                 </select>
               </Field>
             </div>
@@ -795,6 +767,7 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
             </p>
             <p style={{ margin:0, fontSize:13, color:'#999' }}>
               {filtered.length} sesi · Shopee & TikTok
+              {prevLiveRange ? ` · vs ${prevLiveRange.start} s/d ${prevLiveRange.end}` : ''}
             </p>
           </div>
           <button onClick={() => { setShowForm(true); setForm(EMPTY_FORM); setEditId(null) }}
@@ -835,7 +808,7 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
             <select value={filterBrand} onChange={e => setFilterBrand(e.target.value)}
               style={selectStyle}>
               <option value="">Semua brand</option>
-              {BRANDS.map(b => <option key={b} value={b}>{b}</option>)}
+              {brandOptions.map(b => <option key={b} value={b}>{b}</option>)}
             </select>
           </div>
           <div>
@@ -844,7 +817,7 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
             <select value={filterSesi} onChange={e => setFilterSesi(e.target.value)}
               style={selectStyle}>
               <option value="">Semua sesi</option>
-              {JADWAL_SESI.map(s => <option key={s} value={s}>{s}</option>)}
+              {jadwalOptions.map(s => <option key={s} value={s}>{s}</option>)}
             </select>
           </div>
           <div>

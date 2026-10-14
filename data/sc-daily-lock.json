@@ -1,0 +1,2847 @@
+{
+  "updatedAt": "2026-10-12T07:42:42.747Z",
+  "source": "seller_centre_shop_stats",
+  "sheet": "Pesanan Siap Dikirim",
+  "days": {
+    "2026-10-01": {
+      "omzet": 27452064,
+      "pesanan_masuk": 250,
+      "pesanan_batal": 11,
+      "omzet_batal": 1182876,
+      "pengunjung_toko": 13306,
+      "cancel_rate": 4.4,
+      "aov_order": 109808,
+      "visitor_cvr": 1.88
+    },
+    "2026-10-02": {
+      "omzet": 22531725,
+      "pesanan_masuk": 153,
+      "pesanan_batal": 6,
+      "omzet_batal": 1033246,
+      "pengunjung_toko": 11867,
+      "cancel_rate": 3.92,
+      "aov_order": 147266,
+      "visitor_cvr": 1.29
+    },
+    "2026-10-03": {
+      "omzet": 28503041,
+      "pesanan_masuk": 214,
+      "pesanan_batal": 12,
+      "omzet_batal": 1668090,
+      "pengunjung_toko": 12109,
+      "cancel_rate": 5.61,
+      "aov_order": 133192,
+      "visitor_cvr": 1.77
+    },
+    "2026-10-04": {
+      "omzet": 23925650,
+      "pesanan_masuk": 191,
+      "pesanan_batal": 19,
+      "omzet_batal": 2534936,
+      "pengunjung_toko": 11760,
+      "cancel_rate": 9.95,
+      "aov_order": 125265,
+      "visitor_cvr": 1.62
+    },
+    "2026-10-05": {
+      "omzet": 34070709,
+      "pesanan_masuk": 329,
+      "pesanan_batal": 7,
+      "omzet_batal": 520750,
+      "pengunjung_toko": 12792,
+      "cancel_rate": 2.13,
+      "aov_order": 103558,
+      "visitor_cvr": 2.57
+    },
+    "2026-10-06": {
+      "omzet": 36154442,
+      "pesanan_masuk": 354,
+      "pesanan_batal": 23,
+      "omzet_batal": 2324906,
+      "pengunjung_toko": 12192,
+      "cancel_rate": 6.5,
+      "aov_order": 102131,
+      "visitor_cvr": 2.9
+    },
+    "2026-10-07": {
+      "omzet": 48038367,
+      "pesanan_masuk": 1351,
+      "pesanan_batal": 44,
+      "omzet_batal": 2205125,
+      "pengunjung_toko": 30864,
+      "cancel_rate": 3.26,
+      "aov_order": 35558,
+      "visitor_cvr": 4.38
+    },
+    "2026-10-08": {
+      "omzet": 35883305,
+      "pesanan_masuk": 513,
+      "pesanan_batal": 24,
+      "omzet_batal": 1558928,
+      "pengunjung_toko": 21031,
+      "cancel_rate": 4.68,
+      "aov_order": 69948,
+      "visitor_cvr": 2.44
+    },
+    "2026-10-09": {
+      "omzet": 26399656,
+      "pesanan_masuk": 290,
+      "pesanan_batal": 21,
+      "omzet_batal": 1846391,
+      "pengunjung_toko": 13181,
+      "cancel_rate": 7.24,
+      "aov_order": 91033,
+      "visitor_cvr": 2.2
+    },
+    "2026-07-01": {
+      "omzet": 44735113,
+      "pesanan_masuk": 463,
+      "pesanan_batal": 31,
+      "omzet_batal": 2557473,
+      "pengunjung_toko": 16459,
+      "cancel_rate": 6.7,
+      "aov_order": 96620,
+      "visitor_cvr": 2.81
+    },
+    "2026-07-02": {
+      "omzet": 46151292,
+      "pesanan_masuk": 481,
+      "pesanan_batal": 39,
+      "omzet_batal": 3719525,
+      "pengunjung_toko": 16767,
+      "cancel_rate": 8.11,
+      "aov_order": 95949,
+      "visitor_cvr": 2.87
+    },
+    "2026-07-03": {
+      "omzet": 44418314,
+      "pesanan_masuk": 457,
+      "pesanan_batal": 39,
+      "omzet_batal": 4153379,
+      "pengunjung_toko": 15152,
+      "cancel_rate": 8.53,
+      "aov_order": 97195,
+      "visitor_cvr": 3.02
+    },
+    "2026-07-04": {
+      "omzet": 41379390,
+      "pesanan_masuk": 435,
+      "pesanan_batal": 50,
+      "omzet_batal": 5334166,
+      "pengunjung_toko": 14965,
+      "cancel_rate": 11.49,
+      "aov_order": 95125,
+      "visitor_cvr": 2.91
+    },
+    "2026-07-05": {
+      "omzet": 44126149,
+      "pesanan_masuk": 452,
+      "pesanan_batal": 33,
+      "omzet_batal": 3164542,
+      "pengunjung_toko": 17076,
+      "cancel_rate": 7.3,
+      "aov_order": 97624,
+      "visitor_cvr": 2.65
+    },
+    "2026-07-06": {
+      "omzet": 43177526,
+      "pesanan_masuk": 599,
+      "pesanan_batal": 64,
+      "omzet_batal": 4971618,
+      "pengunjung_toko": 15217,
+      "cancel_rate": 10.68,
+      "aov_order": 72083,
+      "visitor_cvr": 3.94
+    },
+    "2026-07-07": {
+      "omzet": 80441612,
+      "pesanan_masuk": 932,
+      "pesanan_batal": 78,
+      "omzet_batal": 6356285,
+      "pengunjung_toko": 13017,
+      "cancel_rate": 8.37,
+      "aov_order": 86311,
+      "visitor_cvr": 7.16
+    },
+    "2026-07-08": {
+      "omzet": 44106692,
+      "pesanan_masuk": 461,
+      "pesanan_batal": 50,
+      "omzet_batal": 4475749,
+      "pengunjung_toko": 13304,
+      "cancel_rate": 10.85,
+      "aov_order": 95676,
+      "visitor_cvr": 3.47
+    },
+    "2026-07-09": {
+      "omzet": 41746873,
+      "pesanan_masuk": 426,
+      "pesanan_batal": 44,
+      "omzet_batal": 3845270,
+      "pengunjung_toko": 15305,
+      "cancel_rate": 10.33,
+      "aov_order": 97997,
+      "visitor_cvr": 2.78
+    },
+    "2026-07-10": {
+      "omzet": 35313738,
+      "pesanan_masuk": 362,
+      "pesanan_batal": 32,
+      "omzet_batal": 3243461,
+      "pengunjung_toko": 16034,
+      "cancel_rate": 8.84,
+      "aov_order": 97552,
+      "visitor_cvr": 2.26
+    },
+    "2026-07-11": {
+      "omzet": 38288520,
+      "pesanan_masuk": 385,
+      "pesanan_batal": 30,
+      "omzet_batal": 2826622,
+      "pengunjung_toko": 18844,
+      "cancel_rate": 7.79,
+      "aov_order": 99451,
+      "visitor_cvr": 2.04
+    },
+    "2026-07-12": {
+      "omzet": 40233317,
+      "pesanan_masuk": 420,
+      "pesanan_batal": 37,
+      "omzet_batal": 3179478,
+      "pengunjung_toko": 22981,
+      "cancel_rate": 8.81,
+      "aov_order": 95794,
+      "visitor_cvr": 1.83
+    },
+    "2026-07-13": {
+      "omzet": 36573075,
+      "pesanan_masuk": 354,
+      "pesanan_batal": 33,
+      "omzet_batal": 3764429,
+      "pengunjung_toko": 14358,
+      "cancel_rate": 9.32,
+      "aov_order": 103314,
+      "visitor_cvr": 2.47
+    },
+    "2026-07-14": {
+      "omzet": 34754740,
+      "pesanan_masuk": 350,
+      "pesanan_batal": 27,
+      "omzet_batal": 2433598,
+      "pengunjung_toko": 14863,
+      "cancel_rate": 7.71,
+      "aov_order": 99299,
+      "visitor_cvr": 2.35
+    },
+    "2026-07-15": {
+      "omzet": 39068293,
+      "pesanan_masuk": 412,
+      "pesanan_batal": 35,
+      "omzet_batal": 3192725,
+      "pengunjung_toko": 14701,
+      "cancel_rate": 8.5,
+      "aov_order": 94826,
+      "visitor_cvr": 2.8
+    },
+    "2026-07-16": {
+      "omzet": 39347498,
+      "pesanan_masuk": 386,
+      "pesanan_batal": 32,
+      "omzet_batal": 2992533,
+      "pengunjung_toko": 14717,
+      "cancel_rate": 8.29,
+      "aov_order": 101937,
+      "visitor_cvr": 2.62
+    },
+    "2026-07-17": {
+      "omzet": 36548638,
+      "pesanan_masuk": 362,
+      "pesanan_batal": 31,
+      "omzet_batal": 2811795,
+      "pengunjung_toko": 14210,
+      "cancel_rate": 8.56,
+      "aov_order": 100963,
+      "visitor_cvr": 2.55
+    },
+    "2026-07-18": {
+      "omzet": 28506971,
+      "pesanan_masuk": 273,
+      "pesanan_batal": 29,
+      "omzet_batal": 2404140,
+      "pengunjung_toko": 11010,
+      "cancel_rate": 10.62,
+      "aov_order": 104421,
+      "visitor_cvr": 2.48
+    },
+    "2026-07-19": {
+      "omzet": 42360131,
+      "pesanan_masuk": 388,
+      "pesanan_batal": 42,
+      "omzet_batal": 5105596,
+      "pengunjung_toko": 14170,
+      "cancel_rate": 10.82,
+      "aov_order": 109176,
+      "visitor_cvr": 2.74
+    },
+    "2026-07-20": {
+      "omzet": 31368927,
+      "pesanan_masuk": 301,
+      "pesanan_batal": 34,
+      "omzet_batal": 3047912,
+      "pengunjung_toko": 12612,
+      "cancel_rate": 11.3,
+      "aov_order": 104216,
+      "visitor_cvr": 2.39
+    },
+    "2026-07-21": {
+      "omzet": 33325661,
+      "pesanan_masuk": 332,
+      "pesanan_batal": 34,
+      "omzet_batal": 3621413,
+      "pengunjung_toko": 13342,
+      "cancel_rate": 10.24,
+      "aov_order": 100378,
+      "visitor_cvr": 2.49
+    },
+    "2026-07-22": {
+      "omzet": 35532515,
+      "pesanan_masuk": 333,
+      "pesanan_batal": 27,
+      "omzet_batal": 2816008,
+      "pengunjung_toko": 11969,
+      "cancel_rate": 8.11,
+      "aov_order": 106704,
+      "visitor_cvr": 2.78
+    },
+    "2026-07-23": {
+      "omzet": 41222171,
+      "pesanan_masuk": 372,
+      "pesanan_batal": 32,
+      "omzet_batal": 3818830,
+      "pengunjung_toko": 11804,
+      "cancel_rate": 8.6,
+      "aov_order": 110812,
+      "visitor_cvr": 3.15
+    },
+    "2026-07-24": {
+      "omzet": 29713463,
+      "pesanan_masuk": 309,
+      "pesanan_batal": 30,
+      "omzet_batal": 2701590,
+      "pengunjung_toko": 10980,
+      "cancel_rate": 9.71,
+      "aov_order": 96160,
+      "visitor_cvr": 2.81
+    },
+    "2026-07-25": {
+      "omzet": 47096662,
+      "pesanan_masuk": 464,
+      "pesanan_batal": 27,
+      "omzet_batal": 3028376,
+      "pengunjung_toko": 10054,
+      "cancel_rate": 5.82,
+      "aov_order": 101501,
+      "visitor_cvr": 4.62
+    },
+    "2026-07-26": {
+      "omzet": 47168736,
+      "pesanan_masuk": 477,
+      "pesanan_batal": 47,
+      "omzet_batal": 4563857,
+      "pengunjung_toko": 12727,
+      "cancel_rate": 9.85,
+      "aov_order": 98886,
+      "visitor_cvr": 3.75
+    },
+    "2026-07-27": {
+      "omzet": 37167863,
+      "pesanan_masuk": 379,
+      "pesanan_batal": 40,
+      "omzet_batal": 4110891,
+      "pengunjung_toko": 12241,
+      "cancel_rate": 10.55,
+      "aov_order": 98068,
+      "visitor_cvr": 3.1
+    },
+    "2026-07-28": {
+      "omzet": 33845113,
+      "pesanan_masuk": 354,
+      "pesanan_batal": 27,
+      "omzet_batal": 2187558,
+      "pengunjung_toko": 13152,
+      "cancel_rate": 7.63,
+      "aov_order": 95608,
+      "visitor_cvr": 2.69
+    },
+    "2026-07-29": {
+      "omzet": 40805002,
+      "pesanan_masuk": 411,
+      "pesanan_batal": 39,
+      "omzet_batal": 3190809,
+      "pengunjung_toko": 12546,
+      "cancel_rate": 9.49,
+      "aov_order": 99282,
+      "visitor_cvr": 3.28
+    },
+    "2026-07-30": {
+      "omzet": 36461462,
+      "pesanan_masuk": 372,
+      "pesanan_batal": 33,
+      "omzet_batal": 2732778,
+      "pengunjung_toko": 16275,
+      "cancel_rate": 8.87,
+      "aov_order": 98015,
+      "visitor_cvr": 2.29
+    },
+    "2026-07-31": {
+      "omzet": 35668979,
+      "pesanan_masuk": 366,
+      "pesanan_batal": 32,
+      "omzet_batal": 2795644,
+      "pengunjung_toko": 15048,
+      "cancel_rate": 8.74,
+      "aov_order": 97456,
+      "visitor_cvr": 2.43
+    },
+    "2026-03-01": {
+      "omzet": 47707760,
+      "pesanan_masuk": 553,
+      "pesanan_batal": 41,
+      "omzet_batal": 3965228,
+      "pengunjung_toko": 19651,
+      "cancel_rate": 7.41,
+      "aov_order": 86271,
+      "visitor_cvr": 2.81
+    },
+    "2026-03-02": {
+      "omzet": 40377238,
+      "pesanan_masuk": 472,
+      "pesanan_batal": 41,
+      "omzet_batal": 4399852,
+      "pengunjung_toko": 17636,
+      "cancel_rate": 8.69,
+      "aov_order": 85545,
+      "visitor_cvr": 2.68
+    },
+    "2026-03-03": {
+      "omzet": 93008343,
+      "pesanan_masuk": 1222,
+      "pesanan_batal": 63,
+      "omzet_batal": 5225138,
+      "pengunjung_toko": 18674,
+      "cancel_rate": 5.16,
+      "aov_order": 76112,
+      "visitor_cvr": 6.54
+    },
+    "2026-03-04": {
+      "omzet": 40437568,
+      "pesanan_masuk": 462,
+      "pesanan_batal": 30,
+      "omzet_batal": 2316124,
+      "pengunjung_toko": 10710,
+      "cancel_rate": 6.49,
+      "aov_order": 87527,
+      "visitor_cvr": 4.31
+    },
+    "2026-03-05": {
+      "omzet": 41503224,
+      "pesanan_masuk": 521,
+      "pesanan_batal": 44,
+      "omzet_batal": 3177026,
+      "pengunjung_toko": 11447,
+      "cancel_rate": 8.45,
+      "aov_order": 79661,
+      "visitor_cvr": 4.55
+    },
+    "2026-03-06": {
+      "omzet": 46573986,
+      "pesanan_masuk": 513,
+      "pesanan_batal": 30,
+      "omzet_batal": 3150145,
+      "pengunjung_toko": 16359,
+      "cancel_rate": 5.85,
+      "aov_order": 90787,
+      "visitor_cvr": 3.14
+    },
+    "2026-03-07": {
+      "omzet": 47423985,
+      "pesanan_masuk": 536,
+      "pesanan_batal": 36,
+      "omzet_batal": 2884022,
+      "pengunjung_toko": 18894,
+      "cancel_rate": 6.72,
+      "aov_order": 88478,
+      "visitor_cvr": 2.84
+    },
+    "2026-03-08": {
+      "omzet": 53175670,
+      "pesanan_masuk": 618,
+      "pesanan_batal": 46,
+      "omzet_batal": 4275574,
+      "pengunjung_toko": 21075,
+      "cancel_rate": 7.44,
+      "aov_order": 86045,
+      "visitor_cvr": 2.93
+    },
+    "2026-03-09": {
+      "omzet": 55981888,
+      "pesanan_masuk": 693,
+      "pesanan_batal": 47,
+      "omzet_batal": 3375050,
+      "pengunjung_toko": 14329,
+      "cancel_rate": 6.78,
+      "aov_order": 80782,
+      "visitor_cvr": 4.84
+    },
+    "2026-03-10": {
+      "omzet": 39937189,
+      "pesanan_masuk": 503,
+      "pesanan_batal": 38,
+      "omzet_batal": 3438512,
+      "pengunjung_toko": 12209,
+      "cancel_rate": 7.55,
+      "aov_order": 79398,
+      "visitor_cvr": 4.12
+    },
+    "2026-03-11": {
+      "omzet": 37396250,
+      "pesanan_masuk": 431,
+      "pesanan_batal": 37,
+      "omzet_batal": 3574178,
+      "pengunjung_toko": 15522,
+      "cancel_rate": 8.58,
+      "aov_order": 86766,
+      "visitor_cvr": 2.78
+    },
+    "2026-03-12": {
+      "omzet": 36703602,
+      "pesanan_masuk": 429,
+      "pesanan_batal": 50,
+      "omzet_batal": 3960555,
+      "pengunjung_toko": 17202,
+      "cancel_rate": 11.66,
+      "aov_order": 85556,
+      "visitor_cvr": 2.49
+    },
+    "2026-03-13": {
+      "omzet": 39293384,
+      "pesanan_masuk": 422,
+      "pesanan_batal": 44,
+      "omzet_batal": 3725478,
+      "pengunjung_toko": 14679,
+      "cancel_rate": 10.43,
+      "aov_order": 93112,
+      "visitor_cvr": 2.87
+    },
+    "2026-03-14": {
+      "omzet": 33271047,
+      "pesanan_masuk": 379,
+      "pesanan_batal": 29,
+      "omzet_batal": 2251823,
+      "pengunjung_toko": 14898,
+      "cancel_rate": 7.65,
+      "aov_order": 87786,
+      "visitor_cvr": 2.54
+    },
+    "2026-03-15": {
+      "omzet": 30766811,
+      "pesanan_masuk": 408,
+      "pesanan_batal": 24,
+      "omzet_batal": 1973657,
+      "pengunjung_toko": 17231,
+      "cancel_rate": 5.88,
+      "aov_order": 75409,
+      "visitor_cvr": 2.37
+    },
+    "2026-03-16": {
+      "omzet": 28579802,
+      "pesanan_masuk": 323,
+      "pesanan_batal": 30,
+      "omzet_batal": 2229836,
+      "pengunjung_toko": 16233,
+      "cancel_rate": 9.29,
+      "aov_order": 88482,
+      "visitor_cvr": 1.99
+    },
+    "2026-03-17": {
+      "omzet": 28604137,
+      "pesanan_masuk": 335,
+      "pesanan_batal": 20,
+      "omzet_batal": 1859360,
+      "pengunjung_toko": 17536,
+      "cancel_rate": 5.97,
+      "aov_order": 85385,
+      "visitor_cvr": 1.91
+    },
+    "2026-03-18": {
+      "omzet": 27323822,
+      "pesanan_masuk": 322,
+      "pesanan_batal": 42,
+      "omzet_batal": 4308291,
+      "pengunjung_toko": 22103,
+      "cancel_rate": 13.04,
+      "aov_order": 84857,
+      "visitor_cvr": 1.46
+    },
+    "2026-03-19": {
+      "omzet": 33949364,
+      "pesanan_masuk": 381,
+      "pesanan_batal": 55,
+      "omzet_batal": 3914942,
+      "pengunjung_toko": 21159,
+      "cancel_rate": 14.44,
+      "aov_order": 89106,
+      "visitor_cvr": 1.8
+    },
+    "2026-03-20": {
+      "omzet": 35803023,
+      "pesanan_masuk": 413,
+      "pesanan_batal": 73,
+      "omzet_batal": 6289471,
+      "pengunjung_toko": 22299,
+      "cancel_rate": 17.68,
+      "aov_order": 86690,
+      "visitor_cvr": 1.85
+    },
+    "2026-03-21": {
+      "omzet": 27084672,
+      "pesanan_masuk": 324,
+      "pesanan_batal": 46,
+      "omzet_batal": 3921331,
+      "pengunjung_toko": 12344,
+      "cancel_rate": 14.2,
+      "aov_order": 83595,
+      "visitor_cvr": 2.62
+    },
+    "2026-03-22": {
+      "omzet": 31842831,
+      "pesanan_masuk": 389,
+      "pesanan_batal": 38,
+      "omzet_batal": 3105247,
+      "pengunjung_toko": 17779,
+      "cancel_rate": 9.77,
+      "aov_order": 81858,
+      "visitor_cvr": 2.19
+    },
+    "2026-03-23": {
+      "omzet": 41838827,
+      "pesanan_masuk": 499,
+      "pesanan_batal": 43,
+      "omzet_batal": 4058461,
+      "pengunjung_toko": 14077,
+      "cancel_rate": 8.62,
+      "aov_order": 83845,
+      "visitor_cvr": 3.54
+    },
+    "2026-03-24": {
+      "omzet": 41268855,
+      "pesanan_masuk": 479,
+      "pesanan_batal": 52,
+      "omzet_batal": 3883722,
+      "pengunjung_toko": 26765,
+      "cancel_rate": 10.86,
+      "aov_order": 86156,
+      "visitor_cvr": 1.79
+    },
+    "2026-03-25": {
+      "omzet": 52373333,
+      "pesanan_masuk": 614,
+      "pesanan_batal": 50,
+      "omzet_batal": 4338393,
+      "pengunjung_toko": 17595,
+      "cancel_rate": 8.14,
+      "aov_order": 85299,
+      "visitor_cvr": 3.49
+    },
+    "2026-03-26": {
+      "omzet": 53800976,
+      "pesanan_masuk": 607,
+      "pesanan_batal": 51,
+      "omzet_batal": 4077917,
+      "pengunjung_toko": 20870,
+      "cancel_rate": 8.4,
+      "aov_order": 88634,
+      "visitor_cvr": 2.91
+    },
+    "2026-03-27": {
+      "omzet": 46923817,
+      "pesanan_masuk": 548,
+      "pesanan_batal": 58,
+      "omzet_batal": 5303984,
+      "pengunjung_toko": 14149,
+      "cancel_rate": 10.58,
+      "aov_order": 85627,
+      "visitor_cvr": 3.87
+    },
+    "2026-03-28": {
+      "omzet": 39504447,
+      "pesanan_masuk": 458,
+      "pesanan_batal": 44,
+      "omzet_batal": 3223049,
+      "pengunjung_toko": 15694,
+      "cancel_rate": 9.61,
+      "aov_order": 86254,
+      "visitor_cvr": 2.92
+    },
+    "2026-03-29": {
+      "omzet": 43355257,
+      "pesanan_masuk": 502,
+      "pesanan_batal": 53,
+      "omzet_batal": 5054088,
+      "pengunjung_toko": 19658,
+      "cancel_rate": 10.56,
+      "aov_order": 86365,
+      "visitor_cvr": 2.55
+    },
+    "2026-03-30": {
+      "omzet": 41619234,
+      "pesanan_masuk": 504,
+      "pesanan_batal": 57,
+      "omzet_batal": 5377222,
+      "pengunjung_toko": 11666,
+      "cancel_rate": 11.31,
+      "aov_order": 82578,
+      "visitor_cvr": 4.32
+    },
+    "2026-03-31": {
+      "omzet": 39613231,
+      "pesanan_masuk": 467,
+      "pesanan_batal": 43,
+      "omzet_batal": 3467246,
+      "pengunjung_toko": 11927,
+      "cancel_rate": 9.21,
+      "aov_order": 84825,
+      "visitor_cvr": 3.92
+    },
+    "2026-05-01": {
+      "omzet": 49372826,
+      "pesanan_masuk": 956,
+      "pesanan_batal": 55,
+      "omzet_batal": 2828063,
+      "pengunjung_toko": 33218,
+      "cancel_rate": 5.75,
+      "aov_order": 51645,
+      "visitor_cvr": 2.88
+    },
+    "2026-05-02": {
+      "omzet": 43586628,
+      "pesanan_masuk": 569,
+      "pesanan_batal": 40,
+      "omzet_batal": 2959119,
+      "pengunjung_toko": 17265,
+      "cancel_rate": 7.03,
+      "aov_order": 76602,
+      "visitor_cvr": 3.3
+    },
+    "2026-05-03": {
+      "omzet": 50074418,
+      "pesanan_masuk": 563,
+      "pesanan_batal": 52,
+      "omzet_batal": 5715699,
+      "pengunjung_toko": 17542,
+      "cancel_rate": 9.24,
+      "aov_order": 88942,
+      "visitor_cvr": 3.21
+    },
+    "2026-05-04": {
+      "omzet": 44968128,
+      "pesanan_masuk": 518,
+      "pesanan_batal": 43,
+      "omzet_batal": 3479858,
+      "pengunjung_toko": 16512,
+      "cancel_rate": 8.3,
+      "aov_order": 86811,
+      "visitor_cvr": 3.14
+    },
+    "2026-05-05": {
+      "omzet": 83537572,
+      "pesanan_masuk": 933,
+      "pesanan_batal": 49,
+      "omzet_batal": 4707283,
+      "pengunjung_toko": 15531,
+      "cancel_rate": 5.25,
+      "aov_order": 89537,
+      "visitor_cvr": 6.01
+    },
+    "2026-05-06": {
+      "omzet": 51705834,
+      "pesanan_masuk": 557,
+      "pesanan_batal": 34,
+      "omzet_batal": 2807386,
+      "pengunjung_toko": 14493,
+      "cancel_rate": 6.1,
+      "aov_order": 92829,
+      "visitor_cvr": 3.84
+    },
+    "2026-05-07": {
+      "omzet": 40276793,
+      "pesanan_masuk": 438,
+      "pesanan_batal": 28,
+      "omzet_batal": 2546140,
+      "pengunjung_toko": 17022,
+      "cancel_rate": 6.39,
+      "aov_order": 91956,
+      "visitor_cvr": 2.57
+    },
+    "2026-05-08": {
+      "omzet": 42279588,
+      "pesanan_masuk": 451,
+      "pesanan_batal": 36,
+      "omzet_batal": 2930226,
+      "pengunjung_toko": 17304,
+      "cancel_rate": 7.98,
+      "aov_order": 93746,
+      "visitor_cvr": 2.61
+    },
+    "2026-05-09": {
+      "omzet": 37573771,
+      "pesanan_masuk": 428,
+      "pesanan_batal": 34,
+      "omzet_batal": 3240221,
+      "pengunjung_toko": 15469,
+      "cancel_rate": 7.94,
+      "aov_order": 87789,
+      "visitor_cvr": 2.77
+    },
+    "2026-05-10": {
+      "omzet": 42611526,
+      "pesanan_masuk": 488,
+      "pesanan_batal": 45,
+      "omzet_batal": 3606520,
+      "pengunjung_toko": 20114,
+      "cancel_rate": 9.22,
+      "aov_order": 87319,
+      "visitor_cvr": 2.43
+    },
+    "2026-05-11": {
+      "omzet": 45182831,
+      "pesanan_masuk": 459,
+      "pesanan_batal": 33,
+      "omzet_batal": 3257879,
+      "pengunjung_toko": 15370,
+      "cancel_rate": 7.19,
+      "aov_order": 98438,
+      "visitor_cvr": 2.99
+    },
+    "2026-05-12": {
+      "omzet": 42202522,
+      "pesanan_masuk": 475,
+      "pesanan_batal": 36,
+      "omzet_batal": 3331494,
+      "pengunjung_toko": 15374,
+      "cancel_rate": 7.58,
+      "aov_order": 88847,
+      "visitor_cvr": 3.09
+    },
+    "2026-05-13": {
+      "omzet": 39991154,
+      "pesanan_masuk": 416,
+      "pesanan_batal": 33,
+      "omzet_batal": 3577511,
+      "pengunjung_toko": 15557,
+      "cancel_rate": 7.93,
+      "aov_order": 96133,
+      "visitor_cvr": 2.67
+    },
+    "2026-05-14": {
+      "omzet": 41182361,
+      "pesanan_masuk": 447,
+      "pesanan_batal": 47,
+      "omzet_batal": 4074305,
+      "pengunjung_toko": 16453,
+      "cancel_rate": 10.51,
+      "aov_order": 92131,
+      "visitor_cvr": 2.72
+    },
+    "2026-05-15": {
+      "omzet": 38650744,
+      "pesanan_masuk": 434,
+      "pesanan_batal": 32,
+      "omzet_batal": 2794654,
+      "pengunjung_toko": 17185,
+      "cancel_rate": 7.37,
+      "aov_order": 89057,
+      "visitor_cvr": 2.53
+    },
+    "2026-05-16": {
+      "omzet": 40007272,
+      "pesanan_masuk": 428,
+      "pesanan_batal": 33,
+      "omzet_batal": 3098810,
+      "pengunjung_toko": 15522,
+      "cancel_rate": 7.71,
+      "aov_order": 93475,
+      "visitor_cvr": 2.76
+    },
+    "2026-05-17": {
+      "omzet": 43247355,
+      "pesanan_masuk": 469,
+      "pesanan_batal": 32,
+      "omzet_batal": 2761385,
+      "pengunjung_toko": 20256,
+      "cancel_rate": 6.82,
+      "aov_order": 92212,
+      "visitor_cvr": 2.32
+    },
+    "2026-05-18": {
+      "omzet": 44658509,
+      "pesanan_masuk": 466,
+      "pesanan_batal": 32,
+      "omzet_batal": 3617580,
+      "pengunjung_toko": 18151,
+      "cancel_rate": 6.87,
+      "aov_order": 95834,
+      "visitor_cvr": 2.57
+    },
+    "2026-05-19": {
+      "omzet": 33860865,
+      "pesanan_masuk": 366,
+      "pesanan_batal": 27,
+      "omzet_batal": 2978418,
+      "pengunjung_toko": 16346,
+      "cancel_rate": 7.38,
+      "aov_order": 92516,
+      "visitor_cvr": 2.24
+    },
+    "2026-05-20": {
+      "omzet": 36719295,
+      "pesanan_masuk": 381,
+      "pesanan_batal": 27,
+      "omzet_batal": 2414597,
+      "pengunjung_toko": 17783,
+      "cancel_rate": 7.09,
+      "aov_order": 96376,
+      "visitor_cvr": 2.14
+    },
+    "2026-05-21": {
+      "omzet": 34518216,
+      "pesanan_masuk": 354,
+      "pesanan_batal": 32,
+      "omzet_batal": 3250328,
+      "pengunjung_toko": 17974,
+      "cancel_rate": 9.04,
+      "aov_order": 97509,
+      "visitor_cvr": 1.97
+    },
+    "2026-05-22": {
+      "omzet": 38157573,
+      "pesanan_masuk": 372,
+      "pesanan_batal": 31,
+      "omzet_batal": 3378782,
+      "pengunjung_toko": 17105,
+      "cancel_rate": 8.33,
+      "aov_order": 102574,
+      "visitor_cvr": 2.17
+    },
+    "2026-05-23": {
+      "omzet": 34710655,
+      "pesanan_masuk": 342,
+      "pesanan_batal": 26,
+      "omzet_batal": 2375222,
+      "pengunjung_toko": 16237,
+      "cancel_rate": 7.6,
+      "aov_order": 101493,
+      "visitor_cvr": 2.11
+    },
+    "2026-05-24": {
+      "omzet": 44224582,
+      "pesanan_masuk": 439,
+      "pesanan_batal": 47,
+      "omzet_batal": 5543807,
+      "pengunjung_toko": 20830,
+      "cancel_rate": 10.71,
+      "aov_order": 100739,
+      "visitor_cvr": 2.11
+    },
+    "2026-05-25": {
+      "omzet": 64250601,
+      "pesanan_masuk": 649,
+      "pesanan_batal": 69,
+      "omzet_batal": 7050022,
+      "pengunjung_toko": 15694,
+      "cancel_rate": 10.63,
+      "aov_order": 98999,
+      "visitor_cvr": 4.14
+    },
+    "2026-05-26": {
+      "omzet": 46743591,
+      "pesanan_masuk": 516,
+      "pesanan_batal": 48,
+      "omzet_batal": 3709139,
+      "pengunjung_toko": 14348,
+      "cancel_rate": 9.3,
+      "aov_order": 90588,
+      "visitor_cvr": 3.6
+    },
+    "2026-05-27": {
+      "omzet": 45836878,
+      "pesanan_masuk": 432,
+      "pesanan_batal": 43,
+      "omzet_batal": 3896292,
+      "pengunjung_toko": 14286,
+      "cancel_rate": 9.95,
+      "aov_order": 106104,
+      "visitor_cvr": 3.02
+    },
+    "2026-05-28": {
+      "omzet": 42068951,
+      "pesanan_masuk": 406,
+      "pesanan_batal": 43,
+      "omzet_batal": 4608267,
+      "pengunjung_toko": 16115,
+      "cancel_rate": 10.59,
+      "aov_order": 103618,
+      "visitor_cvr": 2.52
+    },
+    "2026-05-29": {
+      "omzet": 41406091,
+      "pesanan_masuk": 432,
+      "pesanan_batal": 30,
+      "omzet_batal": 2400337,
+      "pengunjung_toko": 13216,
+      "cancel_rate": 6.94,
+      "aov_order": 95847,
+      "visitor_cvr": 3.27
+    },
+    "2026-05-30": {
+      "omzet": 37581830,
+      "pesanan_masuk": 378,
+      "pesanan_batal": 29,
+      "omzet_batal": 2563632,
+      "pengunjung_toko": 13540,
+      "cancel_rate": 7.67,
+      "aov_order": 99423,
+      "visitor_cvr": 2.79
+    },
+    "2026-05-31": {
+      "omzet": 37758426,
+      "pesanan_masuk": 384,
+      "pesanan_batal": 32,
+      "omzet_batal": 3391143,
+      "pengunjung_toko": 14793,
+      "cancel_rate": 8.33,
+      "aov_order": 98329,
+      "visitor_cvr": 2.6
+    },
+    "2026-02-01": {
+      "omzet": 43310248,
+      "pesanan_masuk": 516,
+      "pesanan_batal": 41,
+      "omzet_batal": 2853202,
+      "pengunjung_toko": 16738,
+      "cancel_rate": 7.95,
+      "aov_order": 83935,
+      "visitor_cvr": 3.08
+    },
+    "2026-02-02": {
+      "omzet": 65742787,
+      "pesanan_masuk": 787,
+      "pesanan_batal": 49,
+      "omzet_batal": 3457550,
+      "pengunjung_toko": 16595,
+      "cancel_rate": 6.23,
+      "aov_order": 83536,
+      "visitor_cvr": 4.74
+    },
+    "2026-02-03": {
+      "omzet": 37264236,
+      "pesanan_masuk": 453,
+      "pesanan_batal": 28,
+      "omzet_batal": 2651427,
+      "pengunjung_toko": 14449,
+      "cancel_rate": 6.18,
+      "aov_order": 82261,
+      "visitor_cvr": 3.14
+    },
+    "2026-02-04": {
+      "omzet": 36821454,
+      "pesanan_masuk": 586,
+      "pesanan_batal": 40,
+      "omzet_batal": 3209347,
+      "pengunjung_toko": 12598,
+      "cancel_rate": 6.83,
+      "aov_order": 62835,
+      "visitor_cvr": 4.65
+    },
+    "2026-02-05": {
+      "omzet": 38396987,
+      "pesanan_masuk": 404,
+      "pesanan_batal": 43,
+      "omzet_batal": 4488251,
+      "pengunjung_toko": 13677,
+      "cancel_rate": 10.64,
+      "aov_order": 95042,
+      "visitor_cvr": 2.95
+    },
+    "2026-02-06": {
+      "omzet": 30200314,
+      "pesanan_masuk": 408,
+      "pesanan_batal": 31,
+      "omzet_batal": 2188763,
+      "pengunjung_toko": 14611,
+      "cancel_rate": 7.6,
+      "aov_order": 74020,
+      "visitor_cvr": 2.79
+    },
+    "2026-02-07": {
+      "omzet": 33460444,
+      "pesanan_masuk": 377,
+      "pesanan_batal": 30,
+      "omzet_batal": 2427171,
+      "pengunjung_toko": 17215,
+      "cancel_rate": 7.96,
+      "aov_order": 88754,
+      "visitor_cvr": 2.19
+    },
+    "2026-02-08": {
+      "omzet": 43237430,
+      "pesanan_masuk": 493,
+      "pesanan_batal": 50,
+      "omzet_batal": 4062298,
+      "pengunjung_toko": 17389,
+      "cancel_rate": 10.14,
+      "aov_order": 87703,
+      "visitor_cvr": 2.84
+    },
+    "2026-02-09": {
+      "omzet": 35679488,
+      "pesanan_masuk": 432,
+      "pesanan_batal": 40,
+      "omzet_batal": 3174665,
+      "pengunjung_toko": 15207,
+      "cancel_rate": 9.26,
+      "aov_order": 82591,
+      "visitor_cvr": 2.84
+    },
+    "2026-02-10": {
+      "omzet": 35137710,
+      "pesanan_masuk": 438,
+      "pesanan_batal": 43,
+      "omzet_batal": 2964551,
+      "pengunjung_toko": 15103,
+      "cancel_rate": 9.82,
+      "aov_order": 80223,
+      "visitor_cvr": 2.9
+    },
+    "2026-02-11": {
+      "omzet": 35773839,
+      "pesanan_masuk": 377,
+      "pesanan_batal": 34,
+      "omzet_batal": 3258164,
+      "pengunjung_toko": 14358,
+      "cancel_rate": 9.02,
+      "aov_order": 94891,
+      "visitor_cvr": 2.63
+    },
+    "2026-02-12": {
+      "omzet": 35949664,
+      "pesanan_masuk": 451,
+      "pesanan_batal": 55,
+      "omzet_batal": 4099146,
+      "pengunjung_toko": 15969,
+      "cancel_rate": 12.2,
+      "aov_order": 79711,
+      "visitor_cvr": 2.82
+    },
+    "2026-02-13": {
+      "omzet": 36115340,
+      "pesanan_masuk": 410,
+      "pesanan_batal": 48,
+      "omzet_batal": 3675034,
+      "pengunjung_toko": 16338,
+      "cancel_rate": 11.71,
+      "aov_order": 88086,
+      "visitor_cvr": 2.51
+    },
+    "2026-02-14": {
+      "omzet": 30549661,
+      "pesanan_masuk": 369,
+      "pesanan_batal": 42,
+      "omzet_batal": 3880026,
+      "pengunjung_toko": 15797,
+      "cancel_rate": 11.38,
+      "aov_order": 82790,
+      "visitor_cvr": 2.34
+    },
+    "2026-02-15": {
+      "omzet": 37206864,
+      "pesanan_masuk": 486,
+      "pesanan_batal": 39,
+      "omzet_batal": 3711013,
+      "pengunjung_toko": 18739,
+      "cancel_rate": 8.02,
+      "aov_order": 76557,
+      "visitor_cvr": 2.59
+    },
+    "2026-02-16": {
+      "omzet": 35607596,
+      "pesanan_masuk": 415,
+      "pesanan_batal": 27,
+      "omzet_batal": 3135966,
+      "pengunjung_toko": 17688,
+      "cancel_rate": 6.51,
+      "aov_order": 85801,
+      "visitor_cvr": 2.35
+    },
+    "2026-02-17": {
+      "omzet": 35406280,
+      "pesanan_masuk": 405,
+      "pesanan_batal": 41,
+      "omzet_batal": 3489728,
+      "pengunjung_toko": 17228,
+      "cancel_rate": 10.12,
+      "aov_order": 87423,
+      "visitor_cvr": 2.35
+    },
+    "2026-02-18": {
+      "omzet": 37753451,
+      "pesanan_masuk": 465,
+      "pesanan_batal": 50,
+      "omzet_batal": 4392812,
+      "pengunjung_toko": 16547,
+      "cancel_rate": 10.75,
+      "aov_order": 81190,
+      "visitor_cvr": 2.81
+    },
+    "2026-02-19": {
+      "omzet": 39268572,
+      "pesanan_masuk": 444,
+      "pesanan_batal": 41,
+      "omzet_batal": 3990153,
+      "pengunjung_toko": 19407,
+      "cancel_rate": 9.23,
+      "aov_order": 88443,
+      "visitor_cvr": 2.29
+    },
+    "2026-02-20": {
+      "omzet": 33102446,
+      "pesanan_masuk": 423,
+      "pesanan_batal": 39,
+      "omzet_batal": 3230103,
+      "pengunjung_toko": 15492,
+      "cancel_rate": 9.22,
+      "aov_order": 78256,
+      "visitor_cvr": 2.73
+    },
+    "2026-02-21": {
+      "omzet": 34073699,
+      "pesanan_masuk": 403,
+      "pesanan_batal": 24,
+      "omzet_batal": 2007328,
+      "pengunjung_toko": 16729,
+      "cancel_rate": 5.96,
+      "aov_order": 84550,
+      "visitor_cvr": 2.41
+    },
+    "2026-02-22": {
+      "omzet": 41735395,
+      "pesanan_masuk": 492,
+      "pesanan_batal": 41,
+      "omzet_batal": 3652975,
+      "pengunjung_toko": 19580,
+      "cancel_rate": 8.33,
+      "aov_order": 84828,
+      "visitor_cvr": 2.51
+    },
+    "2026-02-23": {
+      "omzet": 34541779,
+      "pesanan_masuk": 440,
+      "pesanan_batal": 34,
+      "omzet_batal": 2375464,
+      "pengunjung_toko": 15446,
+      "cancel_rate": 7.73,
+      "aov_order": 78504,
+      "visitor_cvr": 2.85
+    },
+    "2026-02-24": {
+      "omzet": 39592290,
+      "pesanan_masuk": 493,
+      "pesanan_batal": 35,
+      "omzet_batal": 3099664,
+      "pengunjung_toko": 16591,
+      "cancel_rate": 7.1,
+      "aov_order": 80309,
+      "visitor_cvr": 2.97
+    },
+    "2026-02-25": {
+      "omzet": 49330559,
+      "pesanan_masuk": 572,
+      "pesanan_batal": 36,
+      "omzet_batal": 3709712,
+      "pengunjung_toko": 17059,
+      "cancel_rate": 6.29,
+      "aov_order": 86242,
+      "visitor_cvr": 3.35
+    },
+    "2026-02-26": {
+      "omzet": 44187132,
+      "pesanan_masuk": 524,
+      "pesanan_batal": 42,
+      "omzet_batal": 2821425,
+      "pengunjung_toko": 13005,
+      "cancel_rate": 8.02,
+      "aov_order": 84327,
+      "visitor_cvr": 4.03
+    },
+    "2026-02-27": {
+      "omzet": 40155505,
+      "pesanan_masuk": 473,
+      "pesanan_batal": 31,
+      "omzet_batal": 2269191,
+      "pengunjung_toko": 12770,
+      "cancel_rate": 6.55,
+      "aov_order": 84895,
+      "visitor_cvr": 3.7
+    },
+    "2026-02-28": {
+      "omzet": 48539183,
+      "pesanan_masuk": 553,
+      "pesanan_batal": 33,
+      "omzet_batal": 3274583,
+      "pengunjung_toko": 16545,
+      "cancel_rate": 5.97,
+      "aov_order": 87774,
+      "visitor_cvr": 3.34
+    },
+    "2026-01-01": {
+      "omzet": 57023039,
+      "pesanan_masuk": 825,
+      "pesanan_batal": 66,
+      "omzet_batal": 4502228,
+      "pengunjung_toko": 22155,
+      "cancel_rate": 8,
+      "aov_order": 69119,
+      "visitor_cvr": 3.72
+    },
+    "2026-01-02": {
+      "omzet": 42468989,
+      "pesanan_masuk": 515,
+      "pesanan_batal": 42,
+      "omzet_batal": 4031579,
+      "pengunjung_toko": 18879,
+      "cancel_rate": 8.16,
+      "aov_order": 82464,
+      "visitor_cvr": 2.73
+    },
+    "2026-01-03": {
+      "omzet": 42228778,
+      "pesanan_masuk": 471,
+      "pesanan_batal": 36,
+      "omzet_batal": 5125368,
+      "pengunjung_toko": 23462,
+      "cancel_rate": 7.64,
+      "aov_order": 89658,
+      "visitor_cvr": 2.01
+    },
+    "2026-01-04": {
+      "omzet": 38831056,
+      "pesanan_masuk": 411,
+      "pesanan_batal": 31,
+      "omzet_batal": 2991653,
+      "pengunjung_toko": 23316,
+      "cancel_rate": 7.54,
+      "aov_order": 94479,
+      "visitor_cvr": 1.76
+    },
+    "2026-01-05": {
+      "omzet": 34283705,
+      "pesanan_masuk": 451,
+      "pesanan_batal": 32,
+      "omzet_batal": 2035409,
+      "pengunjung_toko": 18044,
+      "cancel_rate": 7.1,
+      "aov_order": 76017,
+      "visitor_cvr": 2.5
+    },
+    "2026-01-06": {
+      "omzet": 29432340,
+      "pesanan_masuk": 413,
+      "pesanan_batal": 45,
+      "omzet_batal": 3842928,
+      "pengunjung_toko": 19494,
+      "cancel_rate": 10.9,
+      "aov_order": 71265,
+      "visitor_cvr": 2.12
+    },
+    "2026-01-07": {
+      "omzet": 34189497,
+      "pesanan_masuk": 453,
+      "pesanan_batal": 45,
+      "omzet_batal": 3449193,
+      "pengunjung_toko": 20893,
+      "cancel_rate": 9.93,
+      "aov_order": 75474,
+      "visitor_cvr": 2.17
+    },
+    "2026-01-08": {
+      "omzet": 28053240,
+      "pesanan_masuk": 368,
+      "pesanan_batal": 34,
+      "omzet_batal": 2887680,
+      "pengunjung_toko": 21764,
+      "cancel_rate": 9.24,
+      "aov_order": 76232,
+      "visitor_cvr": 1.69
+    },
+    "2026-01-09": {
+      "omzet": 28908088,
+      "pesanan_masuk": 375,
+      "pesanan_batal": 34,
+      "omzet_batal": 2421562,
+      "pengunjung_toko": 15527,
+      "cancel_rate": 9.07,
+      "aov_order": 77088,
+      "visitor_cvr": 2.42
+    },
+    "2026-01-10": {
+      "omzet": 32481426,
+      "pesanan_masuk": 426,
+      "pesanan_batal": 39,
+      "omzet_batal": 2390228,
+      "pengunjung_toko": 19354,
+      "cancel_rate": 9.15,
+      "aov_order": 76247,
+      "visitor_cvr": 2.2
+    },
+    "2026-01-11": {
+      "omzet": 31166203,
+      "pesanan_masuk": 407,
+      "pesanan_batal": 31,
+      "omzet_batal": 2133825,
+      "pengunjung_toko": 19998,
+      "cancel_rate": 7.62,
+      "aov_order": 76575,
+      "visitor_cvr": 2.04
+    },
+    "2026-01-12": {
+      "omzet": 28993224,
+      "pesanan_masuk": 408,
+      "pesanan_batal": 31,
+      "omzet_batal": 1844944,
+      "pengunjung_toko": 16695,
+      "cancel_rate": 7.6,
+      "aov_order": 71062,
+      "visitor_cvr": 2.44
+    },
+    "2026-01-13": {
+      "omzet": 30556737,
+      "pesanan_masuk": 367,
+      "pesanan_batal": 38,
+      "omzet_batal": 2755719,
+      "pengunjung_toko": 18691,
+      "cancel_rate": 10.35,
+      "aov_order": 83261,
+      "visitor_cvr": 1.96
+    },
+    "2026-01-14": {
+      "omzet": 30454912,
+      "pesanan_masuk": 388,
+      "pesanan_batal": 35,
+      "omzet_batal": 2262251,
+      "pengunjung_toko": 20548,
+      "cancel_rate": 9.02,
+      "aov_order": 78492,
+      "visitor_cvr": 1.89
+    },
+    "2026-01-15": {
+      "omzet": 33638612,
+      "pesanan_masuk": 419,
+      "pesanan_batal": 29,
+      "omzet_batal": 2764222,
+      "pengunjung_toko": 23914,
+      "cancel_rate": 6.92,
+      "aov_order": 80283,
+      "visitor_cvr": 1.75
+    },
+    "2026-01-16": {
+      "omzet": 31540008,
+      "pesanan_masuk": 373,
+      "pesanan_batal": 29,
+      "omzet_batal": 2143964,
+      "pengunjung_toko": 16561,
+      "cancel_rate": 7.77,
+      "aov_order": 84558,
+      "visitor_cvr": 2.25
+    },
+    "2026-01-17": {
+      "omzet": 34431252,
+      "pesanan_masuk": 372,
+      "pesanan_batal": 42,
+      "omzet_batal": 3711642,
+      "pengunjung_toko": 18984,
+      "cancel_rate": 11.29,
+      "aov_order": 92557,
+      "visitor_cvr": 1.96
+    },
+    "2026-01-18": {
+      "omzet": 30471445,
+      "pesanan_masuk": 370,
+      "pesanan_batal": 32,
+      "omzet_batal": 2837323,
+      "pengunjung_toko": 22298,
+      "cancel_rate": 8.65,
+      "aov_order": 82355,
+      "visitor_cvr": 1.66
+    },
+    "2026-01-19": {
+      "omzet": 27791275,
+      "pesanan_masuk": 335,
+      "pesanan_batal": 21,
+      "omzet_batal": 2111522,
+      "pengunjung_toko": 18541,
+      "cancel_rate": 6.27,
+      "aov_order": 82959,
+      "visitor_cvr": 1.81
+    },
+    "2026-01-20": {
+      "omzet": 34194590,
+      "pesanan_masuk": 386,
+      "pesanan_batal": 35,
+      "omzet_batal": 2761310,
+      "pengunjung_toko": 22402,
+      "cancel_rate": 9.07,
+      "aov_order": 88587,
+      "visitor_cvr": 1.72
+    },
+    "2026-01-21": {
+      "omzet": 28601226,
+      "pesanan_masuk": 335,
+      "pesanan_batal": 23,
+      "omzet_batal": 1459977,
+      "pengunjung_toko": 18266,
+      "cancel_rate": 6.87,
+      "aov_order": 85377,
+      "visitor_cvr": 1.83
+    },
+    "2026-01-22": {
+      "omzet": 24068437,
+      "pesanan_masuk": 280,
+      "pesanan_batal": 24,
+      "omzet_batal": 2158794,
+      "pengunjung_toko": 16100,
+      "cancel_rate": 8.57,
+      "aov_order": 85959,
+      "visitor_cvr": 1.74
+    },
+    "2026-01-23": {
+      "omzet": 30224388,
+      "pesanan_masuk": 330,
+      "pesanan_batal": 28,
+      "omzet_batal": 2191613,
+      "pengunjung_toko": 17899,
+      "cancel_rate": 8.48,
+      "aov_order": 91589,
+      "visitor_cvr": 1.84
+    },
+    "2026-01-24": {
+      "omzet": 28603300,
+      "pesanan_masuk": 283,
+      "pesanan_batal": 19,
+      "omzet_batal": 2484681,
+      "pengunjung_toko": 15791,
+      "cancel_rate": 6.71,
+      "aov_order": 101072,
+      "visitor_cvr": 1.79
+    },
+    "2026-01-25": {
+      "omzet": 44731376,
+      "pesanan_masuk": 515,
+      "pesanan_batal": 48,
+      "omzet_batal": 4218781,
+      "pengunjung_toko": 17260,
+      "cancel_rate": 9.32,
+      "aov_order": 86857,
+      "visitor_cvr": 2.98
+    },
+    "2026-01-26": {
+      "omzet": 31755208,
+      "pesanan_masuk": 423,
+      "pesanan_batal": 51,
+      "omzet_batal": 4348044,
+      "pengunjung_toko": 17276,
+      "cancel_rate": 12.06,
+      "aov_order": 75071,
+      "visitor_cvr": 2.45
+    },
+    "2026-01-27": {
+      "omzet": 33422582,
+      "pesanan_masuk": 386,
+      "pesanan_batal": 33,
+      "omzet_batal": 3025487,
+      "pengunjung_toko": 17662,
+      "cancel_rate": 8.55,
+      "aov_order": 86587,
+      "visitor_cvr": 2.19
+    },
+    "2026-01-28": {
+      "omzet": 34448282,
+      "pesanan_masuk": 407,
+      "pesanan_batal": 27,
+      "omzet_batal": 2052595,
+      "pengunjung_toko": 20988,
+      "cancel_rate": 6.63,
+      "aov_order": 84640,
+      "visitor_cvr": 1.94
+    },
+    "2026-01-29": {
+      "omzet": 31509040,
+      "pesanan_masuk": 421,
+      "pesanan_batal": 47,
+      "omzet_batal": 3875950,
+      "pengunjung_toko": 19797,
+      "cancel_rate": 11.16,
+      "aov_order": 74843,
+      "visitor_cvr": 2.13
+    },
+    "2026-01-30": {
+      "omzet": 38311174,
+      "pesanan_masuk": 445,
+      "pesanan_batal": 33,
+      "omzet_batal": 2178295,
+      "pengunjung_toko": 19008,
+      "cancel_rate": 7.42,
+      "aov_order": 86093,
+      "visitor_cvr": 2.34
+    },
+    "2026-01-31": {
+      "omzet": 40531896,
+      "pesanan_masuk": 466,
+      "pesanan_batal": 30,
+      "omzet_batal": 2362784,
+      "pengunjung_toko": 20494,
+      "cancel_rate": 6.44,
+      "aov_order": 86978,
+      "visitor_cvr": 2.27
+    },
+    "2026-08-01": {
+      "omzet": 36379310,
+      "pesanan_masuk": 366,
+      "pesanan_batal": 24,
+      "omzet_batal": 2609806,
+      "pengunjung_toko": 13280,
+      "cancel_rate": 6.56,
+      "aov_order": 99397,
+      "visitor_cvr": 2.76
+    },
+    "2026-08-02": {
+      "omzet": 42661837,
+      "pesanan_masuk": 409,
+      "pesanan_batal": 26,
+      "omzet_batal": 1902009,
+      "pengunjung_toko": 15978,
+      "cancel_rate": 6.36,
+      "aov_order": 104308,
+      "visitor_cvr": 2.56
+    },
+    "2026-08-03": {
+      "omzet": 38020241,
+      "pesanan_masuk": 383,
+      "pesanan_batal": 42,
+      "omzet_batal": 4083657,
+      "pengunjung_toko": 15450,
+      "cancel_rate": 10.97,
+      "aov_order": 99270,
+      "visitor_cvr": 2.48
+    },
+    "2026-08-04": {
+      "omzet": 37192299,
+      "pesanan_masuk": 359,
+      "pesanan_batal": 31,
+      "omzet_batal": 2922850,
+      "pengunjung_toko": 15581,
+      "cancel_rate": 8.64,
+      "aov_order": 103600,
+      "visitor_cvr": 2.3
+    },
+    "2026-08-05": {
+      "omzet": 33877450,
+      "pesanan_masuk": 351,
+      "pesanan_batal": 27,
+      "omzet_batal": 2566808,
+      "pengunjung_toko": 15083,
+      "cancel_rate": 7.69,
+      "aov_order": 96517,
+      "visitor_cvr": 2.33
+    },
+    "2026-08-06": {
+      "omzet": 41601526,
+      "pesanan_masuk": 760,
+      "pesanan_batal": 50,
+      "omzet_batal": 3795720,
+      "pengunjung_toko": 18393,
+      "cancel_rate": 6.58,
+      "aov_order": 54739,
+      "visitor_cvr": 4.13
+    },
+    "2026-08-07": {
+      "omzet": 30920905,
+      "pesanan_masuk": 321,
+      "pesanan_batal": 27,
+      "omzet_batal": 2343469,
+      "pengunjung_toko": 14257,
+      "cancel_rate": 8.41,
+      "aov_order": 96327,
+      "visitor_cvr": 2.25
+    },
+    "2026-08-08": {
+      "omzet": 88286891,
+      "pesanan_masuk": 1513,
+      "pesanan_batal": 203,
+      "omzet_batal": 16833499,
+      "pengunjung_toko": 31201,
+      "cancel_rate": 13.42,
+      "aov_order": 58352,
+      "visitor_cvr": 4.85
+    },
+    "2026-08-09": {
+      "omzet": 42069890,
+      "pesanan_masuk": 518,
+      "pesanan_batal": 84,
+      "omzet_batal": 8167125,
+      "pengunjung_toko": 13258,
+      "cancel_rate": 16.22,
+      "aov_order": 81216,
+      "visitor_cvr": 3.91
+    },
+    "2026-08-10": {
+      "omzet": 32360666,
+      "pesanan_masuk": 332,
+      "pesanan_batal": 88,
+      "omzet_batal": 9680787,
+      "pengunjung_toko": 10602,
+      "cancel_rate": 26.51,
+      "aov_order": 97472,
+      "visitor_cvr": 3.13
+    },
+    "2026-08-11": {
+      "omzet": 37321442,
+      "pesanan_masuk": 369,
+      "pesanan_batal": 59,
+      "omzet_batal": 5499375,
+      "pengunjung_toko": 13442,
+      "cancel_rate": 15.99,
+      "aov_order": 101142,
+      "visitor_cvr": 2.75
+    },
+    "2026-08-12": {
+      "omzet": 30380926,
+      "pesanan_masuk": 308,
+      "pesanan_batal": 24,
+      "omzet_batal": 1844669,
+      "pengunjung_toko": 12571,
+      "cancel_rate": 7.79,
+      "aov_order": 98639,
+      "visitor_cvr": 2.45
+    },
+    "2026-08-13": {
+      "omzet": 28320604,
+      "pesanan_masuk": 311,
+      "pesanan_batal": 26,
+      "omzet_batal": 2583062,
+      "pengunjung_toko": 13538,
+      "cancel_rate": 8.36,
+      "aov_order": 91063,
+      "visitor_cvr": 2.3
+    },
+    "2026-08-14": {
+      "omzet": 28017230,
+      "pesanan_masuk": 264,
+      "pesanan_batal": 19,
+      "omzet_batal": 1890130,
+      "pengunjung_toko": 10555,
+      "cancel_rate": 7.2,
+      "aov_order": 106126,
+      "visitor_cvr": 2.5
+    },
+    "2026-08-15": {
+      "omzet": 27535547,
+      "pesanan_masuk": 283,
+      "pesanan_batal": 37,
+      "omzet_batal": 3862892,
+      "pengunjung_toko": 11746,
+      "cancel_rate": 13.07,
+      "aov_order": 97299,
+      "visitor_cvr": 2.41
+    },
+    "2026-08-16": {
+      "omzet": 26982539,
+      "pesanan_masuk": 288,
+      "pesanan_batal": 27,
+      "omzet_batal": 2233816,
+      "pengunjung_toko": 11097,
+      "cancel_rate": 9.38,
+      "aov_order": 93689,
+      "visitor_cvr": 2.6
+    },
+    "2026-08-17": {
+      "omzet": 36454326,
+      "pesanan_masuk": 347,
+      "pesanan_batal": 26,
+      "omzet_batal": 3407437,
+      "pengunjung_toko": 10823,
+      "cancel_rate": 7.49,
+      "aov_order": 105056,
+      "visitor_cvr": 3.21
+    },
+    "2026-08-18": {
+      "omzet": 31413560,
+      "pesanan_masuk": 333,
+      "pesanan_batal": 23,
+      "omzet_batal": 2222648,
+      "pengunjung_toko": 12857,
+      "cancel_rate": 6.91,
+      "aov_order": 94335,
+      "visitor_cvr": 2.59
+    },
+    "2026-08-19": {
+      "omzet": 31698110,
+      "pesanan_masuk": 1019,
+      "pesanan_batal": 48,
+      "omzet_batal": 993402,
+      "pengunjung_toko": 12423,
+      "cancel_rate": 4.71,
+      "aov_order": 31107,
+      "visitor_cvr": 8.2
+    },
+    "2026-08-20": {
+      "omzet": 26547660,
+      "pesanan_masuk": 271,
+      "pesanan_batal": 11,
+      "omzet_batal": 736826,
+      "pengunjung_toko": 10574,
+      "cancel_rate": 4.06,
+      "aov_order": 97962,
+      "visitor_cvr": 2.56
+    },
+    "2026-08-21": {
+      "omzet": 24781807,
+      "pesanan_masuk": 254,
+      "pesanan_batal": 16,
+      "omzet_batal": 1059587,
+      "pengunjung_toko": 9367,
+      "cancel_rate": 6.3,
+      "aov_order": 97566,
+      "visitor_cvr": 2.71
+    },
+    "2026-08-22": {
+      "omzet": 31177263,
+      "pesanan_masuk": 308,
+      "pesanan_batal": 29,
+      "omzet_batal": 3159895,
+      "pengunjung_toko": 9150,
+      "cancel_rate": 9.42,
+      "aov_order": 101225,
+      "visitor_cvr": 3.37
+    },
+    "2026-08-23": {
+      "omzet": 28585536,
+      "pesanan_masuk": 267,
+      "pesanan_batal": 16,
+      "omzet_batal": 1725752,
+      "pengunjung_toko": 9112,
+      "cancel_rate": 5.99,
+      "aov_order": 107062,
+      "visitor_cvr": 2.93
+    },
+    "2026-08-24": {
+      "omzet": 25746931,
+      "pesanan_masuk": 273,
+      "pesanan_batal": 14,
+      "omzet_batal": 1236572,
+      "pengunjung_toko": 9337,
+      "cancel_rate": 5.13,
+      "aov_order": 94311,
+      "visitor_cvr": 2.92
+    },
+    "2026-08-25": {
+      "omzet": 49532024,
+      "pesanan_masuk": 452,
+      "pesanan_batal": 22,
+      "omzet_batal": 3338221,
+      "pengunjung_toko": 10611,
+      "cancel_rate": 4.87,
+      "aov_order": 109584,
+      "visitor_cvr": 4.26
+    },
+    "2026-08-26": {
+      "omzet": 31886360,
+      "pesanan_masuk": 308,
+      "pesanan_batal": 20,
+      "omzet_batal": 2339935,
+      "pengunjung_toko": 9799,
+      "cancel_rate": 6.49,
+      "aov_order": 103527,
+      "visitor_cvr": 3.14
+    },
+    "2026-08-27": {
+      "omzet": 30298322,
+      "pesanan_masuk": 313,
+      "pesanan_batal": 23,
+      "omzet_batal": 2360248,
+      "pengunjung_toko": 11520,
+      "cancel_rate": 7.35,
+      "aov_order": 96800,
+      "visitor_cvr": 2.72
+    },
+    "2026-08-28": {
+      "omzet": 35505656,
+      "pesanan_masuk": 359,
+      "pesanan_batal": 24,
+      "omzet_batal": 2806794,
+      "pengunjung_toko": 12114,
+      "cancel_rate": 6.69,
+      "aov_order": 98902,
+      "visitor_cvr": 2.96
+    },
+    "2026-08-29": {
+      "omzet": 28140671,
+      "pesanan_masuk": 292,
+      "pesanan_batal": 22,
+      "omzet_batal": 2334298,
+      "pengunjung_toko": 12671,
+      "cancel_rate": 7.53,
+      "aov_order": 96372,
+      "visitor_cvr": 2.3
+    },
+    "2026-08-30": {
+      "omzet": 31737097,
+      "pesanan_masuk": 360,
+      "pesanan_batal": 25,
+      "omzet_batal": 2028845,
+      "pengunjung_toko": 15754,
+      "cancel_rate": 6.94,
+      "aov_order": 88159,
+      "visitor_cvr": 2.29
+    },
+    "2026-08-31": {
+      "omzet": 36579803,
+      "pesanan_masuk": 381,
+      "pesanan_batal": 21,
+      "omzet_batal": 1862066,
+      "pengunjung_toko": 11685,
+      "cancel_rate": 5.51,
+      "aov_order": 96010,
+      "visitor_cvr": 3.26
+    },
+    "2026-04-01": {
+      "omzet": 31308789,
+      "pesanan_masuk": 361,
+      "pesanan_batal": 48,
+      "omzet_batal": 3718340,
+      "pengunjung_toko": 13252,
+      "cancel_rate": 13.3,
+      "aov_order": 86728,
+      "visitor_cvr": 2.72
+    },
+    "2026-04-02": {
+      "omzet": 38894387,
+      "pesanan_masuk": 441,
+      "pesanan_batal": 36,
+      "omzet_batal": 2122967,
+      "pengunjung_toko": 14935,
+      "cancel_rate": 8.16,
+      "aov_order": 88196,
+      "visitor_cvr": 2.95
+    },
+    "2026-04-03": {
+      "omzet": 37962402,
+      "pesanan_masuk": 507,
+      "pesanan_batal": 56,
+      "omzet_batal": 3761853,
+      "pengunjung_toko": 22786,
+      "cancel_rate": 11.05,
+      "aov_order": 74877,
+      "visitor_cvr": 2.23
+    },
+    "2026-04-04": {
+      "omzet": 65134669,
+      "pesanan_masuk": 743,
+      "pesanan_batal": 74,
+      "omzet_batal": 7067321,
+      "pengunjung_toko": 12846,
+      "cancel_rate": 9.96,
+      "aov_order": 87664,
+      "visitor_cvr": 5.78
+    },
+    "2026-04-05": {
+      "omzet": 45526037,
+      "pesanan_masuk": 533,
+      "pesanan_batal": 51,
+      "omzet_batal": 4642971,
+      "pengunjung_toko": 14333,
+      "cancel_rate": 9.57,
+      "aov_order": 85415,
+      "visitor_cvr": 3.72
+    },
+    "2026-04-06": {
+      "omzet": 39433230,
+      "pesanan_masuk": 466,
+      "pesanan_batal": 29,
+      "omzet_batal": 2085256,
+      "pengunjung_toko": 12793,
+      "cancel_rate": 6.22,
+      "aov_order": 84621,
+      "visitor_cvr": 3.64
+    },
+    "2026-04-07": {
+      "omzet": 45788405,
+      "pesanan_masuk": 529,
+      "pesanan_batal": 48,
+      "omzet_batal": 5046010,
+      "pengunjung_toko": 14636,
+      "cancel_rate": 9.07,
+      "aov_order": 86557,
+      "visitor_cvr": 3.61
+    },
+    "2026-04-08": {
+      "omzet": 43105929,
+      "pesanan_masuk": 531,
+      "pesanan_batal": 47,
+      "omzet_batal": 3588482,
+      "pengunjung_toko": 14580,
+      "cancel_rate": 8.85,
+      "aov_order": 81179,
+      "visitor_cvr": 3.64
+    },
+    "2026-04-09": {
+      "omzet": 39764760,
+      "pesanan_masuk": 492,
+      "pesanan_batal": 49,
+      "omzet_batal": 4048180,
+      "pengunjung_toko": 15058,
+      "cancel_rate": 9.96,
+      "aov_order": 80823,
+      "visitor_cvr": 3.27
+    },
+    "2026-04-10": {
+      "omzet": 37961541,
+      "pesanan_masuk": 464,
+      "pesanan_batal": 48,
+      "omzet_batal": 4843757,
+      "pengunjung_toko": 13446,
+      "cancel_rate": 10.34,
+      "aov_order": 81814,
+      "visitor_cvr": 3.45
+    },
+    "2026-04-11": {
+      "omzet": 42166000,
+      "pesanan_masuk": 468,
+      "pesanan_batal": 46,
+      "omzet_batal": 3603438,
+      "pengunjung_toko": 18133,
+      "cancel_rate": 9.83,
+      "aov_order": 90098,
+      "visitor_cvr": 2.58
+    },
+    "2026-04-12": {
+      "omzet": 39978384,
+      "pesanan_masuk": 489,
+      "pesanan_batal": 44,
+      "omzet_batal": 3505473,
+      "pengunjung_toko": 16440,
+      "cancel_rate": 9,
+      "aov_order": 81755,
+      "visitor_cvr": 2.97
+    },
+    "2026-04-13": {
+      "omzet": 41714659,
+      "pesanan_masuk": 512,
+      "pesanan_batal": 51,
+      "omzet_batal": 4511743,
+      "pengunjung_toko": 15009,
+      "cancel_rate": 9.96,
+      "aov_order": 81474,
+      "visitor_cvr": 3.41
+    },
+    "2026-04-14": {
+      "omzet": 39566522,
+      "pesanan_masuk": 435,
+      "pesanan_batal": 29,
+      "omzet_batal": 2833668,
+      "pengunjung_toko": 15970,
+      "cancel_rate": 6.67,
+      "aov_order": 90958,
+      "visitor_cvr": 2.72
+    },
+    "2026-04-15": {
+      "omzet": 45990085,
+      "pesanan_masuk": 546,
+      "pesanan_batal": 31,
+      "omzet_batal": 2402003,
+      "pengunjung_toko": 16335,
+      "cancel_rate": 5.68,
+      "aov_order": 84231,
+      "visitor_cvr": 3.34
+    },
+    "2026-04-16": {
+      "omzet": 39059249,
+      "pesanan_masuk": 444,
+      "pesanan_batal": 27,
+      "omzet_batal": 2080050,
+      "pengunjung_toko": 14932,
+      "cancel_rate": 6.08,
+      "aov_order": 87971,
+      "visitor_cvr": 2.97
+    },
+    "2026-04-17": {
+      "omzet": 40700906,
+      "pesanan_masuk": 467,
+      "pesanan_batal": 39,
+      "omzet_batal": 3051086,
+      "pengunjung_toko": 14341,
+      "cancel_rate": 8.35,
+      "aov_order": 87154,
+      "visitor_cvr": 3.26
+    },
+    "2026-04-18": {
+      "omzet": 39745793,
+      "pesanan_masuk": 444,
+      "pesanan_batal": 44,
+      "omzet_batal": 4293196,
+      "pengunjung_toko": 17236,
+      "cancel_rate": 9.91,
+      "aov_order": 89518,
+      "visitor_cvr": 2.58
+    },
+    "2026-04-19": {
+      "omzet": 38973689,
+      "pesanan_masuk": 484,
+      "pesanan_batal": 43,
+      "omzet_batal": 3062582,
+      "pengunjung_toko": 19435,
+      "cancel_rate": 8.88,
+      "aov_order": 80524,
+      "visitor_cvr": 2.49
+    },
+    "2026-04-20": {
+      "omzet": 42111009,
+      "pesanan_masuk": 489,
+      "pesanan_batal": 36,
+      "omzet_batal": 2552206,
+      "pengunjung_toko": 18531,
+      "cancel_rate": 7.36,
+      "aov_order": 86117,
+      "visitor_cvr": 2.64
+    },
+    "2026-04-21": {
+      "omzet": 36533180,
+      "pesanan_masuk": 493,
+      "pesanan_batal": 44,
+      "omzet_batal": 4074520,
+      "pengunjung_toko": 17989,
+      "cancel_rate": 8.92,
+      "aov_order": 74104,
+      "visitor_cvr": 2.74
+    },
+    "2026-04-22": {
+      "omzet": 45300722,
+      "pesanan_masuk": 532,
+      "pesanan_batal": 43,
+      "omzet_batal": 3872402,
+      "pengunjung_toko": 15871,
+      "cancel_rate": 8.08,
+      "aov_order": 85152,
+      "visitor_cvr": 3.35
+    },
+    "2026-04-23": {
+      "omzet": 39721872,
+      "pesanan_masuk": 473,
+      "pesanan_batal": 45,
+      "omzet_batal": 3731794,
+      "pengunjung_toko": 16608,
+      "cancel_rate": 9.51,
+      "aov_order": 83979,
+      "visitor_cvr": 2.85
+    },
+    "2026-04-24": {
+      "omzet": 30913863,
+      "pesanan_masuk": 399,
+      "pesanan_batal": 33,
+      "omzet_batal": 2625933,
+      "pengunjung_toko": 14388,
+      "cancel_rate": 8.27,
+      "aov_order": 77478,
+      "visitor_cvr": 2.77
+    },
+    "2026-04-25": {
+      "omzet": 48456869,
+      "pesanan_masuk": 546,
+      "pesanan_batal": 33,
+      "omzet_batal": 2678221,
+      "pengunjung_toko": 16353,
+      "cancel_rate": 6.04,
+      "aov_order": 88749,
+      "visitor_cvr": 3.34
+    },
+    "2026-04-26": {
+      "omzet": 37694203,
+      "pesanan_masuk": 451,
+      "pesanan_batal": 37,
+      "omzet_batal": 3500829,
+      "pengunjung_toko": 17200,
+      "cancel_rate": 8.2,
+      "aov_order": 83579,
+      "visitor_cvr": 2.62
+    },
+    "2026-04-27": {
+      "omzet": 39732489,
+      "pesanan_masuk": 474,
+      "pesanan_batal": 35,
+      "omzet_batal": 2824405,
+      "pengunjung_toko": 15612,
+      "cancel_rate": 7.38,
+      "aov_order": 83824,
+      "visitor_cvr": 3.04
+    },
+    "2026-04-28": {
+      "omzet": 40313766,
+      "pesanan_masuk": 452,
+      "pesanan_batal": 27,
+      "omzet_batal": 2108417,
+      "pengunjung_toko": 16530,
+      "cancel_rate": 5.97,
+      "aov_order": 89190,
+      "visitor_cvr": 2.73
+    },
+    "2026-04-29": {
+      "omzet": 44862346,
+      "pesanan_masuk": 456,
+      "pesanan_batal": 32,
+      "omzet_batal": 2916145,
+      "pengunjung_toko": 14381,
+      "cancel_rate": 7.02,
+      "aov_order": 98382,
+      "visitor_cvr": 3.17
+    },
+    "2026-04-30": {
+      "omzet": 40828413,
+      "pesanan_masuk": 462,
+      "pesanan_batal": 36,
+      "omzet_batal": 3125981,
+      "pengunjung_toko": 17303,
+      "cancel_rate": 7.79,
+      "aov_order": 88373,
+      "visitor_cvr": 2.67
+    },
+    "2026-09-01": {
+      "omzet": 35138875,
+      "pesanan_masuk": 395,
+      "pesanan_batal": 39,
+      "omzet_batal": 2915618,
+      "pengunjung_toko": 12479,
+      "cancel_rate": 9.87,
+      "aov_order": 88959,
+      "visitor_cvr": 3.17
+    },
+    "2026-09-02": {
+      "omzet": 38745419,
+      "pesanan_masuk": 388,
+      "pesanan_batal": 37,
+      "omzet_batal": 3251118,
+      "pengunjung_toko": 12214,
+      "cancel_rate": 9.54,
+      "aov_order": 99859,
+      "visitor_cvr": 3.18
+    },
+    "2026-09-03": {
+      "omzet": 33647029,
+      "pesanan_masuk": 329,
+      "pesanan_batal": 19,
+      "omzet_batal": 1394185,
+      "pengunjung_toko": 13951,
+      "cancel_rate": 5.78,
+      "aov_order": 102271,
+      "visitor_cvr": 2.36
+    },
+    "2026-09-04": {
+      "omzet": 34896645,
+      "pesanan_masuk": 321,
+      "pesanan_batal": 27,
+      "omzet_batal": 2643861,
+      "pengunjung_toko": 11971,
+      "cancel_rate": 8.41,
+      "aov_order": 108712,
+      "visitor_cvr": 2.68
+    },
+    "2026-09-05": {
+      "omzet": 32231128,
+      "pesanan_masuk": 341,
+      "pesanan_batal": 26,
+      "omzet_batal": 3083708,
+      "pengunjung_toko": 12820,
+      "cancel_rate": 7.62,
+      "aov_order": 94519,
+      "visitor_cvr": 2.66
+    },
+    "2026-09-06": {
+      "omzet": 33597061,
+      "pesanan_masuk": 328,
+      "pesanan_batal": 13,
+      "omzet_batal": 1282627,
+      "pengunjung_toko": 12571,
+      "cancel_rate": 3.96,
+      "aov_order": 102430,
+      "visitor_cvr": 2.61
+    },
+    "2026-09-07": {
+      "omzet": 34386577,
+      "pesanan_masuk": 322,
+      "pesanan_batal": 21,
+      "omzet_batal": 1877707,
+      "pengunjung_toko": 11018,
+      "cancel_rate": 6.52,
+      "aov_order": 106791,
+      "visitor_cvr": 2.92
+    },
+    "2026-09-08": {
+      "omzet": 33123087,
+      "pesanan_masuk": 662,
+      "pesanan_batal": 45,
+      "omzet_batal": 2368455,
+      "pengunjung_toko": 16854,
+      "cancel_rate": 6.8,
+      "aov_order": 50035,
+      "visitor_cvr": 3.93
+    },
+    "2026-09-09": {
+      "omzet": 85543869,
+      "pesanan_masuk": 855,
+      "pesanan_batal": 55,
+      "omzet_batal": 6094199,
+      "pengunjung_toko": 21144,
+      "cancel_rate": 6.43,
+      "aov_order": 100051,
+      "visitor_cvr": 4.04
+    },
+    "2026-09-10": {
+      "omzet": 33940858,
+      "pesanan_masuk": 352,
+      "pesanan_batal": 17,
+      "omzet_batal": 1669791,
+      "pengunjung_toko": 12208,
+      "cancel_rate": 4.83,
+      "aov_order": 96423,
+      "visitor_cvr": 2.88
+    },
+    "2026-09-11": {
+      "omzet": 35766138,
+      "pesanan_masuk": 350,
+      "pesanan_batal": 32,
+      "omzet_batal": 3206950,
+      "pengunjung_toko": 10527,
+      "cancel_rate": 9.14,
+      "aov_order": 102189,
+      "visitor_cvr": 3.32
+    },
+    "2026-09-12": {
+      "omzet": 30135537,
+      "pesanan_masuk": 302,
+      "pesanan_batal": 20,
+      "omzet_batal": 1910538,
+      "pengunjung_toko": 10625,
+      "cancel_rate": 6.62,
+      "aov_order": 99787,
+      "visitor_cvr": 2.84
+    },
+    "2026-09-13": {
+      "omzet": 27595044,
+      "pesanan_masuk": 279,
+      "pesanan_batal": 23,
+      "omzet_batal": 2998888,
+      "pengunjung_toko": 13982,
+      "cancel_rate": 8.24,
+      "aov_order": 98907,
+      "visitor_cvr": 2
+    },
+    "2026-09-14": {
+      "omzet": 26855392,
+      "pesanan_masuk": 262,
+      "pesanan_batal": 21,
+      "omzet_batal": 2397745,
+      "pengunjung_toko": 11030,
+      "cancel_rate": 8.02,
+      "aov_order": 102501,
+      "visitor_cvr": 2.38
+    },
+    "2026-09-15": {
+      "omzet": 24569090,
+      "pesanan_masuk": 249,
+      "pesanan_batal": 15,
+      "omzet_batal": 2045028,
+      "pengunjung_toko": 10220,
+      "cancel_rate": 6.02,
+      "aov_order": 98671,
+      "visitor_cvr": 2.44
+    },
+    "2026-09-16": {
+      "omzet": 27706599,
+      "pesanan_masuk": 290,
+      "pesanan_batal": 9,
+      "omzet_batal": 706009,
+      "pengunjung_toko": 9820,
+      "cancel_rate": 3.1,
+      "aov_order": 95540,
+      "visitor_cvr": 2.95
+    },
+    "2026-09-17": {
+      "omzet": 25594951,
+      "pesanan_masuk": 262,
+      "pesanan_batal": 19,
+      "omzet_batal": 2149425,
+      "pengunjung_toko": 12985,
+      "cancel_rate": 7.25,
+      "aov_order": 97691,
+      "visitor_cvr": 2.02
+    },
+    "2026-09-18": {
+      "omzet": 21098498,
+      "pesanan_masuk": 229,
+      "pesanan_batal": 17,
+      "omzet_batal": 1376912,
+      "pengunjung_toko": 14775,
+      "cancel_rate": 7.42,
+      "aov_order": 92133,
+      "visitor_cvr": 1.55
+    },
+    "2026-09-19": {
+      "omzet": 23052925,
+      "pesanan_masuk": 251,
+      "pesanan_batal": 17,
+      "omzet_batal": 1368652,
+      "pengunjung_toko": 12571,
+      "cancel_rate": 6.77,
+      "aov_order": 91844,
+      "visitor_cvr": 2
+    },
+    "2026-09-20": {
+      "omzet": 25019511,
+      "pesanan_masuk": 275,
+      "pesanan_batal": 24,
+      "omzet_batal": 2255578,
+      "pengunjung_toko": 14782,
+      "cancel_rate": 8.73,
+      "aov_order": 90980,
+      "visitor_cvr": 1.86
+    },
+    "2026-09-21": {
+      "omzet": 22310918,
+      "pesanan_masuk": 219,
+      "pesanan_batal": 10,
+      "omzet_batal": 865812,
+      "pengunjung_toko": 11282,
+      "cancel_rate": 4.57,
+      "aov_order": 101876,
+      "visitor_cvr": 1.94
+    },
+    "2026-09-22": {
+      "omzet": 20731705,
+      "pesanan_masuk": 201,
+      "pesanan_batal": 6,
+      "omzet_batal": 589120,
+      "pengunjung_toko": 9790,
+      "cancel_rate": 2.99,
+      "aov_order": 103143,
+      "visitor_cvr": 2.05
+    },
+    "2026-09-23": {
+      "omzet": 23436032,
+      "pesanan_masuk": 229,
+      "pesanan_batal": 19,
+      "omzet_batal": 1784616,
+      "pengunjung_toko": 10329,
+      "cancel_rate": 8.3,
+      "aov_order": 102341,
+      "visitor_cvr": 2.22
+    },
+    "2026-09-24": {
+      "omzet": 20168769,
+      "pesanan_masuk": 208,
+      "pesanan_batal": 18,
+      "omzet_batal": 1681636,
+      "pengunjung_toko": 10229,
+      "cancel_rate": 8.65,
+      "aov_order": 96965,
+      "visitor_cvr": 2.03
+    },
+    "2026-09-25": {
+      "omzet": 39026941,
+      "pesanan_masuk": 392,
+      "pesanan_batal": 24,
+      "omzet_batal": 2305991,
+      "pengunjung_toko": 9435,
+      "cancel_rate": 6.12,
+      "aov_order": 99559,
+      "visitor_cvr": 4.15
+    },
+    "2026-09-26": {
+      "omzet": 28733222,
+      "pesanan_masuk": 305,
+      "pesanan_batal": 21,
+      "omzet_batal": 1556111,
+      "pengunjung_toko": 10533,
+      "cancel_rate": 6.89,
+      "aov_order": 94207,
+      "visitor_cvr": 2.9
+    },
+    "2026-09-27": {
+      "omzet": 30475335,
+      "pesanan_masuk": 288,
+      "pesanan_batal": 27,
+      "omzet_batal": 3171128,
+      "pengunjung_toko": 13160,
+      "cancel_rate": 9.38,
+      "aov_order": 105817,
+      "visitor_cvr": 2.19
+    },
+    "2026-09-28": {
+      "omzet": 34944686,
+      "pesanan_masuk": 320,
+      "pesanan_batal": 19,
+      "omzet_batal": 1894139,
+      "pengunjung_toko": 10484,
+      "cancel_rate": 5.94,
+      "aov_order": 109202,
+      "visitor_cvr": 3.05
+    },
+    "2026-09-29": {
+      "omzet": 34018901,
+      "pesanan_masuk": 344,
+      "pesanan_batal": 24,
+      "omzet_batal": 2354055,
+      "pengunjung_toko": 11197,
+      "cancel_rate": 6.98,
+      "aov_order": 98892,
+      "visitor_cvr": 3.07
+    },
+    "2026-09-30": {
+      "omzet": 31812241,
+      "pesanan_masuk": 288,
+      "pesanan_batal": 20,
+      "omzet_batal": 2399482,
+      "pengunjung_toko": 12387,
+      "cancel_rate": 6.94,
+      "aov_order": 110459,
+      "visitor_cvr": 2.33
+    },
+    "2026-06-01": {
+      "omzet": 44079657,
+      "pesanan_masuk": 460,
+      "pesanan_batal": 28,
+      "omzet_batal": 2449319,
+      "pengunjung_toko": 13426,
+      "cancel_rate": 6.09,
+      "aov_order": 95825,
+      "visitor_cvr": 3.43
+    },
+    "2026-06-02": {
+      "omzet": 37579044,
+      "pesanan_masuk": 393,
+      "pesanan_batal": 38,
+      "omzet_batal": 3398294,
+      "pengunjung_toko": 12593,
+      "cancel_rate": 9.67,
+      "aov_order": 95621,
+      "visitor_cvr": 3.12
+    },
+    "2026-06-03": {
+      "omzet": 37934533,
+      "pesanan_masuk": 399,
+      "pesanan_batal": 37,
+      "omzet_batal": 3976583,
+      "pengunjung_toko": 12752,
+      "cancel_rate": 9.27,
+      "aov_order": 95074,
+      "visitor_cvr": 3.13
+    },
+    "2026-06-04": {
+      "omzet": 36134707,
+      "pesanan_masuk": 349,
+      "pesanan_batal": 31,
+      "omzet_batal": 3443807,
+      "pengunjung_toko": 13704,
+      "cancel_rate": 8.88,
+      "aov_order": 103538,
+      "visitor_cvr": 2.55
+    },
+    "2026-06-05": {
+      "omzet": 30395280,
+      "pesanan_masuk": 314,
+      "pesanan_batal": 30,
+      "omzet_batal": 2969050,
+      "pengunjung_toko": 13657,
+      "cancel_rate": 9.55,
+      "aov_order": 96800,
+      "visitor_cvr": 2.3
+    },
+    "2026-06-06": {
+      "omzet": 90505547,
+      "pesanan_masuk": 894,
+      "pesanan_batal": 61,
+      "omzet_batal": 5974153,
+      "pengunjung_toko": 14838,
+      "cancel_rate": 6.82,
+      "aov_order": 101237,
+      "visitor_cvr": 6.03
+    },
+    "2026-06-07": {
+      "omzet": 42940960,
+      "pesanan_masuk": 439,
+      "pesanan_batal": 39,
+      "omzet_batal": 4257185,
+      "pengunjung_toko": 14852,
+      "cancel_rate": 8.88,
+      "aov_order": 97815,
+      "visitor_cvr": 2.96
+    },
+    "2026-06-08": {
+      "omzet": 36340832,
+      "pesanan_masuk": 388,
+      "pesanan_batal": 34,
+      "omzet_batal": 3521945,
+      "pengunjung_toko": 11730,
+      "cancel_rate": 8.76,
+      "aov_order": 93662,
+      "visitor_cvr": 3.31
+    },
+    "2026-06-09": {
+      "omzet": 36439802,
+      "pesanan_masuk": 393,
+      "pesanan_batal": 24,
+      "omzet_batal": 2261449,
+      "pengunjung_toko": 15941,
+      "cancel_rate": 6.11,
+      "aov_order": 92722,
+      "visitor_cvr": 2.47
+    },
+    "2026-06-10": {
+      "omzet": 33987248,
+      "pesanan_masuk": 351,
+      "pesanan_batal": 35,
+      "omzet_batal": 4415440,
+      "pengunjung_toko": 15985,
+      "cancel_rate": 9.97,
+      "aov_order": 96830,
+      "visitor_cvr": 2.2
+    },
+    "2026-06-11": {
+      "omzet": 36344844,
+      "pesanan_masuk": 381,
+      "pesanan_batal": 33,
+      "omzet_batal": 2754404,
+      "pengunjung_toko": 16204,
+      "cancel_rate": 8.66,
+      "aov_order": 95393,
+      "visitor_cvr": 2.35
+    },
+    "2026-06-12": {
+      "omzet": 38199081,
+      "pesanan_masuk": 402,
+      "pesanan_batal": 34,
+      "omzet_batal": 3416597,
+      "pengunjung_toko": 16394,
+      "cancel_rate": 8.46,
+      "aov_order": 95023,
+      "visitor_cvr": 2.45
+    },
+    "2026-06-13": {
+      "omzet": 33120070,
+      "pesanan_masuk": 331,
+      "pesanan_batal": 22,
+      "omzet_batal": 1980010,
+      "pengunjung_toko": 14380,
+      "cancel_rate": 6.65,
+      "aov_order": 100061,
+      "visitor_cvr": 2.3
+    },
+    "2026-06-14": {
+      "omzet": 38409895,
+      "pesanan_masuk": 395,
+      "pesanan_batal": 28,
+      "omzet_batal": 3211863,
+      "pengunjung_toko": 20030,
+      "cancel_rate": 7.09,
+      "aov_order": 97240,
+      "visitor_cvr": 1.97
+    },
+    "2026-06-15": {
+      "omzet": 40647446,
+      "pesanan_masuk": 445,
+      "pesanan_batal": 36,
+      "omzet_batal": 3061874,
+      "pengunjung_toko": 16741,
+      "cancel_rate": 8.09,
+      "aov_order": 91343,
+      "visitor_cvr": 2.66
+    },
+    "2026-06-16": {
+      "omzet": 41737620,
+      "pesanan_masuk": 433,
+      "pesanan_batal": 43,
+      "omzet_batal": 3646238,
+      "pengunjung_toko": 18085,
+      "cancel_rate": 9.93,
+      "aov_order": 96392,
+      "visitor_cvr": 2.39
+    },
+    "2026-06-17": {
+      "omzet": 40497115,
+      "pesanan_masuk": 404,
+      "pesanan_batal": 26,
+      "omzet_batal": 2592952,
+      "pengunjung_toko": 16239,
+      "cancel_rate": 6.44,
+      "aov_order": 100240,
+      "visitor_cvr": 2.49
+    },
+    "2026-06-18": {
+      "omzet": 40050560,
+      "pesanan_masuk": 416,
+      "pesanan_batal": 31,
+      "omzet_batal": 3074785,
+      "pengunjung_toko": 17332,
+      "cancel_rate": 7.45,
+      "aov_order": 96275,
+      "visitor_cvr": 2.4
+    },
+    "2026-06-19": {
+      "omzet": 35072192,
+      "pesanan_masuk": 366,
+      "pesanan_batal": 26,
+      "omzet_batal": 2865689,
+      "pengunjung_toko": 16655,
+      "cancel_rate": 7.1,
+      "aov_order": 95826,
+      "visitor_cvr": 2.2
+    },
+    "2026-06-20": {
+      "omzet": 34646392,
+      "pesanan_masuk": 336,
+      "pesanan_batal": 29,
+      "omzet_batal": 4192805,
+      "pengunjung_toko": 15166,
+      "cancel_rate": 8.63,
+      "aov_order": 103114,
+      "visitor_cvr": 2.22
+    },
+    "2026-06-21": {
+      "omzet": 38500652,
+      "pesanan_masuk": 384,
+      "pesanan_batal": 35,
+      "omzet_batal": 3796215,
+      "pengunjung_toko": 18059,
+      "cancel_rate": 9.11,
+      "aov_order": 100262,
+      "visitor_cvr": 2.13
+    },
+    "2026-06-22": {
+      "omzet": 36161454,
+      "pesanan_masuk": 396,
+      "pesanan_batal": 31,
+      "omzet_batal": 3162636,
+      "pengunjung_toko": 16664,
+      "cancel_rate": 7.83,
+      "aov_order": 91317,
+      "visitor_cvr": 2.38
+    },
+    "2026-06-23": {
+      "omzet": 41630860,
+      "pesanan_masuk": 404,
+      "pesanan_batal": 35,
+      "omzet_batal": 3664981,
+      "pengunjung_toko": 14518,
+      "cancel_rate": 8.66,
+      "aov_order": 103047,
+      "visitor_cvr": 2.78
+    },
+    "2026-06-24": {
+      "omzet": 43964845,
+      "pesanan_masuk": 452,
+      "pesanan_batal": 32,
+      "omzet_batal": 2534927,
+      "pengunjung_toko": 14083,
+      "cancel_rate": 7.08,
+      "aov_order": 97267,
+      "visitor_cvr": 3.21
+    },
+    "2026-06-25": {
+      "omzet": 61735780,
+      "pesanan_masuk": 591,
+      "pesanan_batal": 56,
+      "omzet_batal": 6152328,
+      "pengunjung_toko": 15122,
+      "cancel_rate": 9.48,
+      "aov_order": 104460,
+      "visitor_cvr": 3.91
+    },
+    "2026-06-26": {
+      "omzet": 49990516,
+      "pesanan_masuk": 467,
+      "pesanan_batal": 42,
+      "omzet_batal": 6424448,
+      "pengunjung_toko": 15812,
+      "cancel_rate": 8.99,
+      "aov_order": 107046,
+      "visitor_cvr": 2.95
+    },
+    "2026-06-27": {
+      "omzet": 38700814,
+      "pesanan_masuk": 390,
+      "pesanan_batal": 29,
+      "omzet_batal": 2587933,
+      "pengunjung_toko": 16023,
+      "cancel_rate": 7.44,
+      "aov_order": 99233,
+      "visitor_cvr": 2.43
+    },
+    "2026-06-28": {
+      "omzet": 45709509,
+      "pesanan_masuk": 455,
+      "pesanan_batal": 42,
+      "omzet_batal": 3789946,
+      "pengunjung_toko": 19240,
+      "cancel_rate": 9.23,
+      "aov_order": 100460,
+      "visitor_cvr": 2.36
+    },
+    "2026-06-29": {
+      "omzet": 42878876,
+      "pesanan_masuk": 455,
+      "pesanan_batal": 39,
+      "omzet_batal": 4529587,
+      "pengunjung_toko": 16367,
+      "cancel_rate": 8.57,
+      "aov_order": 94239,
+      "visitor_cvr": 2.78
+    },
+    "2026-06-30": {
+      "omzet": 47495504,
+      "pesanan_masuk": 508,
+      "pesanan_batal": 54,
+      "omzet_batal": 4642723,
+      "pengunjung_toko": 17919,
+      "cancel_rate": 10.63,
+      "aov_order": 93495,
+      "visitor_cvr": 2.83
+    },
+    "2026-10-11": {
+      "omzet": 31305293,
+      "pesanan_masuk": 309,
+      "pesanan_batal": 23,
+      "omzet_batal": 1779556,
+      "pengunjung_toko": 12261,
+      "cancel_rate": 7.44,
+      "aov_order": 101312,
+      "visitor_cvr": 2.52
+    },
+    "2026-10-10": {
+      "omzet": 76230123,
+      "pesanan_masuk": 700,
+      "pesanan_batal": 36,
+      "omzet_batal": 3452332,
+      "pengunjung_toko": 15585,
+      "cancel_rate": 5.14,
+      "aov_order": 108900,
+      "visitor_cvr": 4.49
+    }
+  }
+}
