@@ -59,6 +59,7 @@ export default function PengaturanPage() {
   const [platformMeta, setPlatformMeta]     = useState(true)
   const [platformTokopedia, setPlatformTokopedia] = useState(false)
   const [platformLazada, setPlatformLazada] = useState(false)
+  const [platformShopify, setPlatformShopify] = useState(false)
 
   // ─── State password ────────────────────────────────────
   const [pwLama, setPwLama]   = useState('')
@@ -94,6 +95,7 @@ export default function PengaturanPage() {
       if (saved.platformMeta !== undefined)       setPlatformMeta(saved.platformMeta)
       if (saved.platformTokopedia !== undefined)  setPlatformTokopedia(saved.platformTokopedia)
       if (saved.platformLazada !== undefined)     setPlatformLazada(saved.platformLazada)
+      if (saved.platformShopify !== undefined)    setPlatformShopify(saved.platformShopify)
     } catch (e) {}
   }, [])
 
@@ -110,7 +112,7 @@ export default function PengaturanPage() {
       targetCancelRate, targetFailPickup, targetMakingSales, targetCvr,
       thresholdGmvDrop, thresholdRoasDrop, thresholdRoasMin,
       thresholdCancel, thresholdFailPickup,
-      platformShopee, platformTiktok, platformMeta, platformTokopedia, platformLazada,
+      platformShopee, platformTiktok, platformMeta, platformTokopedia, platformLazada, platformShopify,
     }
     localStorage.setItem('kilap_settings', JSON.stringify(settings))
     setSaving(false)
@@ -250,6 +252,7 @@ export default function PengaturanPage() {
         <Toggle value={platformMeta}     onChange={setPlatformMeta}     label="Meta (Facebook/Instagram)" />
         <Toggle value={platformTokopedia} onChange={setPlatformTokopedia} label="Tokopedia" />
         <Toggle value={platformLazada}   onChange={setPlatformLazada}   label="Lazada" />
+        <Toggle value={platformShopify}  onChange={setPlatformShopify}  label="Shopify" />
       </div>
 
       {/* ── 5. GANTI PASSWORD ── */}

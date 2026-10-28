@@ -1,4 +1,4 @@
-import { generateAiText, GROQ_MODELS } from '../../../../lib/ai/client.js'
+import { generateAiText, GROQ_MODELS } from '../../../lib/ai/client.js'
 
 export async function POST(request) {
   try {
@@ -9,7 +9,7 @@ export async function POST(request) {
     }
 
     try {
-      const result = await generateAiText(prompt)
+      const result = await generateAiText(prompt, { max_tokens: 2000 })
       return Response.json({ text: result.text, model_used: result.model_used })
     } catch (err) {
       const status = err.status || 500

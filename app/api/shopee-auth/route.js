@@ -1,47 +1,88 @@
 import crypto from 'crypto'
 
+export const dynamic = 'force-dynamic'
+import {
+  getAdsConnectionStatus,
+  saveAdsShopConnection,
+} from '../../../lib/marketplace/providers/shopee.js'
+import { getAdsPartnerCreds } from '../../../lib/marketplace/shopeePartner.js'
+
+function adsRedirectUri() {
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL
+  if (!appUrl) {
+    throw new Error('NEXT_PUBLIC_APP_URL is not set.')
+  }
+  return `${appUrl.replace(/\/$/, '')}/shopee-auth`
+}
+
+function adsAuthUrl() {
+  const { partnerId, partnerKey } = getAdsPartnerCreds()
+  const redirectUri = adsRedirectUri()
+  const timestamp = Math.floor(Date.now() / 1000)
+  const path = '/api/v2/shop/auth_partner'
+  const baseStr = `${partnerId}${path}${timestamp}`
+  const sign = crypto.createHmac('sha256', partnerKey).update(baseStr).digest('hex')
+  return (
+    `https://partner.shopeemobile.com${path}` +
+    `?partner_id=${partnerId}` +
+    `&timestamp=${timestamp}` +
+    `&sign=${sign}` +
+    `&redirect=${encodeURIComponent(redirectUri)}`
+  )
+}
+
 export async function GET(request) {
   const { searchParams } = new URL(request.url)
   const action = searchParams.get('action')
 
-  const PARTNER_ID   = process.env.SHOPEE_PARTNER_ID
-  const PARTNER_KEY  = process.env.SHOPEE_PARTNER_KEY
-  const REDIRECT_URI = `https://dso-kilap-reporting.vercel.app/shopee-auth`
-
-  if (!PARTNER_ID || !PARTNER_KEY) {
-    return Response.json({ error: 'SHOPEE_PARTNER_ID atau SHOPEE_PARTNER_KEY belum diset' }, { status: 500 })
+  if (action === 'status') {
+    const status = await getAdsConnectionStatus()
+    return Response.json({
+      ...status,
+      redirect_uri: process.env.NEXT_PUBLIC_APP_URL
+        ? `${process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, '')}/shopee-auth`
+        : null,
+    })
   }
 
-  // ── Get URL (return JSON, bukan redirect) ─────────────
+  try {
+    getAdsPartnerCreds()
+  } catch (err) {
+    return Response.json({ error: err.message }, { status: 500 })
+  }
+
   if (action === 'get_url') {
-    const timestamp = Math.floor(Date.now() / 1000)
-    const path      = '/api/v2/shop/auth_partner'
-    const baseStr   = `${PARTNER_ID}${path}${timestamp}`
-    const sign      = crypto.createHmac('sha256', PARTNER_KEY).update(baseStr).digest('hex')
-    const authUrl   = `https://partner.shopeemobile.com${path}?partner_id=${PARTNER_ID}&timestamp=${timestamp}&sign=${sign}&redirect=${encodeURIComponent(REDIRECT_URI)}`
-    return Response.json({ auth_url: authUrl })
+    return Response.json({
+      auth_url: adsAuthUrl(),
+      partner_id: process.env.SHOPEE_ADS_PARTNER_ID,
+      redirect_uri: adsRedirectUri(),
+    })
   }
 
-  // ── Exchange token ─────────────────────────────────────
   if (action === 'exchange_token') {
-    const code    = searchParams.get('code')
+    const code = searchParams.get('code')
     const shop_id = searchParams.get('shop_id')
 
     if (!code || !shop_id) {
       return Response.json({ error: 'code dan shop_id wajib ada' }, { status: 400 })
     }
 
+    const { partnerId, partnerKey } = getAdsPartnerCreds()
     const timestamp = Math.floor(Date.now() / 1000)
-    const path      = '/api/v2/auth/token/get'
-    const baseStr   = `${PARTNER_ID}${path}${timestamp}`
-    const sign      = crypto.createHmac('sha256', PARTNER_KEY).update(baseStr).digest('hex')
+    const path = '/api/v2/auth/token/get'
+    const baseStr = `${partnerId}${path}${timestamp}`
+    const sign = crypto.createHmac('sha256', partnerKey).update(baseStr).digest('hex')
 
-    const res  = await fetch(
-      `https://partner.shopeemobile.com${path}?partner_id=${PARTNER_ID}&timestamp=${timestamp}&sign=${sign}`,
+    const res = await fetch(
+      `https://partner.shopeemobile.com${path}?partner_id=${partnerId}&timestamp=${timestamp}&sign=${sign}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, shop_id: Number(shop_id), partner_id: Number(PARTNER_ID) }),
+        body: JSON.stringify({
+          code,
+          shop_id: Number(shop_id),
+          partner_id: Number(partnerId),
+        }),
       }
     )
     const data = await res.json()
@@ -50,26 +91,31 @@ export async function GET(request) {
       return Response.json({ error: data.message || data.error, detail: data }, { status: 400 })
     }
 
-    return Response.json({
-      access_token:  data.access_token,
-      refresh_token: data.refresh_token,
-      expire_in:     data.expire_in,
-    })
+    try {
+      const saved = await saveAdsShopConnection({
+        shop_id,
+        access_token: data.access_token,
+        refresh_token: data.refresh_token,
+        expire_in: data.expire_in,
+      })
+      return Response.json({
+        connected: true,
+        shop_id: saved.shop_id,
+        partner_id: saved.partner_id,
+        expire_in: data.expire_in,
+      })
+    } catch (err) {
+      return Response.json({ error: err.message }, { status: 400 })
+    }
   }
 
-  // ── Auth URL dengan redirect langsung ─────────────────
   if (action === 'auth_url') {
-    const timestamp = Math.floor(Date.now() / 1000)
-    const path      = '/api/v2/shop/auth_partner'
-    const baseStr   = `${PARTNER_ID}${path}${timestamp}`
-    const sign      = crypto.createHmac('sha256', PARTNER_KEY).update(baseStr).digest('hex')
-    const authUrl   = `https://partner.shopeemobile.com${path}?partner_id=${PARTNER_ID}&timestamp=${timestamp}&sign=${sign}&redirect=${encodeURIComponent(REDIRECT_URI)}`
-    return Response.redirect(authUrl, 302)
+    return Response.redirect(adsAuthUrl(), 302)
   }
 
   return Response.json({
-    status: 'Shopee Auth API aktif',
-    partner_id_exists:  !!PARTNER_ID,
-    partner_key_exists: !!PARTNER_KEY,
+    status: 'Shopee Ads Auth API aktif',
+    partner_id: process.env.SHOPEE_ADS_PARTNER_ID || null,
+    partner_key_exists: Boolean(process.env.SHOPEE_ADS_PARTNER_KEY),
   })
 }

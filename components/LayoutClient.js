@@ -2,8 +2,14 @@
 import { useState, useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 import { supabase } from '../lib/supabase'
+import { isGaransiPublicPath } from '../lib/garansi/constants'
+import { isShopeeAuthPublicPath } from '../lib/shopeeAuthPaths'
 import Sidebar from './Sidebar'
 import Topbar from './Topbar'
+
+function isPublicPage(pathname) {
+  return pathname === '/login' || isGaransiPublicPath(pathname) || isShopeeAuthPublicPath(pathname)
+}
 
 export default function LayoutClient({ children }) {
   const [collapsed, setCollapsed]         = useState(false)
@@ -11,23 +17,35 @@ export default function LayoutClient({ children }) {
   const [authChecked, setAuthChecked]     = useState(false)
   const [user, setUser]                   = useState(null)
   const pathname = usePathname()
+  const garansiGuest = isGaransiPublicPath(pathname)
+  const shopeeAuthGuest = isShopeeAuthPublicPath(pathname)
+  const publicGuest = garansiGuest || shopeeAuthGuest
 
   useEffect(() => {
+    let cancelled = false
     supabase.auth.getUser().then(({ data }) => {
-      setUser(data?.user || null)
+      if (cancelled) return
+      const nextUser = data?.user || null
+      setUser(nextUser)
       setAuthChecked(true)
-      if (!data?.user && pathname !== '/login') {
+      if (!nextUser && !isPublicPage(pathname)) {
         window.location.href = '/login'
       }
     })
-  }, [pathname])
+    const { data: listener } = supabase.auth.onAuthStateChange((_, session) => {
+      if (cancelled) return
+      setUser(session?.user || null)
+    })
+    return () => {
+      cancelled = true
+      listener?.subscription?.unsubscribe()
+    }
+  }, [])
 
-  // Halaman login — tanpa sidebar
   if (pathname === '/login') {
     return <>{children}</>
   }
 
-  // Belum cek auth
   if (!authChecked) {
     return (
       <div style={{
@@ -46,7 +64,44 @@ export default function LayoutClient({ children }) {
     )
   }
 
-  // Belum login
+  if (!user && publicGuest) {
+    return (
+      <div style={{ minHeight: '100vh', background: '#FFF8F5' }}>
+        <header style={{
+          height: 60, background: '#fff', borderBottom: '1px solid #FFE0CC',
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          padding: '0 24px', position: 'sticky', top: 0, zIndex: 99,
+          boxShadow: '0 2px 8px rgba(255,100,0,0.06)',
+        }}>
+          <div>
+            <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#1A1A1A' }}>
+              {pathname.startsWith('/shopee-live')
+                ? 'Shopee Livestream API'
+                : pathname.startsWith('/shopee-ams')
+                  ? 'Shopee Affiliate API'
+                : shopeeAuthGuest ? 'Shopee Ads API' : 'Tracker Garansi'}
+            </p>
+            <p style={{ margin: 0, fontSize: 11, color: '#9CA3AF' }}>
+              {pathname.startsWith('/shopee-live')
+                ? 'Authorize app Live ke toko seller'
+                : pathname.startsWith('/shopee-ams')
+                  ? 'Authorize app Affiliate ke toko seller'
+                : shopeeAuthGuest
+                  ? 'Authorize app Ads ke toko seller'
+                  : 'Halaman khusus input proses garansi'}
+            </p>
+          </div>
+          <p style={{ margin: 0, fontSize: 12, color: '#FF8C00', fontWeight: 600 }}>
+            Kilap Premium
+          </p>
+        </header>
+        <main style={{ maxWidth: 1180, margin: '0 auto', padding: '24px 16px 40px' }}>
+          {children}
+        </main>
+      </div>
+    )
+  }
+
   if (!user) return null
 
   return (

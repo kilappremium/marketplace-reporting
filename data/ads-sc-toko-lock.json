@@ -1,0 +1,27 @@
+{
+  "source": "Seller Centre tab Iklan Toko+",
+  "note": "Iklan Toko+ = shop CPC minus Iklan Produk (Data Keseluruhan Iklan). Impresi/klik/omzet/biaya/produk match that remainder. Pesanan is the Toko+ card value, not leftover broad_order.",
+  "updatedAt": "2026-10-12",
+  "pesanan_source": "seller_centre_toko_plus",
+  "months": {
+    "2026-07": {
+      "toko": {
+        "impresi": 380832,
+        "klik": 12163,
+        "biaya_iklan": 10341475,
+        "omzet": 73641403,
+        "pesanan": 832,
+        "produk_terjual": 1199,
+        "atc": 0
+      },
+      "shop": {
+        "impresi": 6253160,
+        "klik": 196856,
+        "biaya_iklan": 123729290,
+        "omzet": 1172802133,
+        "pesanan": 11542,
+        "produk_terjual": 15572
+      }
+    }
+  }
+}

@@ -2,10 +2,23 @@
 import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../../lib/supabase'
 import { downloadTemplate, parseExcel } from '../../lib/excelTemplate'
+import { previousComparisonRange } from '../../lib/marketplace/pengunjungPeriode'
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid,
   Tooltip, Legend, ResponsiveContainer
 } from 'recharts'
+
+function localIsoDate(d) {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
+function addDaysIso(iso, days) {
+  const [y, m, d] = String(iso).split('-').map(Number)
+  return localIsoDate(new Date(y, m - 1, d + days))
+}
 
 function getWeekRange(weeksAgo = 0) {
   const now = new Date()
@@ -16,18 +29,17 @@ function getWeekRange(weeksAgo = 0) {
   const sunday = new Date(monday)
   sunday.setDate(monday.getDate() + 6)
   return {
-    from: monday.toISOString().split('T')[0],
-    to: sunday.toISOString().split('T')[0],
+    from: localIsoDate(monday),
+    to: localIsoDate(sunday),
   }
 }
 
 function buildGrafikHarian(rawData, start, end) {
   const dates = []
-  const cur = new Date(start)
-  const endDate = new Date(end)
-  while (cur <= endDate) {
-    dates.push(cur.toISOString().split('T')[0])
-    cur.setDate(cur.getDate() + 1)
+  let cur = start
+  while (cur && end && cur <= end) {
+    dates.push(cur)
+    cur = addDaysIso(cur, 1)
   }
 
   return dates.map(tgl => {
@@ -129,11 +141,12 @@ const ALL_FIELDS = {
 }
 
 const now             = new Date()
-const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0]
-const lastDayOfMonth  = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().split('T')[0]
+const firstDayOfMonth = localIsoDate(new Date(now.getFullYear(), now.getMonth(), 1))
+const lastDayOfMonth  = localIsoDate(new Date(now.getFullYear(), now.getMonth() + 1, 0))
+const todayIso        = localIsoDate(now)
 
 function buildEmpty(platform) {
-  const base = { tanggal: new Date().toISOString().split('T')[0], nama_kampanye: '', tipe_kampanye: '', status: 'aktif' }
+  const base = { tanggal: todayIso, nama_kampanye: '', tipe_kampanye: '', status: 'aktif' }
   ALL_FIELDS[platform].forEach(f => base[f] = '')
   return base
 }
@@ -250,6 +263,7 @@ export default function AdsPage() {
   const [syncLoading, setSyncLoading]   = useState(false)
   const [syncMsg, setSyncMsg]           = useState('')
   const [showSyncPanel, setShowSyncPanel] = useState(false)
+  const [adsAuthStatus, setAdsAuthStatus] = useState(null)
   const [syncStart, setSyncStart]       = useState(firstDayOfMonth)
   const [syncEnd, setSyncEnd]           = useState(lastDayOfMonth)
   const chatEndRef = useRef(null)
@@ -291,6 +305,13 @@ export default function AdsPage() {
   }, [])
 
   useEffect(() => { fetchAll() }, [activeTab, filterStart, filterEnd])
+
+  useEffect(() => {
+    fetch('/api/shopee-auth?action=status')
+      .then((res) => res.json())
+      .then(setAdsAuthStatus)
+      .catch(() => {})
+  }, [])
 
   useEffect(() => {
     setFilterJenisShopee('semua')
@@ -423,6 +444,7 @@ Analisis performa iklan ${platformLabel} berikut dalam Bahasa Indonesia, maksima
 Gunakan **bold** untuk angka atau insight penting.
 
 Periode: ${filterStart} s/d ${filterEnd}
+Pembanding bulan kalender sebelumnya: ${prevRange ? `${prevRange.start} s/d ${prevRange.end}` : '-'}
 Platform: ${platformLabel}
 ${activeTab === 'shopee' && filterJenisShopee !== 'semua' ? `Filter: ${filterJenisShopee}` : ''}
 
@@ -457,6 +479,7 @@ Kamu memiliki data performa iklan berikut dan harus menjawab berdasarkan data in
 
 Platform aktif: ${platformLabel}
 Periode: ${filterStart} s/d ${filterEnd}
+Pembanding bulan kalender sebelumnya: ${prevRange ? `${prevRange.start} s/d ${prevRange.end}` : '-'}
 ${activeTab === 'shopee' && filterJenisShopee !== 'semua' ? `Filter: ${filterJenisShopee}` : ''}
 
 DATA SUMMARY:
@@ -510,6 +533,25 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
       const json = await res.json()
       if (json.error) throw new Error(json.error)
       setSyncMsg(`✅ ${json.message} · Periode: ${json.periode}`)
+      fetchAll()
+    } catch (err) {
+      setSyncMsg(`❌ Gagal sync: ${err.message}`)
+    }
+    setSyncLoading(false)
+  }
+
+  async function handleSyncShopeeAds() {
+    setSyncLoading(true)
+    setSyncMsg('')
+    try {
+      const res  = await fetch('/api/shopee-ads-sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tanggal_start: syncStart, tanggal_end: syncEnd }),
+      })
+      const json = await res.json()
+      if (json.error) throw new Error(json.error)
+      setSyncMsg(`✅ ${json.message} · Periode: ${json.periode}${json.ads_app ? ' · app Ads 2049732' : ''}`)
       fetchAll()
     } catch (err) {
       setSyncMsg(`❌ Gagal sync: ${err.message}`)
@@ -583,38 +625,43 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
   )
   const cfg  = PLATFORM_CONFIG[activeTab]
 
+  const prevRange = filterStart && filterEnd
+    ? previousComparisonRange(filterStart, filterEnd)
+    : null
   const prevFiltered = (() => {
-    const all = data[activeTab] || []
-    if (filterStart && filterEnd) {
-      const start = new Date(filterStart)
-      const end = new Date(filterEnd)
-      const durasi = Math.round((end-start)/(1000*60*60*24))+1
-      const prevEnd = new Date(start)
-      prevEnd.setDate(prevEnd.getDate()-1)
-      const prevStart = new Date(prevEnd)
-      prevStart.setDate(prevStart.getDate()-durasi+1)
-      return all.filter(r =>
-        r.tanggal >= prevStart.toISOString().split('T')[0] &&
-        r.tanggal <= prevEnd.toISOString().split('T')[0])
+    let all = data[activeTab] || []
+    if (activeTab === 'shopee' && filterJenisShopee !== 'semua') {
+      all = all.filter(r => r.nama_kampanye === filterJenisShopee)
     }
-    return []
+    if (!prevRange) return []
+    return all.filter(r =>
+      r.tanggal >= prevRange.start &&
+      r.tanggal <= prevRange.end)
   })()
 
   const sumF = (arr, f) => arr.reduce((a,b)=>a+(Number(b[f])||0),0)
   const growthPct = (curr, prev) => prev > 0
     ? ((curr-prev)/prev*100).toFixed(1) : '0'
+  const weightedRoi = (arr) => {
+    const biaya = sumF(arr, 'biaya_iklan')
+    return biaya > 0 ? sumF(arr, 'omzet') / biaya : 0
+  }
+  const weightedAov = (arr) => {
+    const pesanan = sumF(arr, 'pesanan')
+    return pesanan > 0 ? sumF(arr, 'omzet') / pesanan : 0
+  }
 
   // summary cards per active tab
   const summaryCards = {
     shopee: [
       { label: 'Total biaya iklan', value: fmtRp(sumF(filtered, 'biaya_iklan')), curr: sumF(filtered, 'biaya_iklan'), prev: sumF(prevFiltered, 'biaya_iklan') },
       { label: 'Total omzet', value: fmtRp(sumF(filtered, 'omzet')), curr: sumF(filtered, 'omzet'), prev: sumF(prevFiltered, 'omzet'), highlight: true },
-      { label: 'ROI rata-rata', value: fmtX(avg(filtered, 'roi')), curr: Number(avg(filtered, 'roi')), prev: Number(avg(prevFiltered, 'roi')) },
+      { label: 'ROI rata-rata', value: fmtX(weightedRoi(filtered)), curr: weightedRoi(filtered), prev: weightedRoi(prevFiltered) },
       { label: 'Total pesanan', value: fmt(sumF(filtered, 'pesanan')), curr: sumF(filtered, 'pesanan'), prev: sumF(prevFiltered, 'pesanan') },
       { label: 'Total impresi', value: fmt(sumF(filtered, 'impresi')), curr: sumF(filtered, 'impresi'), prev: sumF(prevFiltered, 'impresi') },
       { label: 'Total klik', value: fmt(sumF(filtered, 'klik')), curr: sumF(filtered, 'klik'), prev: sumF(prevFiltered, 'klik') },
       { label: 'Total ATC', value: fmt(sumF(filtered, 'atc')), curr: sumF(filtered, 'atc'), prev: sumF(prevFiltered, 'atc') },
-      { label: 'AOV rata-rata', value: fmtRp(avg(filtered, 'aov')), curr: Number(avg(filtered, 'aov')), prev: Number(avg(prevFiltered, 'aov')) },
+      { label: 'AOV rata-rata', value: fmtRp(weightedAov(filtered)), curr: weightedAov(filtered), prev: weightedAov(prevFiltered) },
     ],
     tiktok: [
       { label: 'Total biaya iklan', value: fmtRp(sumF(filtered, 'biaya_iklan')), curr: sumF(filtered, 'biaya_iklan'), prev: sumF(prevFiltered, 'biaya_iklan') },
@@ -690,12 +737,67 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
           </div>
           <div style={{ display:'flex', gap:8, flexWrap:'wrap', marginBottom:12 }}>
             {[
-              { label:'Hari ini', s: new Date().toISOString().split('T')[0], e: new Date().toISOString().split('T')[0] },
-              { label:'7 hari',   s: (() => { const d=new Date(); d.setDate(d.getDate()-6); return d.toISOString().split('T')[0] })(), e: new Date().toISOString().split('T')[0] },
+              { label:'Hari ini', s: todayIso, e: todayIso },
+              { label:'7 hari',   s: addDaysIso(todayIso, -6), e: todayIso },
               { label:'Bulan ini', s: firstDayOfMonth, e: lastDayOfMonth },
             ].map(p => (
               <button key={p.label} onClick={() => { setSyncStart(p.s); setSyncEnd(p.e) }}
                 style={{ padding:'4px 12px', borderRadius:20, fontSize:11, cursor:'pointer', border:'1px solid #93C5FD', background: syncStart===p.s&&syncEnd===p.e ? '#1877F2' : '#fff', color: syncStart===p.s&&syncEnd===p.e ? '#fff' : '#0C447C', fontWeight:500 }}>
+                {p.label}
+              </button>
+            ))}
+          </div>
+          {syncMsg && (
+            <div style={{ padding:'10px 14px', borderRadius:8, fontSize:13, background: syncMsg.startsWith('✅')?'#DCFCE7':'#FEE2E2', color: syncMsg.startsWith('✅')?'#166534':'#991B1B', border: syncMsg.startsWith('✅')?'1px solid #BBF7D0':'1px solid #FECACA' }}>
+              {syncMsg}
+            </div>
+          )}
+        </div>
+      )}
+
+      {showSyncPanel && activeTab === 'shopee' && (
+        <div style={{ background:'#FFF3ED', border:'1px solid #FFD4B8', borderRadius:12, padding:20, marginBottom:20 }}>
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
+            <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+              <div style={{ width:32, height:32, borderRadius:8, background:'linear-gradient(135deg,#FF6B35,#FF8C00)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:16 }}>🛒</div>
+              <div>
+                <p style={{ margin:0, fontWeight:700, fontSize:14, color:'#993C1D' }}>Sync Data dari Shopee Ads</p>
+                <p style={{ margin:0, fontSize:11, color:'#FF6B35' }}>
+                  {adsAuthStatus?.connected
+                    ? `App Ads ${adsAuthStatus.ads_partner_id || ''} · shop ${adsAuthStatus.shop_id}`
+                    : 'Otomatis tiap jam · omzet = Broad GMV Seller Centre'}
+                </p>
+              </div>
+            </div>
+            <button onClick={() => { setShowSyncPanel(false); setSyncMsg('') }}
+              style={{ background:'none', border:'none', fontSize:20, cursor:'pointer', color:'#6B7280' }}>×</button>
+          </div>
+          <div style={{ display:'flex', alignItems:'center', gap:10, flexWrap:'wrap', marginBottom:12 }}>
+            <div>
+              <label style={{ fontSize:11, color:'#993C1D', fontWeight:600, display:'block', marginBottom:4 }}>Dari Tanggal</label>
+              <input type="date" value={syncStart} onChange={e => setSyncStart(e.target.value)}
+                style={{ padding:'7px 12px', borderRadius:8, border:'1px solid #FFD4B8', fontSize:13, color:'#111', background:'#fff', outline:'none' }} />
+            </div>
+            <div>
+              <label style={{ fontSize:11, color:'#993C1D', fontWeight:600, display:'block', marginBottom:4 }}>Sampai Tanggal</label>
+              <input type="date" value={syncEnd} onChange={e => setSyncEnd(e.target.value)}
+                style={{ padding:'7px 12px', borderRadius:8, border:'1px solid #FFD4B8', fontSize:13, color:'#111', background:'#fff', outline:'none' }} />
+            </div>
+            <div style={{ display:'flex', alignItems:'flex-end' }}>
+              <button onClick={handleSyncShopeeAds} disabled={syncLoading}
+                style={{ padding:'8px 24px', borderRadius:8, border:'none', fontSize:13, fontWeight:600, cursor: syncLoading ? 'default' : 'pointer', background: syncLoading ? '#FFD4B8' : 'linear-gradient(135deg,#FF6B35,#FF8C00)', color:'#fff', display:'flex', alignItems:'center', gap:6 }}>
+                {syncLoading ? <><span style={{ width:14, height:14, borderRadius:'50%', border:'2px solid rgba(255,255,255,0.4)', borderTop:'2px solid #fff', animation:'spin 1s linear infinite', display:'inline-block' }}/>Mensinkronkan...</> : '🔄 Mulai Sync'}
+              </button>
+            </div>
+          </div>
+          <div style={{ display:'flex', gap:8, flexWrap:'wrap', marginBottom:12 }}>
+            {[
+              { label:'Hari ini', s: todayIso, e: todayIso },
+              { label:'7 hari',   s: addDaysIso(todayIso, -6), e: todayIso },
+              { label:'Bulan ini', s: firstDayOfMonth, e: lastDayOfMonth },
+            ].map(p => (
+              <button key={p.label} onClick={() => { setSyncStart(p.s); setSyncEnd(p.e) }}
+                style={{ padding:'4px 12px', borderRadius:20, fontSize:11, cursor:'pointer', border:'1px solid #FFD4B8', background: syncStart===p.s&&syncEnd===p.e ? 'linear-gradient(135deg,#FF6B35,#FF8C00)' : '#fff', color: syncStart===p.s&&syncEnd===p.e ? '#fff' : '#FF6B35', fontWeight:500 }}>
                 {p.label}
               </button>
             ))}
@@ -818,8 +920,9 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
                 <select name="nama_kampanye" value={form.nama_kampanye || ''} onChange={handleChange}
                   style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #D1D5DB', fontSize: 13, color: '#111', background: '#fff', boxSizing: 'border-box' }}>
                   <option value="">-- Pilih jenis kampanye --</option>
-                  <option value="Iklan Toko">Iklan Toko</option>
                   <option value="Iklan Produk">Iklan Produk</option>
+                  <option value="Iklan Toko">Iklan Toko</option>
+                  <option value="Iklan Live">Iklan Live</option>
                 </select>
               </div>
             ) : (
@@ -882,8 +985,36 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
               ? now.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })
               : `${filterStart} s/d ${filterEnd}`}
           </p>
+          {activeTab === 'shopee' ? (
+            <p style={{ margin: '6px 0 0', fontSize: 12, color: '#9CA3AF', maxWidth: 560 }}>
+              Semua Iklan = API shop CPC (Produk + Toko + Live). Iklan Live diisi dari sisa setelah Produk dan Toko, unggahan CSV tab Iklan Live, atau input manual.
+            </p>
+          ) : null}
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          {activeTab === 'shopee' && (
+            <>
+              <a href="/shopee-auth"
+                style={{
+                  padding:'8px 18px', borderRadius:8, fontSize:13, fontWeight:600,
+                  textDecoration:'none', border:'1.5px solid #FF8C00',
+                  background: adsAuthStatus?.connected ? '#F0FDF4' : '#FFF3ED',
+                  color: adsAuthStatus?.connected ? '#166534' : '#FF6B35',
+                  display:'flex', alignItems:'center', gap:6,
+                }}>
+                {adsAuthStatus?.connected ? 'API Ads terhubung' : 'Hubungkan API Ads'}
+              </a>
+              <button onClick={() => setShowSyncPanel(o => !o)}
+                style={{
+                  padding:'8px 18px', borderRadius:8, fontSize:13, fontWeight:600,
+                  cursor:'pointer', border:'1.5px solid #FF8C00',
+                  background:'#FFF3ED', color:'#FF6B35',
+                  display:'flex', alignItems:'center', gap:6,
+                }}>
+                🔄 Sync Shopee Ads
+              </button>
+            </>
+          )}
           {activeTab === 'meta' && (
             <button onClick={() => setShowSyncPanel(o => !o)}
               style={{
@@ -940,33 +1071,29 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
         )}
         {activeTab === 'shopee' && (
           <div style={{display:'flex', gap:6, marginLeft:8}}>
-            {['semua','Iklan Produk','Iklan Toko'].map(j => (
-              <button key={j} onClick={() => setFilterJenisShopee(j)}
+            {[
+              { id: 'semua', label: 'Semua Iklan' },
+              { id: 'Iklan Produk', label: 'Iklan Produk' },
+              { id: 'Iklan Toko', label: 'Iklan Toko' },
+              { id: 'Iklan Live', label: 'Iklan Live' },
+            ].map(j => (
+              <button key={j.id} onClick={() => setFilterJenisShopee(j.id)}
                 style={{
                   padding:'5px 14px', borderRadius:20, fontSize:12, cursor:'pointer',
-                  fontWeight: filterJenisShopee === j ? 600 : 400,
-                  border: filterJenisShopee === j ? 'none' : '1px solid #FFD4B8',
-                  background: filterJenisShopee === j
+                  fontWeight: filterJenisShopee === j.id ? 600 : 400,
+                  border: filterJenisShopee === j.id ? 'none' : '1px solid #FFD4B8',
+                  background: filterJenisShopee === j.id
                     ? 'linear-gradient(135deg,#FF6B35,#FF8C00)' : '#fff',
-                  color: filterJenisShopee === j ? '#fff' : '#FF6B35',
+                  color: filterJenisShopee === j.id ? '#fff' : '#FF6B35',
                 }}>
-                {j === 'semua' ? 'Semua' : j}
+                {j.label}
               </button>
             ))}
           </div>
         )}
         {(filterStart && filterEnd) && (
           <span style={{ fontSize:11, color:'#FFB899', whiteSpace:'nowrap' }}>
-            vs {(() => {
-              const start = new Date(filterStart)
-              const end = new Date(filterEnd)
-              const durasi = Math.round((end-start)/(1000*60*60*24))+1
-              const prevEnd = new Date(start)
-              prevEnd.setDate(prevEnd.getDate()-1)
-              const prevStart = new Date(prevEnd)
-              prevStart.setDate(prevStart.getDate()-durasi+1)
-              return prevStart.toISOString().split('T')[0]+' s/d '+prevEnd.toISOString().split('T')[0]
-            })()}
+            vs {prevRange ? `${prevRange.start} s/d ${prevRange.end}` : ''}
           </span>
         )}
       </div>
@@ -1313,8 +1440,16 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
             </div>
             {rows.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '40px 0', color: '#9CA3AF' }}>
-                <p style={{ fontSize: 14, margin: '0 0 8px' }}>Belum ada data untuk bulan ini</p>
-                <p style={{ fontSize: 12, margin: 0 }}>Klik "Input data" untuk menambahkan kampanye {cfg.label}</p>
+                <p style={{ fontSize: 14, margin: '0 0 8px' }}>
+                  {activeTab === 'shopee' && filterJenisShopee === 'Iklan Live'
+                    ? 'Belum ada data Iklan Live pada periode ini'
+                    : 'Belum ada data untuk bulan ini'}
+                </p>
+                <p style={{ fontSize: 12, margin: 0 }}>
+                  {activeTab === 'shopee' && filterJenisShopee === 'Iklan Live'
+                    ? 'Unggah CSV tab Iklan Live Seller Centre, input manual, atau sync ulang. Sisa setelah Iklan Produk dan Iklan Toko masuk ke filter ini.'
+                    : `Klik "Input data" untuk menambahkan kampanye ${cfg.label}`}
+                </p>
               </div>
             ) : (
               <div style={{ overflowX: 'auto' }}>

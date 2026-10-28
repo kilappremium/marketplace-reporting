@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   GARANSI_ADMINS,
+  GARANSI_HISTORY_PAGE_SIZE,
   GARANSI_KATEGORI,
   GARANSI_MAX_BYTES,
   GARANSI_MIME,
@@ -26,6 +27,18 @@ const EMPTY_FORM = {
   nama_penerima: '',
   resi_garansi: '',
   catatan: '',
+}
+
+async function readApiJson(res) {
+  const text = await res.text()
+  try {
+    return JSON.parse(text)
+  } catch {
+    if (res.status === 413) {
+      throw new Error('Ukuran bukti terlalu besar. Maksimal 10MB.')
+    }
+    throw new Error('Gagal menyimpan. Coba unggah ulang bukti atau muat ulang halaman.')
+  }
 }
 
 function Field({ label, required, hint, children }) {
@@ -65,6 +78,90 @@ function formatWaktu(iso) {
     hour: '2-digit',
     minute: '2-digit',
   })
+}
+
+function formatWaktuLengkap(iso) {
+  if (!iso) return '-'
+  return new Date(iso).toLocaleString('id-ID', {
+    timeZone: 'Asia/Jakarta',
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+function actionTone(action) {
+  if (action === 'created') return { background: '#DCFCE7', color: '#166534' }
+  if (action === 'resi_added' || action === 'resi_changed') {
+    return { background: '#FFEDD5', color: '#9A3412' }
+  }
+  if (action === 'deleted') return { background: '#FEE2E2', color: '#991B1B' }
+  if (action === 'bukti_replaced') return { background: '#EEF2FF', color: '#3730A3' }
+  return { background: '#FFF3ED', color: '#C2410C' }
+}
+
+function HistoryTimeline({ events, emptyText }) {
+  if (!events?.length) {
+    return (
+      <p style={{ color: '#9CA3AF', fontSize: 14, textAlign: 'center', padding: '40px 0' }}>
+        {emptyText || 'Belum ada history.'}
+      </p>
+    )
+  }
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
+      {events.map((event, index) => (
+        <div key={event.id} style={{ display: 'flex', gap: 12 }}>
+          <div style={{
+            width: 16, flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center',
+          }}>
+            <span style={{
+              width: 10, height: 10, borderRadius: 999, marginTop: 6, flexShrink: 0,
+              background: actionTone(event.action).color,
+            }} />
+            {index < events.length - 1 ? (
+              <span style={{ width: 2, flex: 1, background: '#FFE0CC', minHeight: 18 }} />
+            ) : null}
+          </div>
+          <div style={{
+            flex: 1, padding: '0 0 16px', minWidth: 0,
+          }}>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <Chip tone={actionTone(event.action)}>{event.action_label || event.action}</Chip>
+              <Chip>{event.actor_label || event.admin_proses || 'Admin'}</Chip>
+            </div>
+            <p style={{ margin: '6px 0 2px', fontSize: 14, fontWeight: 600, color: '#1A1A1A' }}>
+              {event.summary}
+            </p>
+            <p style={{ margin: 0, fontSize: 12, color: '#6B7280' }}>
+              {formatWaktuLengkap(event.at)} · oleh {event.actor_label || event.admin_proses || 'Admin'}
+            </p>
+            {event.changes?.length ? (
+              <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {event.changes.map((change) => (
+                  <p key={`${event.id}-${change.field}`} style={{
+                    margin: 0, fontSize: 12, color: '#4B5563',
+                    background: '#FFF8F5', border: '1px solid #FFE0CC',
+                    borderRadius: 8, padding: '6px 8px',
+                  }}>
+                    <strong>{change.label}:</strong> {change.from} → {change.to}
+                  </p>
+                ))}
+              </div>
+            ) : null}
+            {event.bukti_changed && event.action !== 'created' ? (
+              <p style={{ margin: '6px 0 0', fontSize: 12, color: '#6B7280' }}>
+                Bukti screenshot juga diganti.
+              </p>
+            ) : null}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
 }
 
 function hasResi(value) {
@@ -189,6 +286,18 @@ export default function GaransiPage() {
   const [resiDraft, setResiDraft] = useState('')
   const [resiSaving, setResiSaving] = useState(false)
   const [deletingId, setDeletingId] = useState('')
+  const [view, setView] = useState('catatan')
+  const [historyRows, setHistoryRows] = useState([])
+  const [historyTotal, setHistoryTotal] = useState(0)
+  const [historyPage, setHistoryPage] = useState(1)
+  const [historyLoading, setHistoryLoading] = useState(false)
+  const [historyError, setHistoryError] = useState('')
+  const [historyQ, setHistoryQ] = useState('')
+  const [historyAdmin, setHistoryAdmin] = useState('')
+  const [historyAction, setHistoryAction] = useState('')
+  const [historyRow, setHistoryRow] = useState(null)
+  const [historyDetail, setHistoryDetail] = useState([])
+  const [historyDetailLoading, setHistoryDetailLoading] = useState(false)
   const fileRef = useRef(null)
   const pasteRef = useRef(null)
   const formRef = useRef(null)
@@ -199,6 +308,12 @@ export default function GaransiPage() {
     fetchRows()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, filterAdmin, filterPlatform, filterKategori, filterResi, filterStart, filterEnd])
+
+  useEffect(() => {
+    if (view !== 'history') return
+    fetchHistory()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, historyPage, historyAdmin, historyAction])
 
   useEffect(() => {
     function onPaste(event) {
@@ -262,9 +377,27 @@ export default function GaransiPage() {
     if (fileRef.current) fileRef.current.value = ''
   }
 
-  async function fetchRows() {
-    setLoading(true)
-    setError('')
+  function applySavedRow(row) {
+    if (!row?.id) return
+    setRows((prev) => {
+      const idx = prev.findIndex((item) => item.id === row.id)
+      if (idx === -1) return [row, ...prev]
+      const next = [...prev]
+      next[idx] = { ...next[idx], ...row }
+      return next
+    })
+    setHistoryRow((prev) => (prev?.id === row.id ? { ...prev, ...row } : prev))
+    if (editId === row.id) {
+      setForm((prev) => ({ ...prev, resi_garansi: row.resi_garansi || prev.resi_garansi }))
+    }
+  }
+
+  async function fetchRows(options = {}) {
+    const silent = Boolean(options.silent)
+    if (!silent) {
+      setLoading(true)
+      setError('')
+    }
     const params = new URLSearchParams()
     if (q.trim()) params.set('q', q.trim())
     if (filterAdmin) params.set('admin', filterAdmin)
@@ -275,18 +408,59 @@ export default function GaransiPage() {
     if (filterEnd) params.set('end', filterEnd)
     params.set('page', String(page))
     try {
-      const res = await fetch(`/api/garansi?${params.toString()}`)
-      const json = await res.json()
+      const res = await fetch(`/api/garansi?${params.toString()}`, { cache: 'no-store' })
+      const json = await readApiJson(res)
       if (!res.ok) throw new Error(json.error || 'Gagal memuat data.')
       setRows(json.rows || [])
       setTotal(json.total || 0)
       setCanManage(Boolean(json.canManage))
+      setError('')
     } catch (err) {
-      setError(err.message)
-      setRows([])
-      setTotal(0)
+      if (!silent) {
+        setError(err.message)
+        setRows([])
+        setTotal(0)
+      }
     }
-    setLoading(false)
+    if (!silent) setLoading(false)
+  }
+
+  async function fetchHistory() {
+    setHistoryLoading(true)
+    setHistoryError('')
+    const params = new URLSearchParams()
+    if (historyQ.trim()) params.set('q', historyQ.trim())
+    if (historyAdmin) params.set('admin', historyAdmin)
+    if (historyAction) params.set('action', historyAction)
+    params.set('page', String(historyPage))
+    try {
+      const res = await fetch(`/api/garansi/history?${params.toString()}`, { cache: 'no-store' })
+      const json = await readApiJson(res)
+      if (!res.ok) throw new Error(json.error || 'Gagal memuat history.')
+      setHistoryRows(json.rows || [])
+      setHistoryTotal(json.total || 0)
+    } catch (err) {
+      setHistoryError(err.message)
+      setHistoryRows([])
+      setHistoryTotal(0)
+    }
+    setHistoryLoading(false)
+  }
+
+  async function openHistory(row) {
+    setHistoryRow(row)
+    setHistoryDetail([])
+    setHistoryDetailLoading(true)
+    try {
+      const res = await fetch(`/api/garansi/${row.id}/history`, { cache: 'no-store' })
+      const json = await readApiJson(res)
+      if (!res.ok) throw new Error(json.error || 'Gagal memuat history.')
+      setHistoryDetail(json.events || [])
+    } catch (err) {
+      showNotif('error', err.message)
+      setHistoryRow(null)
+    }
+    setHistoryDetailLoading(false)
   }
 
   function handleChange(event) {
@@ -358,12 +532,14 @@ export default function GaransiPage() {
         method: editId ? 'PATCH' : 'POST',
         body,
       })
-      const json = await res.json()
+      const json = await readApiJson(res)
       if (!res.ok) throw new Error(json.error || 'Gagal menyimpan data.')
       showNotif('ok', editId ? 'Data garansi diperbarui.' : 'Data garansi tersimpan.')
+      if (json.row) applySavedRow(json.row)
       resetForm()
       setPage(1)
-      await fetchRows()
+      await fetchRows({ silent: true })
+      if (view === 'history') await fetchHistory()
     } catch (err) {
       showNotif('error', err.message)
     }
@@ -420,15 +596,20 @@ export default function GaransiPage() {
     })
     try {
       const res = await fetch(`/api/garansi/${resiRow.id}`, { method: 'PATCH', body })
-      const json = await res.json()
+      const json = await readApiJson(res)
       if (!res.ok) throw new Error(json.error || 'Gagal menyimpan resi.')
-      showNotif('ok', 'Nomor resi berhasil ditambahkan.')
+      const saved = json.row || { ...resiRow, resi_garansi: value }
+      const hadResi = hasResi(resiRow.resi_garansi)
+      showNotif('ok', hadResi ? 'Nomor resi berhasil diubah.' : 'Nomor resi berhasil ditambahkan.')
       setResiRow(null)
       setResiDraft('')
-      if (editId === resiRow.id) {
-        setForm((prev) => ({ ...prev, resi_garansi: value }))
+      if (filterResi === 'belum' && hasResi(saved.resi_garansi)) {
+        setFilterResi('')
       }
-      await fetchRows()
+      applySavedRow(saved)
+      await fetchRows({ silent: true })
+      if (view === 'history') await fetchHistory()
+      if (historyRow?.id === saved.id) await openHistory(saved)
     } catch (err) {
       showNotif('error', err.message)
     }
@@ -443,7 +624,7 @@ export default function GaransiPage() {
     setDeletingId(row.id)
     try {
       const res = await fetch(`/api/garansi/${row.id}`, { method: 'DELETE' })
-      const json = await res.json()
+      const json = await readApiJson(res)
       if (!res.ok) throw new Error(json.error || 'Gagal menghapus data.')
       showNotif('ok', 'Data garansi dihapus.')
       if (editId === row.id) resetForm()
@@ -456,6 +637,7 @@ export default function GaransiPage() {
   }
 
   const totalPage = Math.max(1, Math.ceil(total / GARANSI_PAGE_SIZE))
+  const historyTotalPage = Math.max(1, Math.ceil(historyTotal / GARANSI_HISTORY_PAGE_SIZE))
 
   return (
     <div style={{ maxWidth: 1180, margin: '0 auto', fontFamily: 'sans-serif' }}>
@@ -469,6 +651,34 @@ export default function GaransiPage() {
         </div>
       )}
 
+      <div style={{
+        display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap',
+      }}>
+        {[
+          { id: 'catatan', label: 'Catatan garansi' },
+          { id: 'history', label: 'History' },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setView(tab.id)}
+            style={{
+              padding: '9px 16px',
+              borderRadius: 999,
+              border: view === tab.id ? 'none' : '1px solid #FFD4B8',
+              background: view === tab.id ? 'linear-gradient(135deg,#FF6B35,#FF8C00)' : '#fff',
+              color: view === tab.id ? '#fff' : '#C2410C',
+              fontWeight: 700,
+              fontSize: 13,
+              cursor: 'pointer',
+            }}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {view === 'catatan' ? (<>
       <div
         ref={formRef}
         style={{
@@ -485,7 +695,7 @@ export default function GaransiPage() {
               {editId ? 'Edit catatan garansi' : 'Catat proses garansi'}
             </p>
             <p style={{ margin: 0, fontSize: 13, color: '#6B7280', lineHeight: 1.45 }}>
-              Isi data pembeli dan bukti dulu. Nomor resi boleh dikosongkan, lalu ditambahkan dari riwayat setelah resi terbit.
+              Isi data pembeli dan bukti dulu. Nomor resi garansi boleh dikosongkan, lalu ditambahkan dari riwayat setelah resi terbit.
             </p>
           </div>
           {editId ? (
@@ -566,8 +776,8 @@ export default function GaransiPage() {
                   style={inputStyle} autoComplete="off" />
               </Field>
               <Field
-                label="Nomor Resi"
-                hint="Boleh dikosongkan. Isi nanti dari tombol Tambah resi di riwayat."
+                label="Nomor Resi Garansi"
+                hint="Bukan resi pesanan customer. Boleh dikosongkan, isi nanti dari tombol Tambah resi di riwayat."
               >
                 <input type="text" name="resi_garansi" value={form.resi_garansi}
                   onChange={handleChange} placeholder="Contoh: SPXID0123456789"
@@ -725,10 +935,11 @@ export default function GaransiPage() {
         }}>
           <div>
             <p style={{ margin: '0 0 2px', fontWeight: 700, fontSize: 16, color: '#1A1A1A' }}>
-              Riwayat garansi
+              Daftar garansi
             </p>
             <p style={{ margin: 0, fontSize: 12, color: '#6B7280' }}>
               Setelah resi diisi, status menjadi Resi update H+n, dihitung dari waktu admin pertama kali input garansi.
+              {canManage ? ' Tombol Hapus hanya tampil di akun utama, untuk merapikan data tes.' : ''}
             </p>
           </div>
           <p style={{ margin: 0, fontSize: 12, color: '#9CA3AF' }}>{total} catatan</p>
@@ -798,7 +1009,7 @@ export default function GaransiPage() {
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
                 <thead>
                   <tr style={{ background: '#FFF3ED' }}>
-                    {['Tanggal', 'Admin', 'Platform', 'Kategori', 'Pembeli', 'Resi', 'Status', 'Bukti', 'Notes', 'Waktu input', 'Aksi'].map((h) => (
+                    {['Tanggal', 'Admin', 'Platform', 'Kategori', 'Pembeli', 'Resi Garansi', 'Status', 'Bukti', 'Notes', 'Waktu input', 'Aksi'].map((h) => (
                       <th key={h} style={{
                         textAlign: 'left', padding: '10px 12px', color: '#C2410C',
                         fontWeight: 600, fontSize: 11, borderBottom: '1px solid #FFE0CC',
@@ -885,6 +1096,15 @@ export default function GaransiPage() {
                             }}>
                             {waiting ? 'Tambah resi' : 'Ubah resi'}
                           </button>
+                          <button type="button" onClick={() => openHistory(row)}
+                            style={{
+                              fontSize: 11, padding: '5px 10px', borderRadius: 6,
+                              border: '1px solid #FFD4B8', background: '#fff',
+                              cursor: 'pointer', marginRight: 6, color: '#C2410C',
+                              fontWeight: 600,
+                            }}>
+                            History
+                          </button>
                           <button type="button" onClick={() => startEdit(row)}
                             style={{
                               fontSize: 11, padding: '5px 10px', borderRadius: 6,
@@ -948,6 +1168,144 @@ export default function GaransiPage() {
           </>
         )}
       </div>
+      </>) : (
+      <div style={{
+        background: '#fff', border: '1px solid #FFE0CC', borderRadius: 14,
+        padding: 20, boxShadow: '0 1px 4px rgba(255,100,0,0.06)',
+      }}>
+        <div style={{ marginBottom: 14 }}>
+          <p style={{ margin: '0 0 4px', fontWeight: 700, fontSize: 16, color: '#1A1A1A' }}>
+            History perubahan
+          </p>
+          <p style={{ margin: 0, fontSize: 12, color: '#6B7280', lineHeight: 1.45 }}>
+            Jejak siapa yang input garansi dan siapa yang mengubah resi atau data, lengkap dengan jam dan tanggal. Untuk menandai kalau ada admin yang salah input.
+          </p>
+        </div>
+        <div style={{
+          display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+          gap: 8, marginBottom: 16,
+        }}>
+          <input
+            value={historyQ}
+            onChange={(e) => setHistoryQ(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') { setHistoryPage(1); fetchHistory() } }}
+            placeholder="Cari penerima, username, resi, atau admin"
+            style={inputStyle}
+          />
+          <select value={historyAdmin} onChange={(e) => { setHistoryAdmin(e.target.value); setHistoryPage(1) }}
+            style={selectStyle}>
+            <option value="">Semua admin</option>
+            {GARANSI_ADMINS.map((name) => <option key={name} value={name}>{name}</option>)}
+          </select>
+          <select value={historyAction} onChange={(e) => { setHistoryAction(e.target.value); setHistoryPage(1) }}
+            style={selectStyle}>
+            <option value="">Semua aktivitas</option>
+            <option value="created">Input garansi</option>
+            <option value="resi_added">Tambah resi</option>
+            <option value="resi_changed">Ubah resi</option>
+            <option value="updated">Ubah data</option>
+            <option value="bukti_replaced">Ganti bukti</option>
+            <option value="deleted">Hapus data</option>
+          </select>
+          <button type="button" onClick={() => { setHistoryPage(1); fetchHistory() }}
+            style={btnPrimary(false)}>
+            Cari
+          </button>
+        </div>
+        {historyLoading ? (
+          <p style={{ color: '#9CA3AF', fontSize: 14, textAlign: 'center', padding: '40px 0' }}>
+            Memuat history...
+          </p>
+        ) : historyError ? (
+          <p style={{ color: '#991B1B', fontSize: 14, textAlign: 'center', padding: '40px 0' }}>
+            {historyError}
+          </p>
+        ) : (
+          <>
+            <HistoryTimeline
+              events={historyRows}
+              emptyText="Belum ada history. Input atau ubah data garansi akan muncul di sini."
+            />
+            {historyTotal > 0 ? (
+              <div style={{
+                display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                marginTop: 8, paddingTop: 12, borderTop: '1px solid #FFF3ED', flexWrap: 'wrap', gap: 8,
+              }}>
+                <p style={{ margin: 0, fontSize: 12, color: '#9CA3AF' }}>
+                  {((historyPage - 1) * GARANSI_HISTORY_PAGE_SIZE) + 1}–{Math.min(historyPage * GARANSI_HISTORY_PAGE_SIZE, historyTotal)} dari {historyTotal}
+                </p>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <button type="button" onClick={() => setHistoryPage((p) => Math.max(1, p - 1))}
+                    disabled={historyPage === 1}
+                    style={{
+                      padding: '6px 12px', borderRadius: 8, fontSize: 12,
+                      border: '1px solid #FFE0CC',
+                      background: historyPage === 1 ? '#FFF8F5' : '#fff',
+                      color: historyPage === 1 ? '#FFB899' : '#FF6B35',
+                      cursor: historyPage === 1 ? 'default' : 'pointer',
+                    }}>
+                    ← Prev
+                  </button>
+                  <button type="button" onClick={() => setHistoryPage((p) => Math.min(historyTotalPage, p + 1))}
+                    disabled={historyPage === historyTotalPage}
+                    style={{
+                      padding: '6px 12px', borderRadius: 8, fontSize: 12,
+                      border: '1px solid #FFE0CC',
+                      background: historyPage === historyTotalPage ? '#FFF8F5' : '#fff',
+                      color: historyPage === historyTotalPage ? '#FFB899' : '#FF6B35',
+                      cursor: historyPage === historyTotalPage ? 'default' : 'pointer',
+                    }}>
+                    Next →
+                  </button>
+                </div>
+              </div>
+            ) : null}
+          </>
+        )}
+      </div>
+      )}
+
+      {historyRow && (
+        <div onClick={() => !historyDetailLoading && setHistoryRow(null)}
+          style={{
+            position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            zIndex: 220, padding: 16,
+          }}>
+          <div onClick={(e) => e.stopPropagation()}
+            style={{
+              background: '#fff', borderRadius: 14, padding: 20, maxWidth: 560,
+              width: '100%', border: '1px solid #FFE0CC',
+              boxShadow: '0 12px 40px rgba(0,0,0,0.18)',
+              maxHeight: '82vh', overflowY: 'auto',
+            }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
+              <div>
+                <p style={{ margin: '0 0 4px', fontWeight: 700, fontSize: 16, color: '#1A1A1A' }}>
+                  History {historyRow.nama_penerima}
+                </p>
+                <p style={{ margin: 0, fontSize: 12, color: '#6B7280' }}>
+                  {historyRow.username} · {historyRow.platform} · admin {historyRow.admin_proses}
+                </p>
+              </div>
+              <button type="button" onClick={() => setHistoryRow(null)}
+                style={{ background: 'none', border: 'none', fontSize: 22, cursor: 'pointer', color: '#999' }}>
+                ×
+              </button>
+            </div>
+            {historyDetailLoading ? (
+              <p style={{ color: '#9CA3AF', fontSize: 14, textAlign: 'center', padding: '24px 0' }}>
+                Memuat history...
+              </p>
+            ) : (
+              <HistoryTimeline
+                events={historyDetail}
+                emptyText="Belum ada jejak perubahan untuk catatan ini."
+              />
+            )}
+          </div>
+        </div>
+      )}
 
       {resiRow && (
         <div onClick={() => !resiSaving && setResiRow(null)}
@@ -968,7 +1326,11 @@ export default function GaransiPage() {
             <p style={{ margin: '0 0 14px', fontSize: 12, color: '#6B7280' }}>
               {resiRow.nama_penerima} · {resiRow.username} · {resiRow.platform}
             </p>
-            <Field label="Nomor Resi" required>
+            <Field
+              label="Nomor Resi Garansi"
+              required
+              hint="Bukan resi pesanan customer."
+            >
               <input
                 autoFocus
                 value={resiDraft}

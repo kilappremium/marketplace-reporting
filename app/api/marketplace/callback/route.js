@@ -8,7 +8,11 @@ export async function GET(request) {
 
   console.log(searchParams.toString())
 
-  const providerName = searchParams.get('provider')
+  let providerName = searchParams.get('provider')
+  const hasTiktokCode = Boolean(searchParams.get('code') || searchParams.get('auth_code'))
+  if (!providerName && hasTiktokCode && !searchParams.get('shop_id')) {
+    providerName = 'tiktok'
+  }
 
   if (!providerName) {
     return Response.json(
@@ -20,6 +24,9 @@ export async function GET(request) {
   try {
     const provider = getProvider(providerName)
     const result = await provider.callback({ searchParams })
+    if (result?.redirect) {
+      return Response.redirect(result.redirect, 302)
+    }
     return Response.json(result)
   } catch (err) {
     return Response.json({ error: err.message }, { status: 400 })

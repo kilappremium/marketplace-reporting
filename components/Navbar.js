@@ -6,8 +6,11 @@ import { usePathname } from "next/navigation";
 const navItems = [
   { href: "/penjualan", label: "Dashboard Utama" },
   { href: "/ads", label: "Performance Marketing" },
-  { href: "/affiliate", label: "Affiliate" },
-  { href: "/livestream", label: "Livestream" },
+  { href: "/affiliate/shopee", label: "Shopee Affiliate" },
+  { href: "/affiliate/tiktok", label: "TikTok Affiliate" },
+  { href: "/livestream/shopee", label: "Shopee Live" },
+  { href: "/livestream/tiktok", label: "TikTok Live" },
+  { href: "/website-sales", label: "Website Sales Report" },
   { href: "/input", label: "Input Data" },
 ];
 

@@ -1,7 +1,7 @@
 'use client'
 import { useState, useEffect } from 'react'
-import { supabase } from '../../lib/supabase'
-import { fetchLivestreamRows } from '../../lib/livestream'
+import { fetchLivestreamRows, invalidateLivestreamCache, peekLivestreamRows, isKilapHostSession } from '../../lib/livestream'
+import { fetchPenjualanHarian, invalidatePenjualanHarian, peekPenjualanHarian } from '../../lib/penjualanHarianQuery'
 import scDailyLock from '../../data/sc-daily-lock.json'
 import {
   lastDayOfMonth,
@@ -10,6 +10,14 @@ import {
   resolvePengunjungPeriode,
   uniquePengunjungPeriode,
 } from '../../lib/marketplace/pengunjungPeriode'
+import {
+  DEFAULT_SELLER_CENTRE_FILTER,
+  SELLER_CENTRE_ORDER_FILTERS,
+  passSellerCentreRow,
+  pengunjungTokoOf,
+  visitorSourceRows,
+  withLockedPengunjung,
+} from '../../lib/marketplace/sellerCentreFilters'
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid,
   Tooltip, ResponsiveContainer
@@ -24,9 +32,11 @@ const sum    = (arr, f) => arr.reduce((a,b) => a+(Number(b[f])||0), 0)
 const growthPct = (curr, prev) => prev > 0 ? ((curr-prev)/prev*100) : 0
 const scLockDays = scDailyLock?.days || {}
 
-function omzetBatalOf(row) {
-  const locked = scLockDays[row?.tanggal]
-  if (locked && locked.omzet_batal != null) return Number(locked.omzet_batal) || 0
+function omzetBatalOf(row, filterId = DEFAULT_SELLER_CENTRE_FILTER) {
+  if (filterId === 'siap_dikirim') {
+    const locked = scLockDays[row?.tanggal]
+    if (locked && locked.omzet_batal != null) return Number(locked.omzet_batal) || 0
+  }
   return Number(row?.omzet_batal) || 0
 }
 const HARI_ID = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu']
@@ -105,11 +115,16 @@ function MetricCard({ label, value, growth, sub, highlight, warning, lowerIsBett
   )
 }
 
+const DASHBOARD_LIVE_QUERY = {
+  select: 'tanggal,gmv,pesanan,durasi_jam,nama_host,platform,jadwal_sesi,bukti_screenshot',
+  gte: '2026-01-01',
+}
+
 export default function DashboardPage() {
   // ─── State ───────────────────────────────────────────────
-  const [allData, setAllData]         = useState([])
-  const [allLive, setAllLive]         = useState([])
-  const [loading, setLoading]         = useState(true)
+  const [allData, setAllData]         = useState(() => peekPenjualanHarian() || [])
+  const [allLive, setAllLive]         = useState(() => peekLivestreamRows(DASHBOARD_LIVE_QUERY) || [])
+  const [loading, setLoading]         = useState(() => !peekPenjualanHarian())
   const [error, setError]             = useState('')
 
   // Filter states
@@ -117,6 +132,7 @@ export default function DashboardPage() {
   const [filterEnd, setFilterEnd]     = useState('')
   const [filterBrand, setFilterBrand] = useState('')
   const [filterChannel, setFilterChannel] = useState('')
+  const [filterPesanan, setFilterPesanan] = useState(DEFAULT_SELLER_CENTRE_FILTER)
   const [rowLimit, setRowLimit]       = useState('100')
 
   // AI states
@@ -133,36 +149,31 @@ export default function DashboardPage() {
     fetchAll()
   }, [])
 
-  async function fetchAll() {
-    setLoading(true)
+  async function fetchAll({ force = false } = {}) {
+    const cachedSales = peekPenjualanHarian()
+    const cachedLive = peekLivestreamRows(DASHBOARD_LIVE_QUERY)
+    if (cachedSales && !force) {
+      setAllData(cachedSales)
+      if (cachedLive) setAllLive(cachedLive)
+      setLoading(false)
+    } else {
+      setLoading(true)
+    }
     setError('')
-    const today = new Date().toISOString().split('T')[0]
 
     try {
-      const [penjualanRes, liveRes] = await Promise.all([
-        supabase
-          .from('penjualan_harian')
-          .select('*')
-          .or('source.eq.shopee_api,source.is.null,channel.neq.Shopee')
-          .gte('tanggal', '2026-01-01')
-          .lte('tanggal', today)
-          .order('tanggal', { ascending: false }),
-        fetchLivestreamRows({
-          select: 'tanggal,gmv,pesanan,durasi_jam,nama_host,platform,jadwal_sesi',
-          gte: '2026-01-01',
-          lte: today,
-        }),
+      const [sales, liveRes] = await Promise.all([
+        fetchPenjualanHarian({ force }),
+        fetchLivestreamRows({ ...DASHBOARD_LIVE_QUERY, force }),
       ])
-
-      if (penjualanRes.error) throw new Error(penjualanRes.error.message)
-
-      setAllData(penjualanRes.data || [])
+      setAllData(sales)
       setAllLive(liveRes || [])
-      console.log('Dashboard Loaded')
     } catch (err) {
       setError(err.message || 'Gagal memuat dashboard.')
-      setAllData([])
-      setAllLive([])
+      if (!cachedSales) {
+        setAllData([])
+        setAllLive([])
+      }
     } finally {
       setLoading(false)
     }
@@ -184,7 +195,9 @@ export default function DashboardPage() {
       const json = await res.json()
       if (json.error) throw new Error(json.error)
       setSyncMsg(`✅ Sync Shopee berhasil · ${json.synced_days || 0} hari · ${json.total_orders || 0} pesanan · ${json.inserted_rows || 0} insert / ${json.updated_rows || 0} update`)
-      await fetchAll()
+      invalidatePenjualanHarian()
+      invalidateLivestreamCache()
+      await fetchAll({ force: true })
     } catch (err) {
       setSyncMsg(`❌ Gagal sync: ${err.message}`)
     }
@@ -227,10 +240,8 @@ export default function DashboardPage() {
       if (filterBrand && r.brand !== filterBrand) return false
       // Filter channel
       if (filterChannel && r.channel !== filterChannel) return false
-      if ((r.channel || 'Shopee') === 'Shopee') {
-        const source = r.source || 'shopee_api'
-        if (source !== 'shopee_api') return false
-      }
+      if (String(r.channel || '') === 'Shopify') return false
+      if (!passSellerCentreRow(r, filterPesanan)) return false
       return true
     })
   }
@@ -242,16 +253,15 @@ export default function DashboardPage() {
       if (r.tanggal < prevRange.start || r.tanggal > prevRange.end) return false
       if (filterBrand && r.brand !== filterBrand) return false
       if (filterChannel && r.channel !== filterChannel) return false
-      if ((r.channel || 'Shopee') === 'Shopee') {
-        const source = r.source || 'shopee_api'
-        if (source !== 'shopee_api') return false
-      }
+      if (String(r.channel || '') === 'Shopify') return false
+      if (!passSellerCentreRow(r, filterPesanan)) return false
       return true
     })
   }
 
   function applyLiveFilters(arr, start, end) {
     return arr.filter(r => {
+      if (!isKilapHostSession(r)) return false
       if (!r.tanggal) return false
       if (start && end) {
         if (r.tanggal < start || r.tanggal > end) return false
@@ -265,7 +275,8 @@ export default function DashboardPage() {
   function applyLiveFiltersPrev(arr) {
     if (!prevRange) return []
     return arr.filter(r =>
-      r.tanggal && r.tanggal >= prevRange.start && r.tanggal <= prevRange.end
+      isKilapHostSession(r)
+      && r.tanggal && r.tanggal >= prevRange.start && r.tanggal <= prevRange.end
     )
   }
 
@@ -273,6 +284,10 @@ export default function DashboardPage() {
   const filteredPrev = applyFiltersPrev(allData)
   const liveFiltered = applyLiveFilters(allLive, filterStart, filterEnd)
   const livePrev     = applyLiveFiltersPrev(allLive)
+  const visitorRows  = withLockedPengunjung(
+    visitorSourceRows(allData, { brand: filterBrand, channel: filterChannel }),
+    scLockDays
+  )
 
   const visitorRange = activeRange
   const prevVisitorRange = prevRange
@@ -284,21 +299,27 @@ export default function DashboardPage() {
   const prevOmzetAds   = sum(filteredPrev, 'omzet_ads')
   const gmvAffiliate   = sum(filtered, 'omzet_affiliate')
   const prevGmvAff     = sum(filteredPrev, 'omzet_affiliate')
+  const biayaAffiliate = sum(filtered, 'biaya_affiliate')
+  const prevBiayaAff   = sum(filteredPrev, 'biaya_affiliate')
+  const pesananAffiliate = sum(filtered, 'pesanan_affiliate')
+  const prevPesananAff = sum(filteredPrev, 'pesanan_affiliate')
+  const roiAffiliate   = biayaAffiliate > 0 ? gmvAffiliate / biayaAffiliate : 0
+  const prevRoiAff     = prevBiayaAff > 0 ? prevGmvAff / prevBiayaAff : 0
   const visitorPeriod  = visitorRange.start === visitorRange.end
     ? null
     : resolvePengunjungPeriode(visitorRange.start, visitorRange.end)
   const totalVisitor   = uniquePengunjungPeriode(
-    visitorRange.start, visitorRange.end, filtered
+    visitorRange.start, visitorRange.end, visitorRows
   )
   const prevVisitor    = prevVisitorRange
-    ? uniquePengunjungPeriode(prevVisitorRange.start, prevVisitorRange.end, filteredPrev)
+    ? uniquePengunjungPeriode(prevVisitorRange.start, prevVisitorRange.end, visitorRows)
     : null
   const pesananMasuk   = sum(filtered, 'pesanan_masuk')
   const prevPesanan    = sum(filteredPrev, 'pesanan_masuk')
   const pesananBatal   = sum(filtered, 'pesanan_batal')
   const prevPesananBatal = sum(filteredPrev, 'pesanan_batal')
-  const omzetBatal     = filtered.reduce((total, row) => total + omzetBatalOf(row), 0)
-  const prevOmzetBatal = filteredPrev.reduce((total, row) => total + omzetBatalOf(row), 0)
+  const omzetBatal     = filtered.reduce((total, row) => total + omzetBatalOf(row, filterPesanan), 0)
+  const prevOmzetBatal = filteredPrev.reduce((total, row) => total + omzetBatalOf(row, filterPesanan), 0)
   const gagalPickup    = sum(filtered, 'jumlah_gagal_pickup')
   const visitorOrders  = visitorPeriod
     ? sum(
@@ -326,6 +347,9 @@ export default function DashboardPage() {
   const gGmv     = growthPct(totalGmv, prevGmv)
   const gOmzetAds = growthPct(omzetAds, prevOmzetAds)
   const gGmvAff  = growthPct(gmvAffiliate, prevGmvAff)
+  const gBiayaAff = growthPct(biayaAffiliate, prevBiayaAff)
+  const gPesananAff = growthPct(pesananAffiliate, prevPesananAff)
+  const gRoiAff  = growthPct(roiAffiliate, prevRoiAff)
   const gGmvLive = growthPct(gmvLive, prevGmvLive)
   const visitorPeriodFull = Boolean(
     visitorPeriod && isFullCalendarMonth(visitorPeriod.dateStart, visitorPeriod.dateEnd)
@@ -397,10 +421,7 @@ export default function DashboardPage() {
     if (!row.tanggal) return false
     if (filterBrand && row.brand !== filterBrand) return false
     if (filterChannel && row.channel !== filterChannel) return false
-    if ((row.channel || 'Shopee') === 'Shopee') {
-      const source = row.source || 'shopee_api'
-      if (source !== 'shopee_api') return false
-    }
+    if (!passSellerCentreRow(row, filterPesanan)) return false
     return true
   }
 
@@ -446,11 +467,11 @@ export default function DashboardPage() {
         )
       : []
     const liveRows = allLive.filter(
-      (row) => row.tanggal && row.tanggal >= start && row.tanggal <= end
+      (row) => isKilapHostSession(row) && row.tanggal && row.tanggal >= start && row.tanggal <= end
     )
     const livePrevRows = prev
       ? allLive.filter(
-          (row) => row.tanggal && row.tanggal >= prevStart && row.tanggal <= prevEnd
+          (row) => isKilapHostSession(row) && row.tanggal && row.tanggal >= prevStart && row.tanggal <= prevEnd
         )
       : []
 
@@ -478,7 +499,7 @@ export default function DashboardPage() {
     const affiliate = sum(dailySorted, 'omzet_affiliate')
     const liveGmv = sum(liveRows, 'gmv')
     const prevLive = sum(livePrevRows, 'gmv')
-    const visitorUnik = uniquePengunjungPeriode(start, end, dailySorted)
+    const visitorUnik = uniquePengunjungPeriode(start, end, visitorRows)
     const visitorCvrAi = visitorUnik > 0 ? (pesanan / visitorUnik) * 100 : 0
     const aov = pesanan > 0 ? omzet / pesanan : 0
     const cancel = pesanan > 0 ? (batal / pesanan) * 100 : 0
@@ -487,7 +508,7 @@ export default function DashboardPage() {
       const d = row.tanggal
       const orders = Number(row.pesanan_masuk) || 0
       const dayOmzet = Number(row.omzet) || 0
-      const vis = Number(row.pengunjung_toko) || 0
+      const vis = pengunjungTokoOf(d, visitorRows, scLockDays)
       const live = liveByDay[d] || { gmv: 0, pesanan: 0, sesi: 0 }
       return [
         d,
@@ -495,7 +516,7 @@ export default function DashboardPage() {
         dayOmzet,
         orders,
         Number(row.pesanan_batal) || 0,
-        omzetBatalOf(row),
+        omzetBatalOf(row, filterPesanan),
         vis,
         vis > 0 ? (orders / vis * 100).toFixed(2) : '-',
         orders > 0 ? Math.round(dayOmzet / orders) : 0,
@@ -553,7 +574,7 @@ Ringkasan periode analisis:
 - Visitor CVR: ${visitorUnik > 0 ? fmtPct(visitorCvrAi.toFixed(2)) : '—'}
 - AOV: ${fmtRp(aov.toFixed(0))}
 - Cancel Rate: ${fmtPct(cancel.toFixed(2))}
-- Penjualan dibatalkan: ${fmtRp(dailySorted.reduce((total, row) => total + omzetBatalOf(row), 0))}
+- Penjualan dibatalkan: ${fmtRp(dailySorted.reduce((total, row) => total + omzetBatalOf(row, filterPesanan), 0))}
 - Hari terkuat: ${bestDay ? `${bestDay.tanggal} (${fmtRp(bestDay.omzet)})` : '-'}
 - Hari terlemah: ${worstDay ? `${worstDay.tanggal} (${fmtRp(worstDay.omzet)})` : '-'}
 
@@ -597,15 +618,17 @@ Berikan: 1) Ringkasan periode yang dipilih 2) Penyebab paling mungkin dari angka
           </p>
           <p style={{ margin:0, fontSize:12, color:'#999' }}>📅 {tglLabel}</p>
         </div>
-        <button onClick={handleSyncShopee} disabled={syncLoading}
-          style={{
-            padding:'8px 18px', borderRadius:8, fontSize:13, fontWeight:600,
-            cursor: syncLoading ? 'default' : 'pointer', border:'1.5px solid #EE4D2D',
-            background: syncLoading ? '#FFD4B8' : '#FFF0E6', color:'#993C1D',
-            display:'flex', alignItems:'center', gap:6,
-          }}>
-          {syncLoading ? 'Mensinkronkan Shopee...' : '🔄 Sync Shopee Sales'}
-        </button>
+        <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
+          <button onClick={handleSyncShopee} disabled={syncLoading}
+            style={{
+              padding:'8px 18px', borderRadius:8, fontSize:13, fontWeight:600,
+              cursor: syncLoading ? 'default' : 'pointer', border:'1.5px solid #EE4D2D',
+              background: syncLoading ? '#FFD4B8' : '#FFF0E6', color:'#993C1D',
+              display:'flex', alignItems:'center', gap:6,
+            }}>
+            {syncLoading ? 'Mensinkronkan...' : '🔄 Sync Shopee Sales'}
+          </button>
+        </div>
       </div>
 
       {syncMsg && (
@@ -668,11 +691,24 @@ Berikan: 1) Ringkasan periode yang dipilih 2) Penyebab paling mungkin dari angka
           ))}
         </select>
 
+        <span style={{ fontSize:12, color:'#FF8C00', fontWeight:600,
+          whiteSpace:'nowrap' }}>Pesanan:</span>
+        <select value={filterPesanan}
+          onChange={e => setFilterPesanan(e.target.value)}
+          style={{ padding:'6px 10px', borderRadius:8,
+            border:'1px solid #FFD4B8', fontSize:12, color:'#1A1A1A',
+            background:'#fff', outline:'none' }}>
+          {SELLER_CENTRE_ORDER_FILTERS.map((item) => (
+            <option key={item.id} value={item.id}>{item.label}</option>
+          ))}
+        </select>
+
         {/* Reset */}
-        {(filterStart || filterEnd || filterBrand || filterChannel) && (
+        {(filterStart || filterEnd || filterBrand || filterChannel || filterPesanan !== DEFAULT_SELLER_CENTRE_FILTER) && (
           <button onClick={() => {
             setFilterStart(''); setFilterEnd('')
             setFilterBrand(''); setFilterChannel('')
+            setFilterPesanan(DEFAULT_SELLER_CENTRE_FILTER)
           }}
             style={{ padding:'6px 12px', borderRadius:8, fontSize:12,
               border:'1px solid #FFE0CC', background:'#FFF3ED',
@@ -763,9 +799,21 @@ Berikan: 1) Ringkasan periode yang dipilih 2) Penyebab paling mungkin dari angka
               value={fmtRp(omzetAds)} growth={gOmzetAds}
               sub="penjualan_harian · kolom omzet_ads" />
 
-            <MetricCard label="GMV Affiliate"
+            <MetricCard label="Penjualan Affiliate"
               value={fmtRp(gmvAffiliate)} growth={gGmvAff}
-              sub="penjualan_harian · kolom omzet_affiliate" />
+              sub="AMS · sales" />
+
+            <MetricCard label="Estimasi Komisi"
+              value={fmtRp(biayaAffiliate)} growth={gBiayaAff}
+              sub="AMS · est. commission" />
+
+            <MetricCard label="Pesanan Affiliate"
+              value={fmt(pesananAffiliate)} growth={gPesananAff}
+              sub="AMS · orders" />
+
+            <MetricCard label="ROI Affiliate"
+              value={fmtX(roiAffiliate)} growth={gRoiAff}
+              sub="sales ÷ estimasi komisi" />
 
             <MetricCard label="GMV Livestream"
               value={fmtRp(gmvLive)} growth={gGmvLive}
@@ -990,7 +1038,7 @@ Berikan: 1) Ringkasan periode yang dipilih 2) Penyebab paling mungkin dari angka
                     <tr style={{ background:'#FFF3ED' }}>
                       {['Tanggal','Brand','Channel','GMV','Visitor',
                         'Pesanan','Cancel Rate','Penjualan Dibatalkan','AOV','CVR',
-                        'GMV Affiliate','Omzet Ads'].map(h => (
+                        'Penjualan Affiliate','Omzet Ads'].map(h => (
                         <th key={h} style={{ padding:'8px 10px',
                           color:'#FF6B35', fontWeight:500, fontSize:11,
                           whiteSpace:'nowrap',
@@ -1015,11 +1063,13 @@ Berikan: 1) Ringkasan periode yang dipilih 2) Penyebab paling mungkin dari angka
                               : row.channel==='Tiktok'||row.channel==='TikTok'
                                 ? '#F0F0FF'
                               : row.channel==='Tokopedia' ? '#E6FBF0'
+                              : row.channel==='Shopify' ? '#F3F8E8'
                               : '#F3F4F6',
                             color: row.channel==='Shopee' ? '#993C1D'
                               : row.channel==='Tiktok'||row.channel==='TikTok'
                                 ? '#3C3489'
                               : row.channel==='Tokopedia' ? '#0C5C2E'
+                              : row.channel==='Shopify' ? '#3D5A1F'
                               : '#374151',
                           }}>{row.channel}</span>
                         </td>
@@ -1027,22 +1077,26 @@ Berikan: 1) Ringkasan periode yang dipilih 2) Penyebab paling mungkin dari angka
                           fontWeight:600, color:'#1A1A1A', whiteSpace:'nowrap' }}>
                           {fmtRp(row.omzet)}</td>
                         <td style={{ padding:'7px 10px', textAlign:'right',
-                          color:'#666' }}>{fmt(row.pengunjung_toko)}</td>
+                          color:'#666' }}>{fmt(pengunjungTokoOf(row.tanggal, visitorRows, scLockDays))}</td>
                         <td style={{ padding:'7px 10px', textAlign:'right',
                           color:'#666' }}>{fmt(row.pesanan_masuk)}</td>
                         <td style={{ padding:'7px 10px', textAlign:'right',
                           color: Number(row.cancel_rate)>5 ? '#DC2626':'#666' }}>
                           {fmtPct(Number(row.cancel_rate||0).toFixed(2))}</td>
                         <td style={{ padding:'7px 10px', textAlign:'right',
-                          color: omzetBatalOf(row) > 0 ? '#DC2626' : '#666',
+                          color: omzetBatalOf(row, filterPesanan) > 0 ? '#DC2626' : '#666',
                           whiteSpace:'nowrap' }}>
-                          {fmtRp(omzetBatalOf(row))}</td>
+                          {fmtRp(omzetBatalOf(row, filterPesanan))}</td>
                         <td style={{ padding:'7px 10px', textAlign:'right',
                           color:'#666', whiteSpace:'nowrap' }}>
                           {fmtRp(row.aov_order)}</td>
                         <td style={{ padding:'7px 10px', textAlign:'right',
                           color:'#666' }}>
-                          {fmtPct(Number(row.visitor_cvr||0).toFixed(2))}</td>
+                          {fmtPct((() => {
+                            const vis = pengunjungTokoOf(row.tanggal, visitorRows, scLockDays)
+                            const orders = Number(row.pesanan_masuk) || 0
+                            return vis > 0 ? (orders / vis * 100).toFixed(2) : Number(row.visitor_cvr || 0).toFixed(2)
+                          })())}</td>
                         <td style={{ padding:'7px 10px', textAlign:'right',
                           color:'#166534', whiteSpace:'nowrap' }}>
                           {fmtRp(row.omzet_affiliate)}</td>

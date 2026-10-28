@@ -1,10 +1,13 @@
-import { canManageGaransi, requireGaransiUser } from '../../../lib/garansi/auth'
+import { canManageGaransi, getSessionUser, requireGaransiActor } from '../../../lib/garansi/auth'
 import {
   createGaransi,
   fileFromFormData,
   listGaransi,
   validateGaransiFields,
+  withActorAdmin,
 } from '../../../lib/garansi/service'
+
+export const dynamic = 'force-dynamic'
 
 function jsonError(err) {
   const status = err.status || 500
@@ -13,7 +16,7 @@ function jsonError(err) {
 
 export async function GET(request) {
   try {
-    const user = await requireGaransiUser()
+    const user = await getSessionUser()
     const { searchParams } = request.nextUrl
     const result = await listGaransi({
       q: searchParams.get('q') || '',
@@ -28,7 +31,8 @@ export async function GET(request) {
     return Response.json({
       ...result,
       canManage: canManageGaransi(user),
-    })
+      guest: !user,
+    }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (err) {
     return jsonError(err)
   }
@@ -36,7 +40,7 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
-    const user = await requireGaransiUser()
+    const user = await requireGaransiActor()
     const formData = await request.formData()
     const file = await fileFromFormData(formData)
     const fields = validateGaransiFields({
@@ -50,8 +54,15 @@ export async function POST(request) {
       catatan: formData.get('catatan'),
       file,
     }, { requireImage: true })
-    const row = await createGaransi({ fields, file, user })
-    return Response.json({ ok: true, row }, { status: 201 })
+    const row = await createGaransi({
+      fields,
+      file,
+      user: withActorAdmin(user, fields.admin_proses),
+    })
+    return Response.json({ ok: true, row }, {
+      status: 201,
+      headers: { 'Cache-Control': 'no-store' },
+    })
   } catch (err) {
     return jsonError(err)
   }

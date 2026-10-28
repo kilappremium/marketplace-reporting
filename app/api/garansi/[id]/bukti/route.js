@@ -1,9 +1,9 @@
-import { requireGaransiUser } from '../../../../../lib/garansi/auth'
+import { requireGaransiActor } from '../../../../../lib/garansi/auth'
 import { downloadGaransiImage } from '../../../../../lib/garansi/service'
 
 export async function GET(_request, { params }) {
   try {
-    await requireGaransiUser()
+    await requireGaransiActor()
     const { id } = await params
     const { buffer, mime } = await downloadGaransiImage(id)
     return new Response(buffer, {

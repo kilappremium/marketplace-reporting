@@ -1,0 +1,66 @@
+{
+  "source": "Seller Centre tab Iklan Produk + CSV Data Keseluruhan Iklan Shopee",
+  "note": "Shop CPC API includes Toko+/Banner/Live. Locked months map shop daily totals onto the Iklan Produk tab. shop.pesanan is Shopee direct_order because SC Pesanan matches konversi langsung, not broad_order. Months without a CSV lock blend August+September ratios instead of copying the latest month.",
+  "updatedAt": "2026-10-12",
+  "latestMonth": "2026-09",
+  "pesanan_source": "direct_order",
+  "months": {
+    "2026-07": {
+      "produk": {
+        "impresi": 5872328,
+        "klik": 184693,
+        "biaya_iklan": 113387814,
+        "omzet": 1099160730,
+        "pesanan": 10593,
+        "produk_terjual": 14373,
+        "atc": 12683
+      },
+      "shop": {
+        "impresi": 6253160,
+        "klik": 196856,
+        "biaya_iklan": 123729290,
+        "omzet": 1172802133,
+        "pesanan": 11542,
+        "produk_terjual": 15572
+      }
+    },
+    "2026-08": {
+      "produk": {
+        "impresi": 4647812,
+        "klik": 168369,
+        "biaya_iklan": 90491948,
+        "omzet": 994395507,
+        "pesanan": 9619,
+        "produk_terjual": 12674,
+        "atc": 12371
+      },
+      "shop": {
+        "impresi": 4850494,
+        "klik": 176578,
+        "biaya_iklan": 95773545,
+        "omzet": 1044911616,
+        "pesanan": 10171,
+        "produk_terjual": 13374
+      }
+    },
+    "2026-09": {
+      "produk": {
+        "impresi": 4033228,
+        "klik": 153312,
+        "biaya_iklan": 77138443,
+        "omzet": 873494624,
+        "pesanan": 8600,
+        "produk_terjual": 10870,
+        "atc": 18995
+      },
+      "shop": {
+        "impresi": 4235037,
+        "klik": 162441,
+        "biaya_iklan": 82719154,
+        "omzet": 919125163,
+        "pesanan": 8961,
+        "produk_terjual": 11539
+      }
+    }
+  }
+}

@@ -1,10 +1,13 @@
-import { requireGaransiManager, requireGaransiUser } from '../../../../lib/garansi/auth'
+import { requireGaransiActor, requireGaransiManager } from '../../../../lib/garansi/auth'
 import {
   deleteGaransi,
   fileFromFormData,
   updateGaransi,
   validateGaransiFields,
+  withActorAdmin,
 } from '../../../../lib/garansi/service'
+
+export const dynamic = 'force-dynamic'
 
 function jsonError(err) {
   const status = err.status || 500
@@ -13,7 +16,7 @@ function jsonError(err) {
 
 export async function PATCH(request, { params }) {
   try {
-    const user = await requireGaransiUser()
+    const user = await requireGaransiActor()
     const { id } = await params
     const formData = await request.formData()
     const file = await fileFromFormData(formData)
@@ -28,8 +31,13 @@ export async function PATCH(request, { params }) {
       catatan: formData.get('catatan'),
       file,
     }, { requireImage: false })
-    const row = await updateGaransi({ id, fields, file, user })
-    return Response.json({ ok: true, row })
+    const row = await updateGaransi({
+      id,
+      fields,
+      file,
+      user: withActorAdmin(user, fields.admin_proses),
+    })
+    return Response.json({ ok: true, row }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (err) {
     return jsonError(err)
   }
@@ -37,9 +45,9 @@ export async function PATCH(request, { params }) {
 
 export async function DELETE(_request, { params }) {
   try {
-    await requireGaransiManager()
+    const user = await requireGaransiManager()
     const { id } = await params
-    await deleteGaransi(id)
+    await deleteGaransi(id, user)
     return Response.json({ ok: true })
   } catch (err) {
     return jsonError(err)

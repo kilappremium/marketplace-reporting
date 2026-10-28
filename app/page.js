@@ -254,13 +254,13 @@ export default function PenjualanPage() {
     },
     {
       key: "omzet_affiliate",
-      label: "Omzet Affiliate",
+      label: "Penjualan Affiliate",
       align: "right",
       render: (row) => formatRupiah(row.omzet_affiliate),
     },
     {
       key: "biaya_affiliate",
-      label: "Biaya Affiliate",
+      label: "Estimasi Komisi",
       align: "right",
       render: (row) => formatRupiah(row.biaya_affiliate),
     },

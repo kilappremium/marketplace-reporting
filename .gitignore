@@ -42,3 +42,6 @@ next-env.d.ts
 
 .vercel
 .env*
+
+# Livestream Google Sheet URL stored after first sync
+/data/livestream-google-sheet.json

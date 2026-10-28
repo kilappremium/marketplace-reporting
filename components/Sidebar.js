@@ -1,7 +1,7 @@
 'use client'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { supabase } from '../lib/supabase'
 
 const MENU = [
@@ -24,17 +24,36 @@ const MENU = [
           { label: 'Meta Ads', key: 'meta' },
         ]
       },
-      { label: 'Affiliate', href: '/affiliate', icon: '◉' },
-      { label: 'Livestream', href: '/livestream', icon: '▶' },
+      {
+        label: 'Affiliate Report',
+        href: '/affiliate',
+        icon: '◉',
+        submenu: [
+          { label: 'Shopee', href: '/affiliate/shopee', tone: 'shopee' },
+          { label: 'TikTok', href: '/affiliate/tiktok', tone: 'tiktok' },
+        ],
+      },
+      {
+        label: 'Livestream',
+        href: '/livestream',
+        icon: '▶',
+        submenu: [
+          { label: 'Shopee Live', href: '/livestream/shopee', tone: 'shopee' },
+          { label: 'TikTok Live', href: '/livestream/tiktok', tone: 'tiktok' },
+        ],
+      },
       {
         label: 'Marketplace Report',
         href: '/analytics',
         icon: '▤',
         submenu: [
-          { label: 'Analytics', href: '/analytics' },
+          { label: 'Shopee', href: '/analytics/shopee', tone: 'shopee' },
+          { label: 'TikTok Shop', href: '/analytics/tiktok', tone: 'tiktok' },
+          { label: 'Lazada', href: '/analytics/lazada', tone: 'lazada' },
           { label: 'Tracker Garansi', href: '/garansi' },
         ],
       },
+      { label: 'Website Sales Report', href: '/website-sales', icon: '▣' },
     ]
   },
   {
@@ -49,12 +68,29 @@ const PLATFORM_COLORS = {
   shopee: { bg: '#FFF0E6', text: '#993C1D', dot: '#FF6B35' },
   tiktok: { bg: '#F0F0FF', text: '#3C3489', dot: '#6C63FF' },
   meta:   { bg: '#E6F1FB', text: '#0C447C', dot: '#1877F2' },
+  lazada: { bg: '#EEF0F8', text: '#0F146D', dot: '#0F146D' },
+}
+
+function collectMenuHrefs(menu) {
+  const hrefs = []
+  for (const group of menu) {
+    for (const item of group.items) {
+      if (item.href) hrefs.push(item.href)
+      for (const sub of item.submenu || []) {
+        if (sub.href) hrefs.push(sub.href)
+      }
+    }
+  }
+  return [...new Set(hrefs)]
 }
 
 export default function Sidebar({ collapsed, setCollapsed, activePlatform, setActivePlatform }) {
   const pathname = usePathname()
+  const router = useRouter()
   const [openSubmenu, setOpenSubmenu] = useState(() => {
     if (pathname.startsWith('/ads')) return 'Performance Marketing'
+    if (pathname.startsWith('/affiliate')) return 'Affiliate Report'
+    if (pathname.startsWith('/livestream')) return 'Livestream'
     if (pathname.startsWith('/analytics') || pathname.startsWith('/garansi')) {
       return 'Marketplace Report'
     }
@@ -71,6 +107,19 @@ export default function Sidebar({ collapsed, setCollapsed, activePlatform, setAc
     )
     return () => listener?.subscription?.unsubscribe()
   }, [])
+
+  useEffect(() => {
+    const extra = [
+      '/affiliate/shopee/produk',
+      '/affiliate/shopee/affiliates',
+      '/affiliate/shopee/konten',
+      '/affiliate/shopee/komisi',
+      '/website-sales',
+    ]
+    ;[...collectMenuHrefs(MENU), ...extra].forEach((href) => {
+      try { router.prefetch(href) } catch {}
+    })
+  }, [router])
 
   async function handleLogout() {
     await supabase.auth.signOut()
@@ -252,12 +301,14 @@ export default function Sidebar({ collapsed, setCollapsed, activePlatform, setAc
                       overflow: 'hidden',
                     }}>
                       {item.submenu.map((sub, idx) => {
-                        const pc = PLATFORM_COLORS[sub.key] || {
+                        const pc = PLATFORM_COLORS[sub.tone || sub.key] || {
                           bg: '#FFF3ED', text: '#993C1D', dot: '#FF6B35',
                         }
                         const href = sub.href || `/ads?platform=${sub.key}`
                         const isActive = sub.href
-                          ? pathname === sub.href || pathname.startsWith(`${sub.href}/`)
+                          ? sub.exact
+                            ? pathname === sub.href
+                            : pathname === sub.href || pathname.startsWith(`${sub.href}/`)
                           : activePlatform === sub.key && pathname.startsWith('/ads')
                         return (
                           <Link
