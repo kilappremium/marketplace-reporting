@@ -1,26 +1,8 @@
 import { createClient } from '@supabase/supabase-js'
+import { fetchCampaignInsights, mapInsightRow } from '../../../lib/metaAdsInsights'
 
 const META_AD_ACCOUNT_ID = process.env.META_AD_ACCOUNT_ID
-const META_ACCESS_TOKEN  = process.env.META_ACCESS_TOKEN
-
-const FIELDS = [
-  'campaign_name',
-  'impressions',
-  'clicks',
-  'ctr',
-  'cpc',
-  'spend',
-  'reach',
-  'actions',
-  'action_values',
-  'cost_per_action_type',
-].join(',')
-
-function extractAction(actions, actionType) {
-  if (!actions) return 0
-  const found = actions.find(a => a.action_type === actionType)
-  return found ? Number(found.value) || 0 : 0
-}
+const META_ACCESS_TOKEN = process.env.META_ACCESS_TOKEN
 
 export async function POST(request) {
   try {
@@ -39,73 +21,29 @@ export async function POST(request) {
     }
 
     const dateStart = tanggal_start || new Date().toISOString().split('T')[0]
-    const dateEnd   = tanggal_end   || new Date().toISOString().split('T')[0]
+    const dateEnd = tanggal_end || new Date().toISOString().split('T')[0]
 
-    const url = `https://graph.facebook.com/v21.0/${META_AD_ACCOUNT_ID}/insights?` +
-      `fields=${FIELDS}` +
-      `&time_range={"since":"${dateStart}","until":"${dateEnd}"}` +
-      `&time_increment=1` +
-      `&level=campaign` +
-      `&limit=100` +
-      `&access_token=${META_ACCESS_TOKEN}`
-
-    const res  = await fetch(url)
-    const json = await res.json()
-
-    if (json.error) {
+    let rows
+    try {
+      const fetched = await fetchCampaignInsights({
+        token: META_ACCESS_TOKEN,
+        accountId: META_AD_ACCOUNT_ID,
+        dateStart,
+        dateEnd,
+      })
+      rows = fetched.rows
+    } catch (err) {
       return Response.json({
-        error: json.error.message,
-        full_response: json,
+        error: err.message,
+        full_response: err.full_response || null,
       }, { status: 400 })
     }
-
-    const rows = json.data || []
 
     if (rows.length === 0) {
       return Response.json({ message: 'Tidak ada data pada periode ini', count: 0 })
     }
 
-    const payload = rows.map(row => {
-      const biaya   = Number(row.spend)       || 0
-      const impresi = Number(row.impressions) || 0
-      const klik    = Number(row.clicks)      || 0
-      const pesanan = extractAction(row.actions, 'purchase')
-      const atc     = extractAction(row.actions, 'add_to_cart')
-      const viewPage = extractAction(row.actions, 'view_content')
-      const omzet   = extractAction(row.action_values, 'purchase')
-
-      const ctr           = impresi > 0 ? (klik / impresi * 100)     : 0
-      const cpc           = klik    > 0 ? (biaya / klik)              : 0
-      const cpm           = impresi > 0 ? (biaya / impresi * 1000)    : 0
-      const cvr           = klik    > 0 ? (pesanan / klik * 100)      : 0
-      const roi           = biaya   > 0 ? (omzet / biaya)             : 0
-      const cpa           = pesanan > 0 ? (biaya / pesanan)           : 0
-      const aov           = pesanan > 0 ? (omzet / pesanan)           : 0
-      const rasio_atc     = klik    > 0 ? (atc / klik * 100)          : 0
-      const view_page_rate = klik   > 0 ? (viewPage / klik * 100)     : 0
-
-      return {
-        tanggal:        row.date_start,
-        nama_kampanye:  row.campaign_name || '',
-        status:         'aktif',
-        impresi:        Math.round(impresi),
-        klik:           Math.round(klik),
-        ctr:            Number(ctr.toFixed(2)),
-        cpc:            Number(cpc.toFixed(0)),
-        cpm:            Number(cpm.toFixed(0)),
-        view_page:      Math.round(viewPage),
-        view_page_rate: Number(view_page_rate.toFixed(2)),
-        atc:            Math.round(atc),
-        rasio_atc:      Number(rasio_atc.toFixed(2)),
-        pesanan:        Math.round(pesanan),
-        cvr:            Number(cvr.toFixed(2)),
-        biaya_iklan:    Number(biaya.toFixed(0)),
-        omzet:          Number(omzet.toFixed(0)),
-        roi:            Number(roi.toFixed(2)),
-        cpa:            Number(cpa.toFixed(0)),
-        aov:            Number(aov.toFixed(0)),
-      }
-    })
+    const payload = rows.map(mapInsightRow)
 
     const { error } = await supabase
       .from('ads_meta')
@@ -120,7 +58,7 @@ export async function POST(request) {
 
     return Response.json({
       success: true,
-      message: `${payload.length} kampanye berhasil disinkronkan`,
+      message: `${payload.length} baris kampanye berhasil disinkronkan`,
       periode: `${dateStart} s/d ${dateEnd}`,
       count: payload.length,
     })
@@ -133,7 +71,7 @@ export async function POST(request) {
 export async function GET() {
   return Response.json({
     status: 'Meta Ads Sync API aktif',
-    meta_token_exists:      !!process.env.META_ACCESS_TOKEN,
+    meta_token_exists: !!process.env.META_ACCESS_TOKEN,
     meta_account_id_exists: !!process.env.META_AD_ACCOUNT_ID,
   })
 }
