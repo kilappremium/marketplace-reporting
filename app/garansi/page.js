@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
+import MarketplaceNav from '../analytics/MarketplaceNav'
 import {
   GARANSI_ADMINS,
   GARANSI_HISTORY_PAGE_SIZE,
@@ -11,6 +12,8 @@ import {
   GARANSI_PLATFORMS,
 } from '../../lib/garansi/constants'
 import { daysBetweenJakarta, resiStatusLabel } from '../../lib/garansi/status'
+import { downloadRows } from '../../components/ExportButtons'
+import { LoadingState } from '../../components/ui'
 
 function todayJakarta() {
   return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' })
@@ -43,27 +46,27 @@ async function readApiJson(res) {
 
 function Field({ label, required, hint, children }) {
   return (
-    <div>
-      <label style={{
-        fontSize: 12, fontWeight: 600, color: '#374151',
+    <label style={{ display: 'block' }}>
+      <span style={{
+        fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)',
         display: 'block', marginBottom: 5,
       }}>
-        {label} {required ? <span style={{ color: '#FF6B35' }}>*</span> : (
-          <span style={{ color: '#9CA3AF', fontWeight: 500 }}> (opsional)</span>
+        {label} {required ? <span style={{ color: 'var(--text-primary)' }}>*</span> : (
+          <span style={{ color: 'var(--accent-primary)', fontWeight: 500 }}> (opsional)</span>
         )}
-      </label>
+      </span>
       {children}
       {hint ? (
-        <p style={{ margin: '5px 0 0', fontSize: 11, color: '#9CA3AF' }}>{hint}</p>
+        <span style={{ display: 'block', margin: '5px 0 0', fontSize: 11, color: 'var(--accent-primary)' }}>{hint}</span>
       ) : null}
-    </div>
+    </label>
   )
 }
 
 const inputStyle = {
   width: '100%', padding: '9px 12px', borderRadius: 8,
-  border: '1px solid #FFD4B8', fontSize: 13, color: '#1A1A1A',
-  background: '#fff', boxSizing: 'border-box', outline: 'none',
+  border: '1px solid var(--border-default)', fontSize: 13, color: 'var(--text-primary)',
+  background: 'var(--bg-surface)', boxSizing: 'border-box', outline: 'none',
 }
 
 const selectStyle = { ...inputStyle, cursor: 'pointer' }
@@ -94,19 +97,19 @@ function formatWaktuLengkap(iso) {
 }
 
 function actionTone(action) {
-  if (action === 'created') return { background: '#DCFCE7', color: '#166534' }
+  if (action === 'created') return { background: 'var(--status-success-bg)', color: 'var(--status-positive)' }
   if (action === 'resi_added' || action === 'resi_changed') {
-    return { background: '#FFEDD5', color: '#9A3412' }
+    return { background: 'var(--status-warning-bg)', color: 'var(--text-primary)' }
   }
-  if (action === 'deleted') return { background: '#FEE2E2', color: '#991B1B' }
-  if (action === 'bukti_replaced') return { background: '#EEF2FF', color: '#3730A3' }
-  return { background: '#FFF3ED', color: '#C2410C' }
+  if (action === 'deleted') return { background: 'var(--status-negative-bg)', color: 'var(--status-negative)' }
+  if (action === 'bukti_replaced') return { background: 'var(--status-info-bg)', color: 'var(--status-info)' }
+  return { background: 'var(--bg-elevated)', color: 'var(--text-secondary)' }
 }
 
 function HistoryTimeline({ events, emptyText }) {
   if (!events?.length) {
     return (
-      <p style={{ color: '#9CA3AF', fontSize: 14, textAlign: 'center', padding: '40px 0' }}>
+      <p style={{ color: 'var(--accent-primary)', fontSize: 14, textAlign: 'center', padding: '40px 0' }}>
         {emptyText || 'Belum ada history.'}
       </p>
     )
@@ -123,7 +126,7 @@ function HistoryTimeline({ events, emptyText }) {
               background: actionTone(event.action).color,
             }} />
             {index < events.length - 1 ? (
-              <span style={{ width: 2, flex: 1, background: '#FFE0CC', minHeight: 18 }} />
+              <span style={{ width: 2, flex: 1, background: 'var(--bg-elevated)', minHeight: 18 }} />
             ) : null}
           </div>
           <div style={{
@@ -133,18 +136,18 @@ function HistoryTimeline({ events, emptyText }) {
               <Chip tone={actionTone(event.action)}>{event.action_label || event.action}</Chip>
               <Chip>{event.actor_label || event.admin_proses || 'Admin'}</Chip>
             </div>
-            <p style={{ margin: '6px 0 2px', fontSize: 14, fontWeight: 600, color: '#1A1A1A' }}>
+            <p style={{ margin: '6px 0 2px', fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>
               {event.summary}
             </p>
-            <p style={{ margin: 0, fontSize: 12, color: '#6B7280' }}>
+            <p style={{ margin: 0, fontSize: 12, color: 'var(--accent-primary)' }}>
               {formatWaktuLengkap(event.at)} · oleh {event.actor_label || event.admin_proses || 'Admin'}
             </p>
             {event.changes?.length ? (
               <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 4 }}>
                 {event.changes.map((change) => (
                   <p key={`${event.id}-${change.field}`} style={{
-                    margin: 0, fontSize: 12, color: '#4B5563',
-                    background: '#FFF8F5', border: '1px solid #FFE0CC',
+                    margin: 0, fontSize: 12, color: 'var(--text-secondary)',
+                    background: 'var(--bg-elevated)', border: '1px solid var(--border-default)',
                     borderRadius: 8, padding: '6px 8px',
                   }}>
                     <strong>{change.label}:</strong> {change.from} → {change.to}
@@ -153,7 +156,7 @@ function HistoryTimeline({ events, emptyText }) {
               </div>
             ) : null}
             {event.bukti_changed && event.action !== 'created' ? (
-              <p style={{ margin: '6px 0 0', fontSize: 12, color: '#6B7280' }}>
+              <p style={{ margin: '6px 0 0', fontSize: 12, color: 'var(--accent-primary)' }}>
                 Bukti screenshot juga diganti.
               </p>
             ) : null}
@@ -200,16 +203,16 @@ function validateImageFile(file) {
 
 function platformTone(platform) {
   if (platform === 'Shopee') return { background: '#FFF0E6', color: '#993C1D' }
-  if (platform === 'TikTok') return { background: '#F3F4F6', color: '#111827' }
+  if (platform === 'TikTok') return { background: 'var(--bg-elevated)', color: 'var(--accent-primary)' }
   if (platform === 'Whatsapp') return { background: '#ECFDF5', color: '#065F46' }
   return { background: '#EEF2FF', color: '#3730A3' }
 }
 
 function statusTone(waiting, hPlus) {
-  if (waiting) return { background: '#FEF3C7', color: '#92400E' }
-  if (hPlus >= 4) return { background: '#FEE2E2', color: '#991B1B' }
-  if (hPlus === 3) return { background: '#FFEDD5', color: '#9A3412' }
-  return { background: '#DCFCE7', color: '#166534' }
+  if (waiting) return { background: 'var(--status-warning-bg)', color: 'var(--status-warning)' }
+  if (hPlus >= 4) return { background: 'var(--status-negative-bg)', color: 'var(--status-negative)' }
+  if (hPlus === 3) return { background: 'var(--status-warning-bg)', color: 'var(--text-primary)' }
+  return { background: 'var(--status-success-bg)', color: 'var(--status-positive)' }
 }
 
 function Chip({ children, tone }) {
@@ -219,8 +222,8 @@ function Chip({ children, tone }) {
       fontSize: 11,
       padding: '3px 8px',
       borderRadius: 999,
-      background: tone?.background || '#FFF3ED',
-      color: tone?.color || '#C2410C',
+      background: tone?.background || 'var(--bg-elevated)',
+      color: tone?.color || 'var(--text-secondary)',
       maxWidth: 220,
       overflow: 'hidden',
       textOverflow: 'ellipsis',
@@ -236,8 +239,8 @@ function btnPrimary(disabled) {
     padding: '9px 20px',
     borderRadius: 8,
     border: 'none',
-    background: disabled ? '#FFE0CC' : 'linear-gradient(135deg,#FF6B35,#FF8C00)',
-    color: disabled ? '#FFB899' : '#fff',
+    background: disabled ? 'var(--border-default)' : 'var(--accent-primary)',
+    color: disabled ? 'var(--accent-primary)' : 'var(--primary-foreground)',
     cursor: disabled ? 'default' : 'pointer',
     fontSize: 13,
     fontWeight: 600,
@@ -248,11 +251,11 @@ function btnGhost() {
   return {
     padding: '9px 16px',
     borderRadius: 8,
-    border: '1px solid #FFD4B8',
-    background: '#fff',
+    border: '1px solid var(--border-default)',
+    background: 'var(--bg-surface)',
     cursor: 'pointer',
     fontSize: 13,
-    color: '#374151',
+    color: 'var(--text-secondary)',
   }
 }
 
@@ -295,6 +298,7 @@ export default function GaransiPage() {
   const [historyQ, setHistoryQ] = useState('')
   const [historyAdmin, setHistoryAdmin] = useState('')
   const [historyAction, setHistoryAction] = useState('')
+  const [exporting, setExporting] = useState(false)
   const [historyRow, setHistoryRow] = useState(null)
   const [historyDetail, setHistoryDetail] = useState([])
   const [historyDetailLoading, setHistoryDetailLoading] = useState(false)
@@ -423,6 +427,54 @@ export default function GaransiPage() {
       }
     }
     if (!silent) setLoading(false)
+  }
+
+  async function exportGaransi(format) {
+    if (exporting) return
+    setExporting(true)
+    try {
+      const all = []
+      let pageNo = 1
+      let totalCount = 0
+      do {
+        const params = new URLSearchParams()
+        if (q.trim()) params.set('q', q.trim())
+        if (filterAdmin) params.set('admin', filterAdmin)
+        if (filterPlatform) params.set('platform', filterPlatform)
+        if (filterKategori) params.set('kategori', filterKategori)
+        if (filterResi) params.set('resi', filterResi)
+        if (filterStart) params.set('start', filterStart)
+        if (filterEnd) params.set('end', filterEnd)
+        params.set('page', String(pageNo))
+        const res = await fetch(`/api/garansi?${params.toString()}`, { cache: 'no-store' })
+        const json = await readApiJson(res)
+        if (!res.ok) throw new Error(json.error || 'Gagal mengekspor data.')
+        all.push(...(json.rows || []))
+        totalCount = Number(json.total) || all.length
+        pageNo += 1
+      } while (all.length < totalCount && pageNo <= 500)
+      downloadRows({
+        filename: 'tracker-garansi',
+        columns: [
+          { label: 'Tanggal', key: 'tanggal_proses' },
+          { label: 'Admin', key: 'admin_proses' },
+          { label: 'Platform', key: 'platform' },
+          { label: 'Kategori', key: 'kategori_garansi' },
+          { label: 'Nama penerima', key: 'nama_penerima' },
+          { label: 'Username', key: 'username' },
+          { label: 'Resi Garansi', key: 'resi_garansi' },
+          { label: 'Status', value: (row) => row.resi_status || (hasResi(row.resi_garansi) ? resiStatusLabel(row.resi_h_plus || 0) : 'Menunggu resi') },
+          { label: 'Bukti', value: (row) => row.has_bukti ? 'Ada' : 'Tidak' },
+          { label: 'Notes', key: 'catatan' },
+          { label: 'Waktu input', value: (row) => formatWaktu(row.created_at) },
+        ],
+        rows: all,
+        format,
+      })
+    } catch (err) {
+      setError(err.message)
+    }
+    setExporting(false)
   }
 
   async function fetchHistory() {
@@ -640,13 +692,10 @@ export default function GaransiPage() {
   const historyTotalPage = Math.max(1, Math.ceil(historyTotal / GARANSI_HISTORY_PAGE_SIZE))
 
   return (
-    <div style={{ maxWidth: 1180, margin: '0 auto', fontFamily: 'sans-serif' }}>
+    <div className="ds-page" style={{ width: '100%' }}>
+      <MarketplaceNav />
       {notif && (
-        <div style={{
-          padding: '12px 16px', borderRadius: 10, marginBottom: 16, fontSize: 14,
-          background: notif.startsWith('ok:') ? '#DCFCE7' : '#FEE2E2',
-          color: notif.startsWith('ok:') ? '#166534' : '#991B1B',
-        }}>
+        <div className={`app-toast ${notif.startsWith('ok:') ? 'is-ok' : 'is-error'}`} role="status">
           {notif.replace(/^(ok|error):/, '')}
         </div>
       )}
@@ -665,9 +714,9 @@ export default function GaransiPage() {
             style={{
               padding: '9px 16px',
               borderRadius: 999,
-              border: view === tab.id ? 'none' : '1px solid #FFD4B8',
-              background: view === tab.id ? 'linear-gradient(135deg,#FF6B35,#FF8C00)' : '#fff',
-              color: view === tab.id ? '#fff' : '#C2410C',
+              border: view === tab.id ? 'none' : '1px solid var(--border-default)',
+              background: view === tab.id ? 'var(--accent-primary)' : 'var(--bg-surface)',
+              color: view === tab.id ? 'var(--primary-foreground)' : 'var(--text-secondary)',
               fontWeight: 700,
               fontSize: 13,
               cursor: 'pointer',
@@ -681,9 +730,9 @@ export default function GaransiPage() {
       {view === 'catatan' ? (<>
       <div
         ref={formRef}
+        className="glass-box"
         style={{
-          background: '#fff', border: '1px solid #FFE0CC', borderRadius: 14,
-          padding: 22, marginBottom: 20, boxShadow: '0 2px 8px rgba(255,100,0,0.08)',
+          padding: 22, marginBottom: 20,
         }}
       >
         <div style={{
@@ -691,17 +740,17 @@ export default function GaransiPage() {
           alignItems: 'flex-start', flexWrap: 'wrap', marginBottom: 16,
         }}>
           <div>
-            <p style={{ margin: '0 0 4px', fontWeight: 700, fontSize: 18, color: '#1A1A1A' }}>
+            <p style={{ margin: '0 0 4px', fontWeight: 700, fontSize: 18, color: 'var(--text-primary)' }}>
               {editId ? 'Edit catatan garansi' : 'Catat proses garansi'}
             </p>
-            <p style={{ margin: 0, fontSize: 13, color: '#6B7280', lineHeight: 1.45 }}>
+            <p style={{ margin: 0, fontSize: 13, color: 'var(--accent-primary)', lineHeight: 1.45 }}>
               Isi data pembeli dan bukti dulu. Nomor resi garansi boleh dikosongkan, lalu ditambahkan dari riwayat setelah resi terbit.
             </p>
           </div>
           {editId ? (
             <span style={{
               fontSize: 12, padding: '6px 10px', borderRadius: 999,
-              background: '#FFF7ED', color: '#C2410C', fontWeight: 600,
+              background: '#FFF7ED', color: 'var(--text-secondary)', fontWeight: 600,
             }}>
               Mode edit
             </span>
@@ -710,15 +759,15 @@ export default function GaransiPage() {
 
         <form onSubmit={handleSubmit}>
           <div style={{
-            background: '#FFF8F5', borderRadius: 12, padding: 16, marginBottom: 14,
-            border: '1px solid #FFE0CC',
+            background: 'var(--bg-elevated)', borderRadius: 16, padding: 16, marginBottom: 14,
+            border: '1px solid var(--border-default)',
           }}>
             <p style={{
-              margin: '0 0 12px', fontSize: 11, fontWeight: 700, color: '#FF8C00',
+              margin: '0 0 12px', fontSize: 11, fontWeight: 700, color: 'var(--accent-primary)',
               textTransform: 'uppercase', letterSpacing: '0.08em',
             }}>Data proses</p>
             <div style={{
-              display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12,
+              display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 12,
             }}>
               <Field label="Tanggal Proses" required>
                 <input type="date" name="tanggal_proses" value={form.tanggal_proses}
@@ -755,15 +804,15 @@ export default function GaransiPage() {
           </div>
 
           <div style={{
-            background: '#FFF8F5', borderRadius: 12, padding: 16, marginBottom: 14,
-            border: '1px solid #FFE0CC',
+            background: 'var(--bg-elevated)', borderRadius: 16, padding: 16, marginBottom: 14,
+            border: '1px solid var(--border-default)',
           }}>
             <p style={{
-              margin: '0 0 12px', fontSize: 11, fontWeight: 700, color: '#FF8C00',
+              margin: '0 0 12px', fontSize: 11, fontWeight: 700, color: 'var(--accent-primary)',
               textTransform: 'uppercase', letterSpacing: '0.08em',
             }}>Penerima & resi</p>
             <div style={{
-              display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12,
+              display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 12,
             }}>
               <Field label="Username" required>
                 <input type="text" name="username" value={form.username}
@@ -787,30 +836,31 @@ export default function GaransiPage() {
           </div>
 
           <div style={{
-            background: '#FFF8F5', borderRadius: 12, padding: 16, marginBottom: 16,
-            border: '1px solid #FFE0CC',
+            background: 'var(--bg-elevated)', borderRadius: 16, padding: 16, marginBottom: 16,
+            border: '1px solid var(--border-default)',
           }}>
             <p style={{
-              margin: '0 0 4px', fontSize: 11, fontWeight: 700, color: '#FF8C00',
+              margin: '0 0 4px', fontSize: 11, fontWeight: 700, color: 'var(--accent-primary)',
               textTransform: 'uppercase', letterSpacing: '0.08em',
             }}>Bukti proses *</p>
-            <p style={{ margin: '0 0 12px', fontSize: 12, color: '#6B7280', lineHeight: 1.45 }}>
+            <p style={{ margin: '0 0 12px', fontSize: 12, color: 'var(--accent-primary)', lineHeight: 1.45 }}>
               Bukti berupa screenshot proses garansi di Telegram, seperti contoh di samping. Tambahkan notes jika perlu.
             </p>
 
             <div style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))',
               gap: 12,
               alignItems: 'stretch',
             }}>
               <div
                 ref={pasteRef}
                 tabIndex={0}
+                aria-label="Tempel screenshot proses Telegram"
                 onPaste={handlePasteZone}
                 style={{
-                  border: previewSrc ? '1px solid #FFD4B8' : '1.5px dashed #FFB380',
-                  borderRadius: 12, background: '#fff',
+                  border: previewSrc ? '1px solid var(--border-default)' : '1.5px dashed var(--border-default)',
+                  borderRadius: 16, background: 'var(--bg-surface)',
                   padding: 18, textAlign: 'center', cursor: 'text', outline: 'none',
                   display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: 220,
                 }}>
@@ -819,18 +869,18 @@ export default function GaransiPage() {
                     <img src={previewSrc} alt="Preview bukti garansi"
                       style={{
                         maxWidth: 280, maxHeight: 180, borderRadius: 8,
-                        border: '1px solid #FFE0CC', objectFit: 'cover',
+                        border: '1px solid var(--border-default)', objectFit: 'cover',
                       }} />
-                    <p style={{ margin: '8px 0 0', fontSize: 12, color: '#6B7280' }}>
+                    <p style={{ margin: '8px 0 0', fontSize: 12, color: 'var(--accent-primary)' }}>
                       {imageFile ? imageFile.name : 'Gambar tersimpan. Paste ulang untuk mengganti.'}
                     </p>
                   </div>
                 ) : (
                   <>
-                    <p style={{ margin: '0 0 6px', fontSize: 14, color: '#FF6B35', fontWeight: 700 }}>
+                    <p style={{ margin: '0 0 6px', fontSize: 14, color: 'var(--text-primary)', fontWeight: 700 }}>
                       Tempel screenshot proses Telegram
                     </p>
-                    <p style={{ margin: 0, fontSize: 12, color: '#9CA3AF' }}>
+                    <p style={{ margin: 0, fontSize: 12, color: 'var(--accent-primary)' }}>
                       Screenshot chat/proses garansi di Telegram · Ctrl+V / Cmd+V · PNG, JPG, JPEG · maks 10MB
                     </p>
                   </>
@@ -841,12 +891,12 @@ export default function GaransiPage() {
                 type="button"
                 onClick={() => setContohOpen(true)}
                 style={{
-                  border: '1px solid #FFD4B8', borderRadius: 12, background: '#fff',
+                  border: '1px solid var(--border-default)', borderRadius: 16, background: 'var(--bg-surface)',
                   padding: 10, cursor: 'pointer', textAlign: 'left',
                 }}
               >
                 <p style={{
-                  margin: '0 0 8px', fontSize: 11, fontWeight: 700, color: '#C2410C',
+                  margin: '0 0 8px', fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)',
                   textTransform: 'uppercase', letterSpacing: '0.06em',
                 }}>
                   Contoh bukti
@@ -856,10 +906,10 @@ export default function GaransiPage() {
                   alt="Contoh screenshot proses garansi di Telegram"
                   style={{
                     width: '100%', height: 168, objectFit: 'cover', objectPosition: 'top left',
-                    borderRadius: 8, border: '1px solid #FFE0CC', display: 'block',
+                    borderRadius: 8, border: '1px solid var(--border-default)', display: 'block',
                   }}
                 />
-                <p style={{ margin: '8px 0 0', fontSize: 11, color: '#6B7280', lineHeight: 1.4 }}>
+                <p style={{ margin: '8px 0 0', fontSize: 11, color: 'var(--accent-primary)', lineHeight: 1.4 }}>
                   Screenshot grup Telegram berisi chat garansi + foto produk/pesanan. Klik untuk melihat lebih besar.
                 </p>
               </button>
@@ -867,6 +917,7 @@ export default function GaransiPage() {
 
             <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
               <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/jpg"
+                name="bukti" aria-label="Unggah bukti proses garansi"
                 onChange={handleFilePick} style={{ display: 'none' }} />
               <button type="button" onClick={() => fileRef.current?.click()}
                 style={btnGhost()}>
@@ -884,9 +935,9 @@ export default function GaransiPage() {
                 }}
                   style={{
                     ...btnGhost(),
-                    border: '1px solid #FECACA',
-                    background: '#FEF2F2',
-                    color: '#DC2626',
+                    border: '1px solid var(--status-negative)',
+                    background: 'var(--status-negative-bg)',
+                    color: 'var(--status-negative)',
                   }}>
                   Hapus gambar
                 </button>
@@ -908,7 +959,7 @@ export default function GaransiPage() {
                   style={{ ...inputStyle, resize: 'vertical', minHeight: 78, lineHeight: 1.45 }}
                 />
               </Field>
-              <p style={{ margin: '6px 0 0', fontSize: 11, color: '#9CA3AF', textAlign: 'right' }}>
+              <p style={{ margin: '6px 0 0', fontSize: 11, color: 'var(--accent-primary)', textAlign: 'right' }}>
                 {String(form.catatan || '').length}/{GARANSI_NOTES_MAX}
               </p>
             </div>
@@ -925,59 +976,78 @@ export default function GaransiPage() {
         </form>
       </div>
 
-      <div style={{
-        background: '#fff', border: '1px solid #FFE0CC', borderRadius: 14,
-        padding: 20, boxShadow: '0 1px 4px rgba(255,100,0,0.06)',
-      }}>
+      <div className="glass-box" style={{ padding: 20 }}>
         <div style={{
           display: 'flex', justifyContent: 'space-between', gap: 10,
           alignItems: 'baseline', flexWrap: 'wrap', marginBottom: 14,
         }}>
           <div>
-            <p style={{ margin: '0 0 2px', fontWeight: 700, fontSize: 16, color: '#1A1A1A' }}>
+            <p style={{ margin: 0, fontWeight: 700, fontSize: 16, color: 'var(--text-primary)' }}>
               Daftar garansi
             </p>
-            <p style={{ margin: 0, fontSize: 12, color: '#6B7280' }}>
-              Setelah resi diisi, status menjadi Resi update H+n, dihitung dari waktu admin pertama kali input garansi.
-              {canManage ? ' Tombol Hapus hanya tampil di akun utama, untuk merapikan data tes.' : ''}
-            </p>
           </div>
-          <p style={{ margin: 0, fontSize: 12, color: '#9CA3AF' }}>{total} catatan</p>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            <p style={{ margin: 0, fontSize: 12, color: 'var(--accent-primary)' }}>{total} catatan</p>
+            <button type="button" disabled={exporting || total === 0}
+              onClick={() => exportGaransi('xlsx')}
+              style={{
+                ...btnPrimary(exporting || total === 0),
+                padding: '8px 12px',
+                fontSize: 12,
+              }}>
+              {exporting ? 'Mengekspor...' : 'Export Excel'}
+            </button>
+            <button type="button" disabled={exporting || total === 0}
+              onClick={() => exportGaransi('csv')}
+              style={{
+                ...btnGhost(),
+                padding: '8px 12px',
+                fontSize: 12,
+                opacity: exporting || total === 0 ? 0.5 : 1,
+                cursor: exporting || total === 0 ? 'default' : 'pointer',
+              }}>
+              Export CSV
+            </button>
+          </div>
         </div>
 
         <div style={{
-          display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+          display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))',
           gap: 8, marginBottom: 12,
         }}>
           <input value={q} onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') { setPage(1); fetchRows() } }}
+            name="cari_garansi"
+            aria-label="Cari username, penerima, resi, atau notes"
             placeholder="Cari username, penerima, resi, atau notes"
             style={inputStyle} />
           <select value={filterAdmin} onChange={(e) => { setFilterAdmin(e.target.value); setPage(1) }}
-            style={selectStyle}>
+            name="filter_admin" aria-label="Filter admin" style={selectStyle}>
             <option value="">Semua admin</option>
             {GARANSI_ADMINS.map((name) => <option key={name} value={name}>{name}</option>)}
           </select>
           <select value={filterPlatform} onChange={(e) => { setFilterPlatform(e.target.value); setPage(1) }}
-            style={selectStyle}>
+            name="filter_platform" aria-label="Filter platform" style={selectStyle}>
             <option value="">Semua platform</option>
             {GARANSI_PLATFORMS.map((name) => <option key={name} value={name}>{name}</option>)}
           </select>
           <select value={filterKategori} onChange={(e) => { setFilterKategori(e.target.value); setPage(1) }}
-            style={selectStyle}>
+            name="filter_kategori" aria-label="Filter kategori" style={selectStyle}>
             <option value="">Semua kategori</option>
             {GARANSI_KATEGORI.map((name) => <option key={name} value={name}>{name}</option>)}
           </select>
           <select value={filterResi} onChange={(e) => { setFilterResi(e.target.value); setPage(1) }}
-            style={selectStyle}>
+            name="filter_resi" aria-label="Filter status resi" style={selectStyle}>
             <option value="">Semua status resi</option>
             <option value="belum">Belum ada resi</option>
             <option value="sudah">Sudah ada resi</option>
           </select>
           <input type="date" value={filterStart}
+            name="filter_tanggal_mulai" aria-label="Tanggal mulai"
             onChange={(e) => { setFilterStart(e.target.value); setPage(1) }}
             style={inputStyle} />
           <input type="date" value={filterEnd}
+            name="filter_tanggal_akhir" aria-label="Tanggal akhir"
             onChange={(e) => { setFilterEnd(e.target.value); setPage(1) }}
             style={inputStyle} />
           <button type="button" onClick={() => { setPage(1); fetchRows() }}
@@ -987,16 +1057,14 @@ export default function GaransiPage() {
         </div>
 
         {loading ? (
-          <p style={{ color: '#9CA3AF', fontSize: 14, textAlign: 'center', padding: '40px 0' }}>
-            Memuat data...
-          </p>
+          <LoadingState label="Memuat data..." />
         ) : error ? (
-          <p style={{ color: '#991B1B', fontSize: 14, textAlign: 'center', padding: '40px 0' }}>
+          <p style={{ color: 'var(--status-negative)', fontSize: 14, textAlign: 'center', padding: '40px 0' }}>
             {error}
           </p>
         ) : rows.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '44px 12px', color: '#9CA3AF' }}>
-            <p style={{ fontSize: 15, margin: '0 0 6px', color: '#6B7280', fontWeight: 600 }}>
+          <div style={{ textAlign: 'center', padding: '44px 12px', color: 'var(--accent-primary)' }}>
+            <p style={{ fontSize: 15, margin: '0 0 6px', color: 'var(--accent-primary)', fontWeight: 600 }}>
               Belum ada catatan
             </p>
             <p style={{ fontSize: 13, margin: 0 }}>
@@ -1005,14 +1073,14 @@ export default function GaransiPage() {
           </div>
         ) : (
           <>
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+            <div className="table-scroll">
+              <table className="data-table">
                 <thead>
-                  <tr style={{ background: '#FFF3ED' }}>
+                  <tr style={{ background: 'var(--bg-elevated)' }}>
                     {['Tanggal', 'Admin', 'Platform', 'Kategori', 'Pembeli', 'Resi Garansi', 'Status', 'Bukti', 'Notes', 'Waktu input', 'Aksi'].map((h) => (
                       <th key={h} style={{
-                        textAlign: 'left', padding: '10px 12px', color: '#C2410C',
-                        fontWeight: 600, fontSize: 11, borderBottom: '1px solid #FFE0CC',
+                        textAlign: 'left', padding: '10px 12px', color: 'var(--text-secondary)',
+                        fontWeight: 600, fontSize: 11, borderBottom: '1px solid var(--border-default)',
                         whiteSpace: 'nowrap',
                       }}>{h}</th>
                     ))}
@@ -1023,28 +1091,28 @@ export default function GaransiPage() {
                     const waiting = !hasResi(row.resi_garansi)
                     return (
                       <tr key={row.id} style={{
-                        borderBottom: '0.5px solid #FFF3ED',
-                        background: waiting ? '#FFFBEB' : 'transparent',
+                        borderBottom: '0.5px solid var(--border-subtle)',
+                        background: waiting ? 'var(--status-warning-bg)' : 'transparent',
                       }}>
-                        <td style={{ padding: '10px 12px', color: '#4B5563', whiteSpace: 'nowrap' }}>
+                        <td style={{ padding: '10px 12px', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
                           {row.tanggal_proses}
                         </td>
-                        <td style={{ padding: '10px 12px', color: '#1A1A1A' }}>{row.admin_proses}</td>
+                        <td style={{ padding: '10px 12px', color: 'var(--text-primary)' }}>{row.admin_proses}</td>
                         <td style={{ padding: '10px 12px' }}>
                           <Chip tone={platformTone(row.platform)}>{row.platform}</Chip>
                         </td>
                         <td style={{ padding: '10px 12px' }}>
-                          <span style={{ color: '#374151' }}>{row.kategori_garansi || '-'}</span>
+                          <span style={{ color: 'var(--text-secondary)' }}>{row.kategori_garansi || '-'}</span>
                         </td>
                         <td style={{ padding: '10px 12px' }}>
-                          <div style={{ fontWeight: 600, color: '#1A1A1A' }}>{row.nama_penerima}</div>
-                          <div style={{ color: '#9CA3AF', marginTop: 2 }}>{row.username}</div>
+                          <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{row.nama_penerima}</div>
+                          <div style={{ color: 'var(--accent-primary)', marginTop: 2 }}>{row.username}</div>
                         </td>
                         <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>
                           {waiting ? (
-                            <span style={{ color: '#9CA3AF' }}>—</span>
+                            <span style={{ color: 'var(--accent-primary)' }}>—</span>
                           ) : (
-                            <span style={{ fontFamily: 'ui-monospace, monospace', color: '#111827' }}>
+                            <span style={{ fontFamily: 'ui-monospace, monospace', color: 'var(--text-primary)' }}>
                               {row.resi_garansi}
                             </span>
                           )}
@@ -1058,17 +1126,17 @@ export default function GaransiPage() {
                           {row.has_bukti ? (
                             <button type="button" onClick={() => setPreviewRow(row)}
                               style={{
-                                fontSize: 11, color: '#FF6B35', background: '#FFF3ED',
+                                fontSize: 11, color: 'var(--accent-primary)', background: 'var(--bg-elevated)',
                                 padding: '4px 10px', borderRadius: 6, border: 'none', cursor: 'pointer',
                                 fontWeight: 600,
                               }}>
                               Lihat
                             </button>
                           ) : (
-                            <span style={{ fontSize: 11, color: '#D1D5DB' }}>-</span>
+                            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>-</span>
                           )}
                         </td>
-                        <td style={{ padding: '10px 12px', color: '#4B5563', maxWidth: 220 }}>
+                        <td style={{ padding: '10px 12px', color: 'var(--text-secondary)', maxWidth: 220 }}>
                           {row.catatan ? (
                             <span title={row.catatan} style={{
                               display: 'block',
@@ -1079,10 +1147,10 @@ export default function GaransiPage() {
                               {row.catatan}
                             </span>
                           ) : (
-                            <span style={{ color: '#D1D5DB' }}>—</span>
+                            <span style={{ color: 'var(--text-muted)' }}>—</span>
                           )}
                         </td>
-                        <td style={{ padding: '10px 12px', color: '#6B7280', whiteSpace: 'nowrap' }}>
+                        <td style={{ padding: '10px 12px', color: 'var(--accent-primary)', whiteSpace: 'nowrap' }}>
                           {formatWaktu(row.created_at)}
                         </td>
                         <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>
@@ -1090,8 +1158,8 @@ export default function GaransiPage() {
                             style={{
                               fontSize: 11, padding: '5px 10px', borderRadius: 6,
                               border: 'none',
-                              background: waiting ? '#FF6B35' : '#FFF3ED',
-                              color: waiting ? '#fff' : '#C2410C',
+                              background: waiting ? 'var(--accent-primary)' : 'var(--bg-elevated)',
+                              color: waiting ? 'var(--primary-foreground)' : 'var(--text-secondary)',
                               cursor: 'pointer', marginRight: 6, fontWeight: 600,
                             }}>
                             {waiting ? 'Tambah resi' : 'Ubah resi'}
@@ -1099,8 +1167,8 @@ export default function GaransiPage() {
                           <button type="button" onClick={() => openHistory(row)}
                             style={{
                               fontSize: 11, padding: '5px 10px', borderRadius: 6,
-                              border: '1px solid #FFD4B8', background: '#fff',
-                              cursor: 'pointer', marginRight: 6, color: '#C2410C',
+                              border: '1px solid var(--border-default)', background: 'var(--bg-surface)',
+                              cursor: 'pointer', marginRight: 6, color: 'var(--text-secondary)',
                               fontWeight: 600,
                             }}>
                             History
@@ -1108,8 +1176,8 @@ export default function GaransiPage() {
                           <button type="button" onClick={() => startEdit(row)}
                             style={{
                               fontSize: 11, padding: '5px 10px', borderRadius: 6,
-                              border: '1px solid #FFD4B8', background: '#fff',
-                              cursor: 'pointer', marginRight: 6, color: '#FF6B35',
+                              border: '1px solid var(--border-default)', background: 'var(--bg-surface)',
+                              cursor: 'pointer', marginRight: 6, color: 'var(--text-primary)',
                             }}>
                             Edit
                           </button>
@@ -1118,8 +1186,8 @@ export default function GaransiPage() {
                               disabled={deletingId === row.id}
                               style={{
                                 fontSize: 11, padding: '5px 10px', borderRadius: 6,
-                                border: '1px solid #FECACA', background: '#FEF2F2',
-                                color: '#DC2626',
+                                border: '1px solid var(--status-negative)', background: 'var(--status-negative-bg)',
+                                color: 'var(--status-negative)',
                                 cursor: deletingId === row.id ? 'default' : 'pointer',
                               }}>
                               {deletingId === row.id ? 'Menghapus...' : 'Hapus'}
@@ -1135,9 +1203,9 @@ export default function GaransiPage() {
 
             <div style={{
               display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-              marginTop: 14, paddingTop: 12, borderTop: '1px solid #FFF3ED', flexWrap: 'wrap', gap: 8,
+              marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border-subtle)', flexWrap: 'wrap', gap: 8,
             }}>
-              <p style={{ margin: 0, fontSize: 12, color: '#9CA3AF' }}>
+              <p style={{ margin: 0, fontSize: 12, color: 'var(--accent-primary)' }}>
                 {((page - 1) * GARANSI_PAGE_SIZE) + 1}–{Math.min(page * GARANSI_PAGE_SIZE, total)} dari {total}
               </p>
               <div style={{ display: 'flex', gap: 6 }}>
@@ -1145,9 +1213,9 @@ export default function GaransiPage() {
                   disabled={page === 1}
                   style={{
                     padding: '6px 12px', borderRadius: 8, fontSize: 12,
-                    border: '1px solid #FFE0CC',
-                    background: page === 1 ? '#FFF8F5' : '#fff',
-                    color: page === 1 ? '#FFB899' : '#FF6B35',
+                    border: '1px solid var(--border-default)',
+                    background: page === 1 ? 'var(--bg-elevated)' : 'var(--bg-surface)',
+                    color: page === 1 ? 'var(--accent-primary)' : 'var(--accent-primary)',
                     cursor: page === 1 ? 'default' : 'pointer',
                   }}>
                   ← Prev
@@ -1156,9 +1224,9 @@ export default function GaransiPage() {
                   disabled={page === totalPage}
                   style={{
                     padding: '6px 12px', borderRadius: 8, fontSize: 12,
-                    border: '1px solid #FFE0CC',
-                    background: page === totalPage ? '#FFF8F5' : '#fff',
-                    color: page === totalPage ? '#FFB899' : '#FF6B35',
+                    border: '1px solid var(--border-default)',
+                    background: page === totalPage ? 'var(--bg-elevated)' : 'var(--bg-surface)',
+                    color: page === totalPage ? 'var(--accent-primary)' : 'var(--accent-primary)',
                     cursor: page === totalPage ? 'default' : 'pointer',
                   }}>
                   Next →
@@ -1169,36 +1237,32 @@ export default function GaransiPage() {
         )}
       </div>
       </>) : (
-      <div style={{
-        background: '#fff', border: '1px solid #FFE0CC', borderRadius: 14,
-        padding: 20, boxShadow: '0 1px 4px rgba(255,100,0,0.06)',
-      }}>
+      <div className="glass-box" style={{ padding: 20 }}>
         <div style={{ marginBottom: 14 }}>
-          <p style={{ margin: '0 0 4px', fontWeight: 700, fontSize: 16, color: '#1A1A1A' }}>
+          <p style={{ margin: 0, fontWeight: 700, fontSize: 16, color: 'var(--text-primary)' }}>
             History perubahan
-          </p>
-          <p style={{ margin: 0, fontSize: 12, color: '#6B7280', lineHeight: 1.45 }}>
-            Jejak siapa yang input garansi dan siapa yang mengubah resi atau data, lengkap dengan jam dan tanggal. Untuk menandai kalau ada admin yang salah input.
           </p>
         </div>
         <div style={{
-          display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+          display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))',
           gap: 8, marginBottom: 16,
         }}>
           <input
             value={historyQ}
             onChange={(e) => setHistoryQ(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') { setHistoryPage(1); fetchHistory() } }}
+            name="cari_history"
+            aria-label="Cari penerima, username, resi, atau admin"
             placeholder="Cari penerima, username, resi, atau admin"
             style={inputStyle}
           />
           <select value={historyAdmin} onChange={(e) => { setHistoryAdmin(e.target.value); setHistoryPage(1) }}
-            style={selectStyle}>
+            name="history_admin" aria-label="Filter admin history" style={selectStyle}>
             <option value="">Semua admin</option>
             {GARANSI_ADMINS.map((name) => <option key={name} value={name}>{name}</option>)}
           </select>
           <select value={historyAction} onChange={(e) => { setHistoryAction(e.target.value); setHistoryPage(1) }}
-            style={selectStyle}>
+            name="history_aktivitas" aria-label="Filter aktivitas history" style={selectStyle}>
             <option value="">Semua aktivitas</option>
             <option value="created">Input garansi</option>
             <option value="resi_added">Tambah resi</option>
@@ -1213,11 +1277,11 @@ export default function GaransiPage() {
           </button>
         </div>
         {historyLoading ? (
-          <p style={{ color: '#9CA3AF', fontSize: 14, textAlign: 'center', padding: '40px 0' }}>
+          <p style={{ color: 'var(--accent-primary)', fontSize: 14, textAlign: 'center', padding: '40px 0' }}>
             Memuat history...
           </p>
         ) : historyError ? (
-          <p style={{ color: '#991B1B', fontSize: 14, textAlign: 'center', padding: '40px 0' }}>
+          <p style={{ color: 'var(--status-negative)', fontSize: 14, textAlign: 'center', padding: '40px 0' }}>
             {historyError}
           </p>
         ) : (
@@ -1229,9 +1293,9 @@ export default function GaransiPage() {
             {historyTotal > 0 ? (
               <div style={{
                 display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                marginTop: 8, paddingTop: 12, borderTop: '1px solid #FFF3ED', flexWrap: 'wrap', gap: 8,
+                marginTop: 8, paddingTop: 12, borderTop: '1px solid var(--border-subtle)', flexWrap: 'wrap', gap: 8,
               }}>
-                <p style={{ margin: 0, fontSize: 12, color: '#9CA3AF' }}>
+                <p style={{ margin: 0, fontSize: 12, color: 'var(--accent-primary)' }}>
                   {((historyPage - 1) * GARANSI_HISTORY_PAGE_SIZE) + 1}–{Math.min(historyPage * GARANSI_HISTORY_PAGE_SIZE, historyTotal)} dari {historyTotal}
                 </p>
                 <div style={{ display: 'flex', gap: 6 }}>
@@ -1239,9 +1303,9 @@ export default function GaransiPage() {
                     disabled={historyPage === 1}
                     style={{
                       padding: '6px 12px', borderRadius: 8, fontSize: 12,
-                      border: '1px solid #FFE0CC',
-                      background: historyPage === 1 ? '#FFF8F5' : '#fff',
-                      color: historyPage === 1 ? '#FFB899' : '#FF6B35',
+                      border: '1px solid var(--border-default)',
+                      background: historyPage === 1 ? 'var(--bg-elevated)' : 'var(--bg-surface)',
+                      color: historyPage === 1 ? 'var(--accent-primary)' : 'var(--accent-primary)',
                       cursor: historyPage === 1 ? 'default' : 'pointer',
                     }}>
                     ← Prev
@@ -1250,9 +1314,9 @@ export default function GaransiPage() {
                     disabled={historyPage === historyTotalPage}
                     style={{
                       padding: '6px 12px', borderRadius: 8, fontSize: 12,
-                      border: '1px solid #FFE0CC',
-                      background: historyPage === historyTotalPage ? '#FFF8F5' : '#fff',
-                      color: historyPage === historyTotalPage ? '#FFB899' : '#FF6B35',
+                      border: '1px solid var(--border-default)',
+                      background: historyPage === historyTotalPage ? 'var(--bg-elevated)' : 'var(--bg-surface)',
+                      color: historyPage === historyTotalPage ? 'var(--accent-primary)' : 'var(--accent-primary)',
                       cursor: historyPage === historyTotalPage ? 'default' : 'pointer',
                     }}>
                     Next →
@@ -1266,35 +1330,35 @@ export default function GaransiPage() {
       )}
 
       {historyRow && (
-        <div onClick={() => !historyDetailLoading && setHistoryRow(null)}
+        <div className="overlay-enter" onClick={() => !historyDetailLoading && setHistoryRow(null)}
           style={{
             position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             zIndex: 220, padding: 16,
           }}>
-          <div onClick={(e) => e.stopPropagation()}
+          <div className="modal-enter" onClick={(e) => e.stopPropagation()}
             style={{
-              background: '#fff', borderRadius: 14, padding: 20, maxWidth: 560,
-              width: '100%', border: '1px solid #FFE0CC',
+              background: 'var(--bg-surface)', borderRadius: 14, padding: 20, maxWidth: 560,
+              width: '100%', border: '1px solid var(--border-default)',
               boxShadow: '0 12px 40px rgba(0,0,0,0.18)',
               maxHeight: '82vh', overflowY: 'auto',
             }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
               <div>
-                <p style={{ margin: '0 0 4px', fontWeight: 700, fontSize: 16, color: '#1A1A1A' }}>
+                <p style={{ margin: '0 0 4px', fontWeight: 700, fontSize: 16, color: 'var(--text-primary)' }}>
                   History {historyRow.nama_penerima}
                 </p>
-                <p style={{ margin: 0, fontSize: 12, color: '#6B7280' }}>
+                <p style={{ margin: 0, fontSize: 12, color: 'var(--accent-primary)' }}>
                   {historyRow.username} · {historyRow.platform} · admin {historyRow.admin_proses}
                 </p>
               </div>
               <button type="button" onClick={() => setHistoryRow(null)}
-                style={{ background: 'none', border: 'none', fontSize: 22, cursor: 'pointer', color: '#999' }}>
+                style={{ background: 'none', border: 'none', fontSize: 22, cursor: 'pointer', color: 'var(--text-muted)' }}>
                 ×
               </button>
             </div>
             {historyDetailLoading ? (
-              <p style={{ color: '#9CA3AF', fontSize: 14, textAlign: 'center', padding: '24px 0' }}>
+              <p style={{ color: 'var(--accent-primary)', fontSize: 14, textAlign: 'center', padding: '24px 0' }}>
                 Memuat history...
               </p>
             ) : (
@@ -1308,22 +1372,22 @@ export default function GaransiPage() {
       )}
 
       {resiRow && (
-        <div onClick={() => !resiSaving && setResiRow(null)}
+        <div className="overlay-enter" onClick={() => !resiSaving && setResiRow(null)}
           style={{
             position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             zIndex: 210, padding: 16,
           }}>
-          <div onClick={(e) => e.stopPropagation()}
+          <div className="modal-enter" onClick={(e) => e.stopPropagation()}
             style={{
-              background: '#fff', borderRadius: 14, padding: 20, maxWidth: 420,
-              width: '100%', border: '1px solid #FFE0CC',
+              background: 'var(--bg-surface)', borderRadius: 14, padding: 20, maxWidth: 420,
+              width: '100%', border: '1px solid var(--border-default)',
               boxShadow: '0 12px 40px rgba(0,0,0,0.18)',
             }}>
-            <p style={{ margin: '0 0 4px', fontWeight: 700, fontSize: 16, color: '#1A1A1A' }}>
+            <p style={{ margin: '0 0 4px', fontWeight: 700, fontSize: 16, color: 'var(--text-primary)' }}>
               {hasResi(resiRow.resi_garansi) ? 'Ubah nomor resi' : 'Tambah nomor resi'}
             </p>
-            <p style={{ margin: '0 0 14px', fontSize: 12, color: '#6B7280' }}>
+            <p style={{ margin: '0 0 14px', fontSize: 12, color: 'var(--accent-primary)' }}>
               {resiRow.nama_penerima} · {resiRow.username} · {resiRow.platform}
             </p>
             <Field
@@ -1333,6 +1397,7 @@ export default function GaransiPage() {
             >
               <input
                 autoFocus
+                name="resi_garansi_modal"
                 value={resiDraft}
                 onChange={(e) => setResiDraft(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') saveResi() }}
@@ -1340,7 +1405,7 @@ export default function GaransiPage() {
                 style={inputStyle}
               />
             </Field>
-            <p style={{ margin: '10px 0 0', fontSize: 12, color: '#6B7280', lineHeight: 1.45 }}>
+            <p style={{ margin: '10px 0 0', fontSize: 12, color: 'var(--accent-primary)', lineHeight: 1.45 }}>
               {hasResi(resiRow.resi_garansi)
                 ? `Status tetap ${resiRow.resi_status || resiStatusLabel(resiRow.resi_h_plus || 0)} karena H+ dihitung dari waktu input pertama, bukan saat resi diubah.`
                 : `Setelah disimpan, status menjadi ${resiStatusLabel(daysBetweenJakarta(resiRow.created_at, Date.now()))} (dihitung dari waktu admin input garansi).`}
@@ -1360,28 +1425,28 @@ export default function GaransiPage() {
       )}
 
       {contohOpen && (
-        <div onClick={() => setContohOpen(false)}
+        <div className="overlay-enter" onClick={() => setContohOpen(false)}
           style={{
             position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             zIndex: 200, padding: 16,
           }}>
-          <div onClick={(e) => e.stopPropagation()}
+          <div className="modal-enter" onClick={(e) => e.stopPropagation()}
             style={{
-              background: '#fff', borderRadius: 12, padding: 16, maxWidth: 760,
-              width: '100%', border: '1px solid #FFE0CC',
+              background: 'var(--bg-surface)', borderRadius: 16, padding: 16, maxWidth: 760,
+              width: '100%', border: '1px solid var(--border-default)',
             }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12, gap: 12 }}>
               <div>
-                <p style={{ margin: '0 0 4px', fontWeight: 700, color: '#1A1A1A' }}>
+                <p style={{ margin: '0 0 4px', fontWeight: 700, color: 'var(--text-primary)' }}>
                   Contoh bukti proses Telegram
                 </p>
-                <p style={{ margin: 0, fontSize: 12, color: '#6B7280' }}>
+                <p style={{ margin: 0, fontSize: 12, color: 'var(--accent-primary)' }}>
                   Screenshot chat garansi di grup, lengkap dengan foto produk atau pesanan.
                 </p>
               </div>
               <button type="button" onClick={() => setContohOpen(false)}
-                style={{ background: 'none', border: 'none', fontSize: 22, cursor: 'pointer', color: '#999' }}>
+                style={{ background: 'none', border: 'none', fontSize: 22, cursor: 'pointer', color: 'var(--text-muted)' }}>
                 ×
               </button>
             </div>
@@ -1392,23 +1457,23 @@ export default function GaransiPage() {
       )}
 
       {previewRow && (
-        <div onClick={() => setPreviewRow(null)}
+        <div className="overlay-enter" onClick={() => setPreviewRow(null)}
           style={{
             position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             zIndex: 200, padding: 16,
           }}>
-          <div onClick={(e) => e.stopPropagation()}
+          <div className="modal-enter" onClick={(e) => e.stopPropagation()}
             style={{
-              background: '#fff', borderRadius: 12, padding: 16, maxWidth: 720,
-              width: '100%', border: '1px solid #FFE0CC',
+              background: 'var(--bg-surface)', borderRadius: 16, padding: 16, maxWidth: 720,
+              width: '100%', border: '1px solid var(--border-default)',
             }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}>
-              <p style={{ margin: 0, fontWeight: 700, color: '#1A1A1A' }}>
+              <p style={{ margin: 0, fontWeight: 700, color: 'var(--text-primary)' }}>
                 Bukti {hasResi(previewRow.resi_garansi) ? previewRow.resi_garansi : previewRow.nama_penerima}
               </p>
               <button type="button" onClick={() => setPreviewRow(null)}
-                style={{ background: 'none', border: 'none', fontSize: 22, cursor: 'pointer', color: '#999' }}>
+                style={{ background: 'none', border: 'none', fontSize: 22, cursor: 'pointer', color: 'var(--text-muted)' }}>
                 ×
               </button>
             </div>
@@ -1417,12 +1482,12 @@ export default function GaransiPage() {
             {previewRow.catatan ? (
               <div style={{
                 marginTop: 12, padding: 12, borderRadius: 8,
-                background: '#FFF8F5', border: '1px solid #FFE0CC',
+                background: 'var(--bg-elevated)', border: '1px solid var(--border-default)',
               }}>
-                <p style={{ margin: '0 0 4px', fontSize: 11, fontWeight: 700, color: '#C2410C' }}>
+                <p style={{ margin: '0 0 4px', fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)' }}>
                   Notes
                 </p>
-                <p style={{ margin: 0, fontSize: 13, color: '#374151', whiteSpace: 'pre-wrap' }}>
+                <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)', whiteSpace: 'pre-wrap' }}>
                   {previewRow.catatan}
                 </p>
               </div>

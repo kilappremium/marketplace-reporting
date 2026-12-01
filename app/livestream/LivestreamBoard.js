@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
+import dynamic from 'next/dynamic'
 import { supabase } from '../../lib/supabase'
 import {
   fetchLivestreamRows,
@@ -9,15 +10,23 @@ import {
   LIVESTREAM_JADWAL,
   uniqueSorted,
   isKilapHostSession,
-  isShopeeApiLiveSession,
   buktiScreenshotHref,
 } from '../../lib/livestream'
 import LiveNav from './LiveNav'
-import { previousComparisonRange } from '../../lib/marketplace/pengunjungPeriode'
-import {
-  LineChart, Line, XAxis, YAxis, CartesianGrid,
-  Tooltip, ResponsiveContainer, BarChart, Bar, Legend
-} from 'recharts'
+import LiveMetricsPanel from './LiveMetricsPanel'
+import { previousComparisonRange, rangeDayCount } from '../../lib/marketplace/pengunjungPeriode'
+import { syncLivestreamForm } from '../../lib/autoSync'
+import { analysisToHtml, reportAnalysisFormat } from '../../lib/ai/reportFormat'
+import { Camera, ChevronDown, MessageCircle, Sparkles } from 'lucide-react'
+import ExportButtons from '../../components/ExportButtons'
+import { LoadingState } from '../../components/ui'
+import { FilterInlineField, FilterToolbar, FilterToolbarRow } from '../../components/dashboard/filter-toolbar'
+import { ChartSkeleton, useChartSeries } from '../../components/dashboard/chart-card'
+
+const LiveTrendChart = dynamic(
+  () => import('./LiveTrendChart'),
+  { ssr: false, loading: () => <ChartSkeleton minHeight={280} /> },
+)
 
 const BRANDS = LIVESTREAM_BRANDS
 const JADWAL_SESI = LIVESTREAM_JADWAL
@@ -59,13 +68,25 @@ const fmtPct = n => (!n && n !== 0) ? '-' : Number(n).toFixed(2) + '%'
 const sum    = (arr, f) => arr.reduce((a, b) => a + (Number(b[f]) || 0), 0)
 
 const LIVE_PERIODS = [
-  { id: 'today', label: 'Hari Ini' },
+  { id: 'today', label: 'Hari ini' },
   { id: 'yesterday', label: 'Kemarin' },
-  { id: '7d', label: '7 Hari Terakhir' },
-  { id: '14d', label: '14 Hari Terakhir' },
-  { id: 'month', label: 'Per Bulan' },
-  { id: 'custom', label: 'Custom' },
+  { id: '7d', label: '7 hari' },
+  { id: 'month', label: 'Bulan ini' },
 ]
+
+const SHOPEE_HOST_YEAR = '2026'
+
+function isShopeeHostYear(row) {
+  return String(row?.tanggal || '').startsWith(SHOPEE_HOST_YEAR)
+}
+
+function isPurfressLive(row) {
+  return /purfress|pufress/i.test([row?.brand, row?.nama_host, row?.jadwal_sesi].filter(Boolean).join(' '))
+}
+
+function isShopeeReportRow(row) {
+  return isKilapHostSession(row) && isShopeeHostYear(row) && !isPurfressLive(row)
+}
 
 function wibIsoDate(offsetDays = 0) {
   const date = new Date(Date.now() + offsetDays * 86400000)
@@ -77,12 +98,27 @@ function firstOfWibMonth() {
   return `${today.slice(0, 7)}-01`
 }
 
-function fmtWatchSeconds(value) {
-  const sec = Number(value) || 0
-  if (!sec) return '-'
-  const m = Math.floor(sec / 60)
-  const s = Math.round(sec % 60)
-  return `${m} m ${String(s).padStart(2, '0')} d`
+function liveRowsStamp(rows, shopee) {
+  let gmv = 0
+  let pesanan = 0
+  let penonton = 0
+  let durasi = 0
+  let count = 0
+  let latest = ''
+  const hosts = new Set()
+  for (const row of rows || []) {
+    if (!isKilapHostSession(row)) continue
+    if (shopee && (isPurfressLive(row) || !isShopeeHostYear(row))) continue
+    count += 1
+    gmv += Number(row.gmv) || 0
+    pesanan += Number(row.pesanan) || 0
+    penonton += Number(row.penonton) || 0
+    durasi += Number(row.durasi_jam) || 0
+    hosts.add(row.nama_host)
+    const created = String(row.created_at || '')
+    if (created > latest) latest = created
+  }
+  return [count, hosts.size, gmv, pesanan, penonton, durasi, latest].join('|')
 }
 
 // ─── Komponen Input Field ─────────────────────────────────
@@ -90,10 +126,10 @@ function Field({ label, required, children }) {
   return (
     <div>
       <label style={{
-        fontSize: 12, fontWeight: 500, color: '#374151',
+        fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)',
         display: 'block', marginBottom: 5
       }}>
-        {label} {required && <span style={{ color: '#FF6B35' }}>*</span>}
+        {label} {required && <span style={{ color: 'var(--text-primary)' }}>*</span>}
       </label>
       {children}
     </div>
@@ -102,8 +138,8 @@ function Field({ label, required, children }) {
 
 const inputStyle = {
   width: '100%', padding: '8px 12px', borderRadius: 8,
-  border: '1px solid #FFD4B8', fontSize: 13, color: '#1A1A1A',
-  background: '#fff', boxSizing: 'border-box',
+  border: '1px solid var(--border-default)', fontSize: 13, color: 'var(--text-primary)',
+  background: 'var(--bg-surface)', boxSizing: 'border-box',
   outline: 'none',
 }
 
@@ -114,12 +150,13 @@ const selectStyle = {
 
 // ─── Komponen Utama ───────────────────────────────────────
 export default function LivestreamBoard({ lockedPlatform = 'Shopee' }) {
+  const { hidden: hiddenTrend, onLegendClick: onTrendLegendClick } = useChartSeries()
   const isShopee = lockedPlatform === 'Shopee'
   const isTiktok = lockedPlatform === 'Tiktok'
-  const initialLive = peekLivestreamRows({
-    gte: `${new Date().getFullYear()}-01-01`,
-    platform: lockedPlatform,
-  })
+  const liveQuery = isShopee
+    ? { gte: `${SHOPEE_HOST_YEAR}-01-01`, lte: `${SHOPEE_HOST_YEAR}-12-31`, platform: lockedPlatform }
+    : { gte: `${new Date().getFullYear()}-01-01`, platform: lockedPlatform }
+  const initialLive = peekLivestreamRows(liveQuery)
   const [data, setData]           = useState(initialLive || [])
   const [loading, setLoading]     = useState(!initialLive)
   const [showForm, setShowForm]   = useState(false)
@@ -129,9 +166,9 @@ export default function LivestreamBoard({ lockedPlatform = 'Shopee' }) {
   const [editId, setEditId]       = useState(null)
   const [uploading, setUploading] = useState(false)
   const [hostList, setHostList]   = useState(() => uniqueSorted(
-    (initialLive || []).filter((row) => (
-      lockedPlatform === 'Shopee' ? isShopeeApiLiveSession(row) : isKilapHostSession(row)
-    )).map((row) => row.nama_host)
+    (initialLive || [])
+      .filter((row) => lockedPlatform !== 'Shopee' ? isKilapHostSession(row) : isShopeeReportRow(row))
+      .map((row) => row.nama_host)
   ))
   const [hostBaru, setHostBaru]   = useState('')
 
@@ -139,9 +176,9 @@ export default function LivestreamBoard({ lockedPlatform = 'Shopee' }) {
   const [filterHost, setFilterHost]         = useState('')
   const [filterBrand, setFilterBrand] = useState('')
   const [filterSesi, setFilterSesi]         = useState('')
-  const [filterStart, setFilterStart]       = useState(() => lockedPlatform === 'Shopee' ? wibIsoDate(-6) : '')
+  const [filterStart, setFilterStart]       = useState(() => lockedPlatform === 'Shopee' ? firstOfWibMonth() : '')
   const [filterEnd, setFilterEnd]           = useState(() => lockedPlatform === 'Shopee' ? wibIsoDate(0) : '')
-  const [livePeriod, setLivePeriod]         = useState(lockedPlatform === 'Shopee' ? '7d' : '')
+  const [livePeriod, setLivePeriod]         = useState(lockedPlatform === 'Shopee' ? 'month' : '')
 
   // Pagination
   const [halamanHost, setHalamanHost] = useState(1)
@@ -153,52 +190,108 @@ export default function LivestreamBoard({ lockedPlatform = 'Shopee' }) {
   const [chatMessages, setChatMessages] = useState([])
   const [chatInput, setChatInput]       = useState('')
   const [chatLoading, setChatLoading]   = useState(false)
-  const [liveAuthStatus, setLiveAuthStatus] = useState(null)
-  const [liveSyncing, setLiveSyncing] = useState(false)
   const [liveSyncMsg, setLiveSyncMsg] = useState('')
-  const [liveShareUrl, setLiveShareUrl] = useState('')
   const chatEndRef = useRef(null)
   const BARIS = 10
 
   const fileRef = useRef()
+  const liveStampRef = useRef('')
+  const fetchDataRef = useRef(null)
 
   useEffect(() => {
     fetchData()
-    fetch('/api/shopee-live-auth?action=status')
-      .then((res) => res.json())
-      .then(setLiveAuthStatus)
-      .catch(() => {})
   }, [])
+
+  useEffect(() => {
+    if (!isShopee) return undefined
+    let ignore = false
+    const pullSheet = () => {
+      if (ignore || document.visibilityState === 'hidden') return
+      return syncLivestreamForm({ force: true })
+        .catch((err) => {
+          const message = String(err?.message || '')
+          if (!ignore && !/terkunci|belum dihubungkan|Anyone with the link/i.test(message)) {
+            setLiveSyncMsg(`error:${message}`)
+          }
+        })
+        .finally(() => {
+          if (ignore) return
+          invalidateLivestreamCache()
+          fetchDataRef.current?.({ force: true, silent: true })
+        })
+    }
+    pullSheet()
+    const refresh = () => {
+      if (ignore || document.visibilityState === 'hidden') return
+      fetchDataRef.current?.({ silent: true })
+    }
+    const timer = window.setInterval(refresh, 60000)
+    const afterSheet = (result) => {
+      if (ignore || result?.skipped) return
+      invalidateLivestreamCache()
+      fetchDataRef.current?.({ force: true, silent: true })
+    }
+    const syncTimer = window.setInterval(() => {
+      if (document.visibilityState === 'hidden') return
+      syncLivestreamForm({ force: true }).then(afterSheet).catch(() => {})
+    }, 60000)
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible') return
+      refresh()
+      syncLivestreamForm({ force: true }).then(afterSheet).catch(() => {})
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      ignore = true
+      window.clearInterval(timer)
+      window.clearInterval(syncTimer)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [isShopee])
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [chatMessages])
 
-  async function fetchData({ force = false } = {}) {
-    const tahun = new Date().getFullYear()
-    const query = { gte: `${tahun}-01-01`, platform: lockedPlatform }
+  useEffect(() => {
+    if (!isShopee || !filterHost) return
+    const inRange = data.some((row) => (
+      isShopeeReportRow(row)
+      && sameLivePlatform(row.platform, lockedPlatform)
+      && row.nama_host === filterHost
+      && (!filterStart || row.tanggal >= filterStart)
+      && (!filterEnd || row.tanggal <= filterEnd)
+    ))
+    if (!inRange) setFilterHost('')
+  }, [isShopee, filterHost, filterStart, filterEnd, data, lockedPlatform])
+
+  async function fetchData({ force = false, silent = false } = {}) {
+    const query = liveQuery
     const cached = !force ? peekLivestreamRows(query) : null
     if (cached) {
       setData(cached)
-      setHostList(uniqueSorted(cached.filter((row) => (
-        lockedPlatform === 'Shopee' ? isShopeeApiLiveSession(row) : isKilapHostSession(row)
-      )).map((row) => row.nama_host)))
+      setHostList(uniqueSorted(cached.filter((row) => !isShopee ? isKilapHostSession(row) : isShopeeReportRow(row)).map((row) => row.nama_host)))
       setLoading(false)
-    } else {
+    } else if (!silent) {
       setLoading(true)
     }
     try {
       const rows = await fetchLivestreamRows({ ...query, force })
-      setData(rows)
-      setHostList(uniqueSorted(rows.filter((row) => (
-        lockedPlatform === 'Shopee' ? isShopeeApiLiveSession(row) : isKilapHostSession(row)
-      )).map((row) => row.nama_host)))
+      const stamp = liveRowsStamp(rows, isShopee)
+      if (!(silent && stamp === liveStampRef.current)) {
+        liveStampRef.current = stamp
+        setData(rows)
+        setHostList(uniqueSorted(rows.filter((row) => !isShopee ? isKilapHostSession(row) : isShopeeReportRow(row)).map((row) => row.nama_host)))
+      }
     } catch (err) {
-      setNotif(`error:${err.message || 'Gagal memuat data livestream'}`)
-      if (!cached) setData([])
+      if (!silent) {
+        setNotif(`error:${err.message || 'Gagal memuat data livestream'}`)
+        if (!cached) setData([])
+      }
     }
-    setLoading(false)
+    if (!silent) setLoading(false)
   }
+  fetchDataRef.current = fetchData
 
   function handleChange(e) {
     const { name, value } = e.target
@@ -292,26 +385,6 @@ export default function LivestreamBoard({ lockedPlatform = 'Shopee' }) {
     fetchData({ force: true })
   }
 
-  async function syncHostSessions() {
-    setLiveSyncing(true)
-    setLiveSyncMsg('')
-    try {
-      const res = await fetch('/api/shopee-live-sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ period: '30d', shareUrl: liveShareUrl.trim() || undefined }),
-      })
-      const json = await res.json()
-      if (json.error) throw new Error(json.error)
-      setLiveSyncMsg(`ok:${json.message || 'Sync sesi host selesai'}${json.periode ? ` · ${json.periode}` : ''}`)
-      invalidateLivestreamCache()
-      await fetchData({ force: true })
-    } catch (err) {
-      setLiveSyncMsg(`error:${err.message}`)
-    }
-    setLiveSyncing(false)
-  }
-
   async function generateAI() {
     setAiLoading(true)
     setAiText('')
@@ -333,11 +406,10 @@ export default function LivestreamBoard({ lockedPlatform = 'Shopee' }) {
     ].filter(Boolean).join(', ') || 'Semua data'
 
     const konteks = `Kamu adalah analis livestream e-commerce Indonesia.
-Analisis performa livestream berikut dalam Bahasa Indonesia, maksimal 3 paragraf singkat.
-Gunakan **bold** untuk angka atau insight penting.
+Analisis performa livestream berikut. Satu analisis mencakup seluruh metrik sesi pada filter ini.
 
 Filter aktif: ${filterInfo}
-Pembanding bulan kalender sebelumnya: ${prevLiveRange ? `${prevLiveRange.start} s/d ${prevLiveRange.end}` : '-'}
+Pembanding jumlah hari yang sama: ${prevLiveRange ? `${prevLiveRange.start} s/d ${prevLiveRange.end}` : '-'}
 Total sesi: ${totalSesi} sesi
 Total durasi: ${totalDurasi.toFixed(1)} jam
 
@@ -354,13 +426,17 @@ ${isTiktok ? `- Avg CTR TikTok: ${fmtPct(avgCtr.toFixed(2))}
 Top 3 host: ${topHost || 'Belum ada data'}
 Top 3 sesi: ${topSesi || 'Belum ada data'}
 
-Berikan: ringkasan performa livestream, temuan penting (host terbaik, sesi terbaik, efisiensi GMV per jam, engagement), dan 2 rekomendasi konkret yang bisa langsung dieksekusi tim livestream.`
+${reportAnalysisFormat({
+  reportName: 'Livestream ' + lockedPlatform,
+  highlight: 'Cakup GMV, GMV per jam, pesanan, penonton, conversion, serta host dan sesi terkuat.',
+  issue: 'Bandingkan host dan sesi dari angka yang diberikan. Sebut CTR dan ERR hanya jika keduanya ada di data.',
+})}`
 
     try {
       const res  = await fetch('/api/ai-analysis', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: konteks }),
+        body: JSON.stringify({ prompt: konteks, max_tokens: 2800 }),
       })
       const json = await res.json()
       if (json.error) throw new Error(json.error)
@@ -391,7 +467,7 @@ Berikan: ringkasan performa livestream, temuan penting (host terbaik, sesi terba
 Kamu memiliki data performa livestream berikut dan harus menjawab berdasarkan data ini.
 
 Filter aktif: ${filterInfo}
-Pembanding bulan kalender sebelumnya: ${prevLiveRange ? `${prevLiveRange.start} s/d ${prevLiveRange.end}` : '-'}
+Pembanding jumlah hari yang sama: ${prevLiveRange ? `${prevLiveRange.start} s/d ${prevLiveRange.end}` : '-'}
 Total sesi: ${totalSesi} sesi | Total durasi: ${totalDurasi.toFixed(1)} jam
 
 DATA METRIK:
@@ -478,8 +554,8 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
 
   const filtered = data.filter(r => {
     if (!sameLivePlatform(r.platform, lockedPlatform)) return false
-    if (isShopee && !isShopeeApiLiveSession(r)) return false
-    if (!isShopee && !isKilapHostSession(r)) return false
+    if (!isKilapHostSession(r)) return false
+    if (isShopee && !isShopeeReportRow(r)) return false
     if (filterHost && r.nama_host !== filterHost) return false
     if (filterBrand && r.brand !== filterBrand) return false
     if (filterSesi && r.jadwal_sesi !== filterSesi) return false
@@ -504,8 +580,8 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
     if (!prevLiveRange) return []
     return data.filter((r) => {
       if (!sameLivePlatform(r.platform, lockedPlatform)) return false
-      if (isShopee && !isShopeeApiLiveSession(r)) return false
-      if (!isShopee && !isKilapHostSession(r)) return false
+      if (!isKilapHostSession(r)) return false
+      if (isShopee && !isShopeeReportRow(r)) return false
       if (filterHost && r.nama_host !== filterHost) return false
       if (filterBrand && r.brand !== filterBrand) return false
       if (filterSesi && r.jadwal_sesi !== filterSesi) return false
@@ -544,9 +620,6 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
   const prevAvgGpm       = filteredPrev.length
     ? sum(filteredPrev, 'gpm_tayangan') / filteredPrev.length : 0
 
-  const growthPct = (curr, prev) => prev > 0
-    ? ((curr - prev) / prev * 100).toFixed(1) : null
-
   // ─── Sales per Host ────────────────────────────────────
   const perHost = [...new Set(filtered.map(r => r.nama_host))]
     .filter(Boolean)
@@ -566,14 +639,32 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
     }
   }).filter(Boolean).sort((a,b) => b.gmv - a.gmv)
 
-  const jadwalOptions = uniqueSorted([
-    ...jadwalForPlatform(lockedPlatform),
-    ...filtered.map((row) => row.jadwal_sesi),
-  ])
+  const jadwalOptions = isShopee
+    ? uniqueSorted(
+      data
+        .filter((row) => sameLivePlatform(row.platform, 'Shopee') && isShopeeReportRow(row))
+        .map((row) => row.jadwal_sesi)
+    )
+    : uniqueSorted([
+      ...jadwalForPlatform(lockedPlatform),
+      ...filtered.map((row) => row.jadwal_sesi),
+    ])
   const brandOptions = uniqueSorted([
-    ...BRANDS,
-    ...filtered.map((row) => row.brand),
+    ...BRANDS.filter((brand) => !/purfress|pufress/i.test(brand)),
+    ...filtered.map((row) => row.brand).filter((brand) => !/purfress|pufress/i.test(brand || '')),
   ])
+  const hostFilterOptions = isShopee
+    ? uniqueSorted(
+      data
+        .filter((row) => (
+          sameLivePlatform(row.platform, lockedPlatform)
+          && isShopeeReportRow(row)
+          && (!filterStart || row.tanggal >= filterStart)
+          && (!filterEnd || row.tanggal <= filterEnd)
+        ))
+        .map((row) => row.nama_host)
+    )
+    : hostList
 
   // ─── Sales per Sesi ────────────────────────────────────
   const perSesi = uniqueSorted(filtered.map((row) => row.jadwal_sesi))
@@ -603,12 +694,6 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
     }, {})
   ).map(([_, v]) => v).sort((a,b) => a.tgl.localeCompare(b.tgl))
 
-  const fmtAxis = v => {
-    if (v >= 1000000) return 'Rp' + (v/1000000).toFixed(0) + 'jt'
-    if (v >= 1000) return 'Rp' + (v/1000).toFixed(0) + 'rb'
-    return 'Rp' + v
-  }
-
   // ─── Pagination helpers ───────────────────────────────
   function Pagination({ data, halaman, setHalaman }) {
     const total = Math.ceil(data.length / BARIS)
@@ -616,25 +701,25 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
     return (
       <div style={{ display:'flex', justifyContent:'space-between', 
         alignItems:'center', marginTop:14, paddingTop:12,
-        borderTop:'1px solid #FFF3ED' }}>
-        <p style={{ margin:0, fontSize:12, color:'#999' }}>
+        borderTop:'1px solid var(--border-subtle)' }}>
+        <p style={{ margin:0, fontSize:12, color: 'var(--text-muted)' }}>
           {((halaman-1)*BARIS)+1}–{Math.min(halaman*BARIS, data.length)} dari {data.length}
         </p>
         <div style={{ display:'flex', gap:6 }}>
           <button onClick={() => setHalaman(p => Math.max(1,p-1))}
             disabled={halaman===1}
             style={{ padding:'6px 12px', borderRadius:8, fontSize:12,
-              border:'1px solid #FFE0CC', background: halaman===1?'#FFF8F5':'#fff',
-              color: halaman===1?'#FFB899':'#FF6B35', cursor: halaman===1?'default':'pointer' }}>
+              border:'1px solid var(--border-default)', background: halaman===1?'var(--bg-elevated)':'var(--bg-surface)',
+              color: halaman===1?'var(--accent-primary)':'var(--accent-primary)', cursor: halaman===1?'default':'pointer' }}>
             ← Prev
           </button>
           {Array.from({length:total},(_,i)=>i+1).map(p => (
             <button key={p} onClick={() => setHalaman(p)}
               style={{ padding:'6px 10px', borderRadius:8, fontSize:12,
                 border:'1px solid', minWidth:32,
-                borderColor: halaman===p?'#FF6B35':'#FFE0CC',
-                background: halaman===p?'linear-gradient(135deg,#FF6B35,#FF8C00)':'#fff',
-                color: halaman===p?'#fff':'#FF6B35',
+                borderColor: halaman===p?'var(--accent-primary)':'var(--border-default)',
+                background: halaman===p?'var(--accent-primary)':'var(--bg-surface)',
+                color: halaman===p?'var(--primary-foreground)':'var(--accent-primary)',
                 fontWeight: halaman===p?600:400, cursor:'pointer' }}>
               {p}
             </button>
@@ -642,8 +727,8 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
           <button onClick={() => setHalaman(p => Math.min(total,p+1))}
             disabled={halaman===total}
             style={{ padding:'6px 12px', borderRadius:8, fontSize:12,
-              border:'1px solid #FFE0CC', background: halaman===total?'#FFF8F5':'#fff',
-              color: halaman===total?'#FFB899':'#FF6B35', cursor: halaman===total?'default':'pointer' }}>
+              border:'1px solid var(--border-default)', background: halaman===total?'var(--bg-elevated)':'var(--bg-surface)',
+              color: halaman===total?'var(--accent-primary)':'var(--accent-primary)', cursor: halaman===total?'default':'pointer' }}>
             Next →
           </button>
         </div>
@@ -651,67 +736,46 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
     )
   }
 
-  function GrowthBadge({ curr, prev }) {
-    const g = growthPct(curr, prev)
-    if (g === null) return null
-    const up = Number(g) >= 0
-    return (
-      <span style={{
-        fontSize: 11, fontWeight: 600,
-        padding: '2px 7px', borderRadius: 20,
-        display: 'inline-flex', alignItems: 'center', gap: 3,
-        marginTop: 6,
-        background: up ? '#DCFCE7' : '#FEE2E2',
-        color:      up ? '#166534' : '#991B1B',
-      }}>
-        {up ? '▲' : '▼'} {Math.abs(Number(g))}%
-        <span style={{ fontWeight: 400, opacity: 0.75, fontSize: 10 }}>vs sebelumnya</span>
-      </span>
-    )
-  }
-
   return (
-    <div style={{ maxWidth:1200, margin:'0 auto', fontFamily:'sans-serif' }}>
+    <div className="ds-page" style={{ width: '100%' }}>
       <LiveNav />
 
       {/* Notifikasi */}
       {notif && (
-        <div style={{ padding:'12px 16px', borderRadius:8, marginBottom:16,
-          fontSize:14, background: notif.startsWith('ok:') ? '#DCFCE7':'#FEE2E2',
-          color: notif.startsWith('ok:') ? '#166534':'#991B1B' }}>
+        <div className={`app-toast ${notif.startsWith('ok:') ? 'is-ok' : 'is-error'}`} role="status">
           {notif.replace(/^(ok|error):/,'')}
         </div>
       )}
 
       {/* ── FORM INPUT ── */}
       {!isShopee && showForm && (
-        <div style={{ background:'#fff', border:'1px solid #FFE0CC',
-          borderRadius:12, padding:24, marginBottom:24,
-          boxShadow:'0 2px 8px rgba(255,100,0,0.08)' }}>
+        <div className="glass-box" style={{
+          borderRadius:16, padding:24, marginBottom:24,
+          boxShadow:'none' }}>
           <div style={{ display:'flex', justifyContent:'space-between',
             alignItems:'center', marginBottom:20 }}>
             <div>
-              <p style={{ margin:0, fontWeight:700, fontSize:16, color:'#1A1A1A' }}>
+              <p style={{ margin:0, fontWeight:700, fontSize:16, color: 'var(--text-primary)' }}>
                 {editId ? `Edit data ${lockedPlatform} Live` : `Input data ${lockedPlatform} Live`}
               </p>
-              <p style={{ margin:0, fontSize:12, color:'#FF6B35' }}>
+              <p style={{ margin:0, fontSize:12, color: 'var(--text-primary)' }}>
                 Field bertanda * wajib diisi
               </p>
             </div>
             <button onClick={() => { setShowForm(false); setEditId(null); setForm({ ...EMPTY_FORM, platform: lockedPlatform }) }}
               style={{ background:'none', border:'none', fontSize:22,
-                cursor:'pointer', color:'#999' }}>×</button>
+                cursor:'pointer', color: 'var(--text-muted)' }}>×</button>
           </div>
 
           {/* Info dasar */}
-          <div style={{ background:'#FFF8F5', borderRadius:10,
+          <div style={{ background: 'var(--bg-elevated)', borderRadius:10,
             padding:16, marginBottom:16,
-            border:'1px solid #FFE0CC' }}>
+            border:'1px solid var(--border-default)' }}>
             <p style={{ margin:'0 0 12px', fontSize:11, fontWeight:600,
-              color:'#FF8C00', textTransform:'uppercase',
+              color: 'var(--accent-primary)', textTransform:'uppercase',
               letterSpacing:'0.08em' }}>Informasi Sesi</p>
             <div style={{ display:'grid',
-              gridTemplateColumns:'repeat(auto-fit, minmax(180px,1fr))',
+              gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 180px), 1fr))',
               gap:12 }}>
               <Field label="Tanggal Livestream" required>
                 <input type="date" name="tanggal" value={form.tanggal}
@@ -727,7 +791,7 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
                   )}
                 </select>
                 <div style={{ marginTop: 8 }}>
-                  <p style={{ margin:'0 0 5px', fontSize:11, color:'#999' }}>
+                  <p style={{ margin:'0 0 5px', fontSize:11, color: 'var(--text-muted)' }}>
                     Atau tambah host baru:
                   </p>
                   <div style={{ display:'flex', gap:8 }}>
@@ -737,8 +801,8 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
                       onChange={e => setHostBaru(e.target.value)}
                       placeholder="Ketik nama host baru..."
                       style={{ flex:1, padding:'7px 12px', borderRadius:8,
-                        border:'1px solid #FFD4B8', fontSize:13,
-                        color:'#1A1A1A', background:'#fff' }}
+                        border:'1px solid var(--border-default)', fontSize:13,
+                        color: 'var(--text-primary)', background: 'var(--bg-surface)' }}
                     />
                     <button
                       type="button"
@@ -748,22 +812,23 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
                         setHostBaru('')
                       }}
                       style={{ padding:'7px 14px', borderRadius:8,
-                        background:'linear-gradient(135deg,#FF6B35,#FF8C00)',
-                        color:'#fff', border:'none', cursor:'pointer',
+                        background: 'var(--accent-primary)',
+                        color: 'var(--primary-foreground)', border:'none', cursor:'pointer',
                         fontSize:12, fontWeight:500, whiteSpace:'nowrap' }}>
                       Pakai nama ini
                     </button>
                   </div>
                   {form.nama_host && !hostList.includes(form.nama_host) && (
-                    <p style={{ margin:'4px 0 0', fontSize:11, color:'#FF6B35' }}>
-                      ✦ Host baru: "{form.nama_host}" akan otomatis
+                    <p style={{ margin:'4px 0 0', fontSize:11, color: 'var(--text-primary)' }}>
+                      <Sparkles size={11} strokeWidth={2.2} style={{ display: 'inline', verticalAlign: '-1px', marginRight: 4 }} />
+                      Host baru: "{form.nama_host}" akan otomatis
                       tersedia di dropdown setelah data disimpan
                     </p>
                   )}
                 </div>
               </Field>
               <Field label="Platform" required>
-                <input value={lockedPlatform} disabled style={{ ...inputStyle, color: '#6B7280' }} />
+                <input value={lockedPlatform} disabled style={{ ...inputStyle, color: 'var(--accent-primary)' }} />
               </Field>
               <Field label="Brand" required>
                 <select name="brand" value={form.brand}
@@ -783,13 +848,13 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
           </div>
 
           {/* Metrik performa */}
-          <div style={{ background:'#FFF8F5', borderRadius:10,
-            padding:16, marginBottom:16, border:'1px solid #FFE0CC' }}>
+          <div style={{ background: 'var(--bg-elevated)', borderRadius:10,
+            padding:16, marginBottom:16, border:'1px solid var(--border-default)' }}>
             <p style={{ margin:'0 0 12px', fontSize:11, fontWeight:600,
-              color:'#FF8C00', textTransform:'uppercase',
+              color: 'var(--accent-primary)', textTransform:'uppercase',
               letterSpacing:'0.08em' }}>Performa Sesi</p>
             <div style={{ display:'grid',
-              gridTemplateColumns:'repeat(auto-fit, minmax(160px,1fr))',
+              gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 160px), 1fr))',
               gap:12 }}>
               {[
                 { label:'Durasi (Jam)', name:'durasi_jam', placeholder:'cth: 6' },
@@ -811,13 +876,13 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
           </div>
 
           {isTiktok && (
-          <div style={{ background:'#FFF8F5', borderRadius:10,
-            padding:16, marginBottom:16, border:'1px solid #FFE0CC' }}>
+          <div style={{ background: 'var(--bg-elevated)', borderRadius:10,
+            padding:16, marginBottom:16, border:'1px solid var(--border-default)' }}>
             <p style={{ margin:'0 0 12px', fontSize:11, fontWeight:600,
-              color:'#FF8C00', textTransform:'uppercase',
+              color: 'var(--accent-primary)', textTransform:'uppercase',
               letterSpacing:'0.08em' }}>Metrik TikTok (opsional)</p>
             <div style={{ display:'grid',
-              gridTemplateColumns:'repeat(auto-fit, minmax(160px,1fr))',
+              gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 160px), 1fr))',
               gap:12 }}>
               <Field label="CTR TikTok (%)">
                 <input type="number" name="ctr_tiktok" value={form.ctr_tiktok}
@@ -834,30 +899,34 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
           )}
 
           {/* Upload screenshot */}
-          <div style={{ background:'#FFF8F5', borderRadius:10,
-            padding:16, marginBottom:20, border:'1px solid #FFE0CC' }}>
+          <div style={{ background: 'var(--bg-elevated)', borderRadius:10,
+            padding:16, marginBottom:20, border:'1px solid var(--border-default)' }}>
             <p style={{ margin:'0 0 12px', fontSize:11, fontWeight:600,
-              color:'#FF8C00', textTransform:'uppercase',
+              color: 'var(--accent-primary)', textTransform:'uppercase',
               letterSpacing:'0.08em' }}>Bukti Screenshot</p>
             <input type="file" accept="image/*" ref={fileRef}
               onChange={handleFileUpload} style={{ display:'none' }} />
             <button onClick={() => fileRef.current.click()}
               disabled={uploading}
               style={{ padding:'8px 18px', borderRadius:8,
-                border:'1px dashed #FFD4B8', background:'#fff',
-                color:'#FF6B35', cursor:'pointer', fontSize:13 }}>
-              {uploading ? 'Mengupload...' : '📷 Pilih gambar (maks 10MB)'}
+                border:'1px dashed var(--border-default)', background: 'var(--bg-surface)',
+                color: 'var(--text-primary)', cursor:'pointer', fontSize:13 }}>
+              {uploading ? 'Mengupload...' : (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <Camera size={14} strokeWidth={2.2} /> Pilih gambar (maks 10MB)
+                </span>
+              )}
             </button>
             {form.bukti_screenshot && (
               <div style={{ marginTop:12 }}>
                 <img src={form.bukti_screenshot}
                   alt="preview"
                   style={{ maxWidth:200, maxHeight:150,
-                    borderRadius:8, border:'1px solid #FFE0CC',
+                    borderRadius:8, border:'1px solid var(--border-default)',
                     objectFit:'cover' }} />
                 <button onClick={() => setForm(f => ({...f, bukti_screenshot:''}))}
                   style={{ display:'block', marginTop:6, fontSize:11,
-                    color:'#DC2626', background:'none',
+                    color: 'var(--status-negative)', background:'none',
                     border:'none', cursor:'pointer' }}>
                   Hapus gambar
                 </button>
@@ -868,244 +937,171 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
           <div style={{ display:'flex', gap:10, justifyContent:'flex-end' }}>
             <button onClick={() => { setShowForm(false); setForm({ ...EMPTY_FORM, platform: lockedPlatform }); setEditId(null) }}
               style={{ padding:'9px 20px', borderRadius:8,
-                border:'1px solid #FFD4B8', background:'#fff',
-                cursor:'pointer', fontSize:13, color:'#374151' }}>
+                border:'1px solid var(--border-default)', background: 'var(--bg-surface)',
+                cursor:'pointer', fontSize:13, color: 'var(--text-secondary)' }}>
               Batal
             </button>
             <button onClick={handleSubmit} disabled={saving}
               style={{ padding:'9px 24px', borderRadius:8, border:'none',
-                background:'linear-gradient(135deg,#FF6B35,#FF8C00)',
-                color:'#fff', cursor:'pointer', fontSize:13, fontWeight:600 }}>
+                background: 'var(--accent-primary)',
+                color: 'var(--primary-foreground)', cursor:'pointer', fontSize:13, fontWeight:600 }}>
               {saving ? 'Menyimpan...' : editId ? 'Perbarui data' : 'Simpan data'}
             </button>
           </div>
         </div>
       )}
 
-      {/* ── HEADER & FILTER ── */}
-      <div style={{ background:'#fff', border:'1px solid #FFE0CC',
-        borderRadius:12, padding:20, marginBottom:20,
-        boxShadow:'0 1px 4px rgba(255,100,0,0.06)' }}>
-        <div style={{ display:'flex', justifyContent:'space-between',
-          alignItems:'flex-start', marginBottom:16, flexWrap:'wrap', gap:10 }}>
-          <div>
-            <p style={{ margin:0, fontSize:20, fontWeight:700, color:'#1A1A1A' }}>
-              {isShopee ? 'Shopee Livestream' : 'TikTok Livestream'}
-            </p>
-            <p style={{ margin:0, fontSize:13, color:'#999' }}>
-              {filtered.length} sesi · {isShopee ? 'Sumber: Open API Live (bukan Creator Center Insight)' : 'input manual TikTok'}
-              {prevLiveRange ? ` · vs ${prevLiveRange.start} s/d ${prevLiveRange.end}` : ''}
-            </p>
-          </div>
-          <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
-            {isShopee && liveAuthStatus?.connected && liveAuthStatus?.user_id ? (
-              <div style={{ display:'flex', gap:8, flexWrap:'wrap', alignItems:'center' }}>
-                <input
-                  type="url"
-                  value={liveShareUrl}
-                  onChange={(e) => setLiveShareUrl(e.target.value)}
-                  placeholder="Tempel link share Live (session=...)"
-                  style={{ ...inputStyle, minWidth: 260, width: 320 }}
-                />
-                <button type="button" onClick={syncHostSessions} disabled={liveSyncing}
-                  style={{
-                    padding:'9px 18px', borderRadius:8, fontSize:13, fontWeight:600,
-                    cursor: liveSyncing ? 'default' : 'pointer',
-                    border:'1.5px solid #FF8C00',
-                    background:'#FFF3ED',
-                    color:'#FF6B35',
-                  }}>
-                  {liveSyncing ? 'Sync API Live...' : 'Sync data Live'}
-                </button>
+      {liveSyncMsg && (
+        <p className={`filter-toolbar-alert ${liveSyncMsg.startsWith('ok:') ? 'is-ok' : 'is-error'}`}>
+          {liveSyncMsg.replace(/^(ok|error):/, '')}
+        </p>
+      )}
+
+      <FilterToolbar stacked>
+        <FilterToolbarRow>
+          <div className="filter-toolbar-zone">
+            <FilterInlineField id="live-date-start" label="Dari">
+              <input
+                id="live-date-start"
+                type="date"
+                value={filterStart}
+                min={isShopee ? `${SHOPEE_HOST_YEAR}-01-01` : undefined}
+                max={isShopee ? `${SHOPEE_HOST_YEAR}-12-31` : undefined}
+                onChange={(e) => { setLivePeriod('custom'); setFilterStart(e.target.value) }}
+                aria-label="Tanggal mulai"
+              />
+            </FilterInlineField>
+            <span className="filter-date-dash" aria-hidden="true">—</span>
+            <FilterInlineField id="live-date-end" label="Sampai">
+              <input
+                id="live-date-end"
+                type="date"
+                value={filterEnd}
+                min={isShopee ? `${SHOPEE_HOST_YEAR}-01-01` : undefined}
+                max={isShopee ? `${SHOPEE_HOST_YEAR}-12-31` : undefined}
+                onChange={(e) => { setLivePeriod('custom'); setFilterEnd(e.target.value) }}
+                aria-label="Tanggal akhir"
+              />
+            </FilterInlineField>
+            {isShopee ? (
+              <div className="filter-seg-group" role="group" aria-label="Periode live">
+                {LIVE_PERIODS.map((period) => (
+                  <button
+                    key={period.id}
+                    type="button"
+                    className={`filter-seg${livePeriod === period.id ? ' is-active' : ''}`}
+                    aria-pressed={livePeriod === period.id}
+                    onClick={() => applyLivePeriod(period.id)}
+                  >
+                    {period.label}
+                  </button>
+                ))}
               </div>
-            ) : isShopee ? (
-              <a href="/shopee-live-auth"
-                style={{
-                  padding:'9px 18px', borderRadius:8, fontSize:13, fontWeight:600,
-                  textDecoration:'none', border:'1.5px solid #FF8C00',
-                  background:'#FFF3ED', color:'#FF6B35',
-                }}>
-                {liveAuthStatus?.connected
-                  ? 'Authorize Login Seller untuk sync'
-                  : 'Hubungkan API Live'}
-              </a>
-            ) : (
-            <button onClick={() => { setShowForm(true); setForm({ ...EMPTY_FORM, platform: lockedPlatform }); setEditId(null) }}
-              style={{ padding:'9px 20px', borderRadius:8,
-                background:'linear-gradient(135deg,#FF6B35,#FF8C00)',
-                color:'#fff', border:'none', cursor:'pointer',
-                fontSize:13, fontWeight:600 }}>
-              + Input data
-            </button>
-            )}
+            ) : null}
+            {isShopee ? (
+              <span className="filter-toolbar-meta">{filtered.length} sesi · laporan harian 2026</span>
+            ) : null}
           </div>
-        </div>
-        {isShopee && liveAuthStatus?.connected && !liveAuthStatus?.user_id && (
-          <p style={{ margin: '0 0 12px', fontSize: 12, color: '#92400E' }}>
-            Token Live toko sudah masuk, tapi laporan sesi Seller Centre butuh Login Seller.
-            Buka Hubungkan API Live, lalu pilih Login Seller & Authorize App Live.
-          </p>
-        )}
-        {isShopee && liveSyncMsg && (
-          <p style={{ margin: '0 0 12px', fontSize: 12, color: liveSyncMsg.startsWith('ok:') ? '#166534' : '#991B1B' }}>
-            {liveSyncMsg.replace(/^(ok|error):/, '')}
-          </p>
-        )}
-        {isShopee && (
-          <p style={{ margin: '0 0 12px', fontSize: 12, color: '#92400E', background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: 8, padding: '8px 12px' }}>
-            Creator Center Insight Live tidak punya daftar sesi di Open API. Tempel link share dari sesi toko (contoh <code>live.shopee.co.id/share?session=...</code>), lalu Sync — metrik realtime sesi itu bisa ditarik.
-          </p>
-        )}
-
-        {isShopee && (
-          <div style={{ display:'flex', gap:8, flexWrap:'wrap', marginBottom:12 }}>
-            {LIVE_PERIODS.map((period) => (
+          <div className="filter-toolbar-actions">
+            {!isShopee ? (
               <button
-                key={period.id}
                 type="button"
-                onClick={() => applyLivePeriod(period.id)}
-                style={{
-                  padding:'6px 12px', borderRadius:20, fontSize:12, fontWeight:600,
-                  cursor:'pointer',
-                  border: livePeriod === period.id ? '1.5px solid #FF6B35' : '1px solid #FFE0CC',
-                  background: livePeriod === period.id ? '#FFF3ED' : '#fff',
-                  color: '#FF6B35',
-                }}
+                className="filter-toolbar-cta"
+                onClick={() => { setShowForm(true); setForm({ ...EMPTY_FORM, platform: lockedPlatform }); setEditId(null) }}
               >
-                {period.label}
+                + Input data
               </button>
-            ))}
+            ) : null}
+            <ExportButtons
+              filename={isShopee ? 'shopee-livestream' : 'tiktok-livestream'}
+              columns={isShopee ? [
+                { label: 'Tanggal', key: 'tanggal' },
+                { label: 'Host', key: 'nama_host' },
+                { label: 'Sesi', key: 'jadwal_sesi' },
+                { label: 'Durasi (Jam)', key: 'durasi_jam' },
+                { label: 'GMV', key: 'gmv' },
+                { label: 'Pesanan', key: 'pesanan' },
+                { label: 'Penonton', key: 'penonton' },
+                { label: 'Peak CCU', key: 'penonton_puncak' },
+                { label: 'GPM', key: 'gpm_tayangan' },
+              ] : [
+                { label: 'Tanggal', key: 'tanggal' },
+                { label: 'Host', key: 'nama_host' },
+                { label: 'Brand', key: 'brand' },
+                { label: 'Sesi', key: 'jadwal_sesi' },
+                { label: 'Durasi (Jam)', key: 'durasi_jam' },
+                { label: 'GMV', key: 'gmv' },
+                { label: 'GMV/Jam', value: (row) => Number(row.durasi_jam) > 0 ? Number(row.gmv) / Number(row.durasi_jam) : 0 },
+                { label: 'Pesanan', key: 'pesanan' },
+                { label: 'Penonton', key: 'penonton' },
+                { label: 'CTR', key: 'ctr_tiktok' },
+                { label: 'ERR', key: 'err_tiktok' },
+                { label: 'GPM', key: 'gpm_tayangan' },
+              ]}
+              rows={filtered}
+            />
           </div>
-        )}
-
-        {/* Filter bar */}
-        <div style={{ display:'grid',
-          gridTemplateColumns:'repeat(auto-fit, minmax(160px,1fr))',
-          gap:10 }}>
-          {!isShopee && (
-          <div>
-            <label style={{ fontSize:11, color:'#FF8C00',
-              fontWeight:600, display:'block', marginBottom:4 }}>Host</label>
-            <select value={filterHost} onChange={e => setFilterHost(e.target.value)}
-              style={selectStyle}>
-              <option value="">Semua host</option>
-              {hostList.map(h => <option key={h} value={h}>{h}</option>)}
-            </select>
+        </FilterToolbarRow>
+        <FilterToolbarRow>
+          <div className="filter-toolbar-zone">
+            <FilterInlineField id="live-filter-host" label="Host">
+              <select id="live-filter-host" value={filterHost} onChange={(e) => setFilterHost(e.target.value)}>
+                <option value="">Semua host</option>
+                {hostFilterOptions.map((h) => <option key={h} value={h}>{h}</option>)}
+              </select>
+            </FilterInlineField>
+            <FilterInlineField id="live-filter-brand" label="Brand">
+              <select id="live-filter-brand" value={filterBrand} onChange={(e) => setFilterBrand(e.target.value)}>
+                <option value="">Semua brand</option>
+                {brandOptions.map((b) => <option key={b} value={b}>{b}</option>)}
+              </select>
+            </FilterInlineField>
+            <FilterInlineField id="live-filter-sesi" label="Sesi">
+              <select id="live-filter-sesi" value={filterSesi} onChange={(e) => setFilterSesi(e.target.value)}>
+                <option value="">Semua sesi</option>
+                {jadwalOptions.map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </FilterInlineField>
           </div>
-          )}
-          {!isShopee && (
-          <div>
-            <label style={{ fontSize:11, color:'#FF8C00',
-              fontWeight:600, display:'block', marginBottom:4 }}>Brand</label>
-            <select value={filterBrand} onChange={e => setFilterBrand(e.target.value)}
-              style={selectStyle}>
-              <option value="">Semua brand</option>
-              {brandOptions.map(b => <option key={b} value={b}>{b}</option>)}
-            </select>
-          </div>
-          )}
-          {!isShopee && (
-          <div>
-            <label style={{ fontSize:11, color:'#FF8C00',
-              fontWeight:600, display:'block', marginBottom:4 }}>Sesi</label>
-            <select value={filterSesi} onChange={e => setFilterSesi(e.target.value)}
-              style={selectStyle}>
-              <option value="">Semua sesi</option>
-              {jadwalOptions.map(s => <option key={s} value={s}>{s}</option>)}
-            </select>
-          </div>
-          )}
-          <div>
-            <label style={{ fontSize:11, color:'#FF8C00',
-              fontWeight:600, display:'block', marginBottom:4 }}>Dari tanggal</label>
-            <input type="date" value={filterStart}
-              onChange={e => { setLivePeriod('custom'); setFilterStart(e.target.value) }}
-              style={inputStyle} />
-          </div>
-          <div>
-            <label style={{ fontSize:11, color:'#FF8C00',
-              fontWeight:600, display:'block', marginBottom:4 }}>Sampai tanggal</label>
-            <input type="date" value={filterEnd}
-              onChange={e => { setLivePeriod('custom'); setFilterEnd(e.target.value) }}
-              style={inputStyle} />
-          </div>
-          <div style={{ display:'flex', alignItems:'flex-end' }}>
-            <button onClick={() => {
-              setFilterHost(''); setFilterBrand('');
-              setFilterSesi('');
-              if (isShopee) applyLivePeriod('7d')
-              else { setFilterStart(''); setFilterEnd('') }
-            }}
-              style={{ width:'100%', padding:'8px 12px', borderRadius:8,
-                border:'1px solid #FFD4B8', background:'#fff',
-                color:'#FF6B35', cursor:'pointer', fontSize:12 }}>
-              Reset filter
+          <div className="filter-toolbar-actions">
+            <button
+              type="button"
+              className="filter-toolbar-ghost"
+              onClick={() => {
+                setFilterHost(''); setFilterBrand('')
+                setFilterSesi('')
+                if (isShopee) applyLivePeriod('month')
+                else { setFilterStart(''); setFilterEnd('') }
+              }}
+            >
+              Reset
             </button>
           </div>
-        </div>
-      </div>
+        </FilterToolbarRow>
+      </FilterToolbar>
 
       {loading ? (
-        <p style={{ color:'#999', fontSize:14 }}>Memuat data...</p>
+        <LoadingState label="Memuat data..." />
       ) : (
         <>
-          {/* ── SUMMARY CARDS ── */}
-          <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(160px,1fr))', gap:12, marginBottom:20 }}>
-            {(isShopee ? [
-              { label:'Penjualan (GMV)',  value: fmtRp(totalGmv),                    curr: totalGmv,        prev: prevTotalGmv,        big: true },
-              { label:'Pesanan',          value: fmt(totalPesanan),                   curr: totalPesanan,    prev: prevTotalPesanan },
-              { label:'Penonton',         value: fmt(sum(filtered,'penonton')),       curr: sum(filtered,'penonton'), prev: prevTotalPenonton },
-              { label:'Jumlah Sesi',      value: fmt(totalSesi),                      curr: totalSesi,       prev: prevTotalSesi },
-              { label:'Durasi (Jam)',     value: fmt(totalDurasi.toFixed(1)),         curr: totalDurasi,     prev: prevTotalDurasi },
-              { label:'Peak CCU',         value: fmt(sum(filtered,'penonton_puncak')), curr: sum(filtered,'penonton_puncak'), prev: sum(filteredPrev,'penonton_puncak') },
-              { label:'GPM',              value: fmtRp(avgGpm.toFixed(0)),            curr: avgGpm,          prev: prevAvgGpm },
-              { label:'Rata-rata nonton', value: fmtWatchSeconds(filtered.length ? sum(filtered,'durasi_ditonton') / filtered.length : 0), curr: filtered.length ? sum(filtered,'durasi_ditonton') / filtered.length : 0, prev: filteredPrev.length ? sum(filteredPrev,'durasi_ditonton') / filteredPrev.length : 0 },
-            ] : [
-              { label:'Omzet GMV',        value: fmtRp(totalGmv),                    curr: totalGmv,        prev: prevTotalGmv,        big: true },
-              { label:'Total Sesi',       value: fmt(totalSesi),                      curr: totalSesi,       prev: prevTotalSesi },
-              { label:'Total Durasi (Jam)', value: fmt(totalDurasi.toFixed(1)),       curr: totalDurasi,     prev: prevTotalDurasi },
-              { label:'GMV per Jam',      value: fmtRp(avgGmvPerJam.toFixed(0)),     curr: avgGmvPerJam,    prev: prevAvgGmvPerJam },
-              { label:'Total Pesanan',    value: fmt(totalPesanan),                   curr: totalPesanan,    prev: prevTotalPesanan },
-              { label:'Total Penonton',   value: fmt(sum(filtered,'penonton')),       curr: sum(filtered,'penonton'), prev: prevTotalPenonton },
-              { label:'Conv Rate',        value: fmtPct(avgCvr.toFixed(2)),           curr: avgCvr,          prev: prevAvgCvr },
-              { label:'Avg ERR TikTok',   value: fmtPct(avgErr.toFixed(2)),           curr: avgErr,          prev: prevAvgErr },
-              { label:'Avg CTR TikTok',   value: fmtPct(avgCtr.toFixed(2)),           curr: avgCtr,          prev: prevAvgCtr },
-              { label:'Avg GPM',          value: fmtRp(avgGpm.toFixed(0)),            curr: avgGpm,          prev: prevAvgGpm },
-            ]).map(m => (
-              <div key={m.label} style={{
-                background: m.big ? 'linear-gradient(135deg,#FF6B35,#FF8C00)' : '#fff',
-                border: m.big ? 'none' : '1px solid #FFE0CC',
-                borderRadius: 10, padding: '14px 16px',
-                boxShadow: '0 1px 4px rgba(255,100,0,0.06)',
-                display: 'flex', flexDirection: 'column',
-              }}>
-                <p style={{ margin:'0 0 4px', fontSize:11, fontWeight:500,
-                  color: m.big ? 'rgba(255,255,255,0.8)' : '#999' }}>
-                  {m.label}
-                </p>
-                <p style={{ margin:0, fontSize: m.big ? 22 : 18, fontWeight:700,
-                  color: m.big ? '#fff' : '#1A1A1A' }}>
-                  {m.value}
-                </p>
-                {!m.big && <GrowthBadge curr={m.curr} prev={m.prev} />}
-                {m.big && <GrowthBadge curr={m.curr} prev={m.prev} />}
-              </div>
-            ))}
-          </div>
+          <LiveMetricsPanel
+            rows={filtered}
+            prevRows={filteredPrev}
+            platform={lockedPlatform}
+            days={rangeDayCount(liveCompareRange?.start, liveCompareRange?.end)}
+          />
 
           {/* ── RINGKASAN AI ── */}
-          <div style={{ background:'#fff', border:'1px solid #FFE0CC', borderRadius:12, padding:20, marginBottom:20, boxShadow:'0 2px 8px rgba(255,100,0,0.06)' }}>
+          <div className="glass-box" style={{ borderRadius:16, padding:20, marginBottom:20, boxShadow:'none' }}>
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16, flexWrap:'wrap', gap:10 }}>
               <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-                <div style={{ width:32, height:32, borderRadius:8, background:'linear-gradient(135deg,#FF6B35,#FF8C00)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:16 }}>✦</div>
+                <div style={{ width:32, height:32, borderRadius:8, background: 'var(--accent-primary)', color: 'var(--primary-foreground)', display:'flex', alignItems:'center', justifyContent:'center' }}><Sparkles size={16} strokeWidth={2.2} /></div>
                 <div>
-                  <p style={{ margin:0, fontWeight:700, fontSize:14, color:'#1A1A1A' }}>
-                    Ringkasan AI — {lockedPlatform} Live
+                  <p style={{ margin:0, fontWeight:700, fontSize:14, color: 'var(--text-primary)' }}>
+                    Ringkasan AI
                   </p>
-                  <p style={{ margin:0, fontSize:11, color:'#999' }}>
-                    Analisis otomatis · {filtered.length} sesi
-                    {filterHost ? ` · Host: ${filterHost}` : ''}
-                    {filterStart && filterEnd ? ` · ${filterStart} s/d ${filterEnd}` : ''}
+                  <p style={{ margin:0, fontSize:11, color: 'var(--accent-primary)' }}>
+                    {filtered.length} sesi
                   </p>
                 </div>
               </div>
@@ -1113,55 +1109,47 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
                 style={{
                   padding:'8px 18px', borderRadius:8, fontSize:13, fontWeight:600,
                   cursor: aiLoading ? 'default' : 'pointer', border:'none',
-                  background: aiLoading ? '#FFE0CC' : 'linear-gradient(135deg,#FF6B35,#FF8C00)',
-                  color: aiLoading ? '#FFB899' : '#fff',
+                  background: aiLoading ? 'var(--border-default)' : 'var(--accent-primary)',
+                  color: aiLoading ? 'var(--accent-primary)' : 'var(--primary-foreground)',
                   display:'flex', alignItems:'center', gap:6,
                 }}>
                 {aiLoading ? (
                   <>
-                    <span style={{ width:14, height:14, borderRadius:'50%', border:'2px solid #FFB899', borderTop:'2px solid #FF6B35', animation:'spin 1s linear infinite', display:'inline-block' }}/>
+                    <span style={{ width:14, height:14, borderRadius:'50%', border:'2px solid var(--accent-primary)', borderTop:'2px solid var(--accent-primary)', animation:'spin 1s linear infinite', display:'inline-block' }}/>
                     Menganalisis...
                   </>
                 ) : (
-                  <>✦ {aiText ? 'Perbarui' : 'Generate'} Analisis</>
+                  <><Sparkles size={14} strokeWidth={2.2} /> {aiText ? 'Perbarui' : 'Generate'} Analisis</>
                 )}
               </button>
             </div>
 
-            {aiError && <p style={{ color:'#DC2626', fontSize:13, margin:0 }}>{aiError}</p>}
+            {aiError && <p style={{ color: 'var(--status-negative)', fontSize:13, margin:0 }}>{aiError}</p>}
 
             {!aiText && !aiLoading && (
-              <div style={{ textAlign:'center', padding:'28px 0', border:'1px dashed #FFD4B8', borderRadius:10, background:'#FFF8F5' }}>
-                <p style={{ fontSize:28, margin:'0 0 8px' }}>✦</p>
-                <p style={{ fontSize:14, color:'#999', margin:'0 0 4px' }}>Klik "Generate Analisis" untuk mendapatkan</p>
-                <p style={{ fontSize:13, color:'#FFB899', margin:0 }}>ringkasan performa livestream, insight host & sesi terbaik dari AI</p>
+              <div style={{ textAlign:'center', padding:'20px 0', border:'1px dashed var(--border-default)', borderRadius:10, background:'rgba(243,228,251,0.45)' }}>
+                <p style={{ fontSize:13, color: 'var(--accent-primary)', margin:0 }}>Generate analisis untuk ringkasan sesi live.</p>
               </div>
             )}
 
             {aiText && (
-              <div style={{ fontSize:14, lineHeight:1.7, color:'#374151', background:'#FFF8F5', borderRadius:10, padding:'16px 20px', border:'1px solid #FFE0CC' }}
-                dangerouslySetInnerHTML={{ __html: aiText
-                  .replace(/\*\*(.*?)\*\*/g, '<strong style="color:#FF6B35">$1</strong>')
-                  .replace(/\n\n/g, '</p><p style="margin:0 0 10px">')
-                  .replace(/\n/g, '<br/>')
-                  .replace(/^/, '<p style="margin:0 0 10px">')
-                  .replace(/$/, '</p>')
-                }}
+              <div style={{ fontSize:14, lineHeight:1.7, color: 'var(--text-secondary)', background: 'var(--bg-elevated)', borderRadius:10, padding:'16px 20px', border:'1px solid var(--border-default)' }}
+                dangerouslySetInnerHTML={{ __html: analysisToHtml(aiText) }}
               />
             )}
           </div>
 
           {/* ── AI CHAT ── */}
-          <div style={{ background:'#fff', border:'1px solid #FFE0CC', borderRadius:12, marginBottom:20, boxShadow:'0 2px 8px rgba(255,100,0,0.06)', overflow:'hidden' }}>
+          <div className="glass-box" style={{ borderRadius:16, marginBottom:20, boxShadow:'none', overflow:'hidden' }}>
 
             {/* Header */}
             <div onClick={() => setChatOpen(o => !o)}
-              style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'16px 20px', cursor:'pointer', userSelect:'none', background: chatOpen ? '#FFF8F5' : '#fff', borderBottom: chatOpen ? '1px solid #FFE0CC' : 'none' }}>
+              style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'16px 20px', cursor:'pointer', userSelect:'none', background: chatOpen ? 'rgba(243,228,251,0.45)' : 'transparent', borderBottom: chatOpen ? '1px solid var(--border-default)' : 'none' }}>
               <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-                <div style={{ width:32, height:32, borderRadius:8, background:'linear-gradient(135deg,#FF6B35,#FF8C00)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:16 }}>💬</div>
+                <div style={{ width:32, height:32, borderRadius:8, background: 'var(--accent-primary)', color: 'var(--primary-foreground)', display:'flex', alignItems:'center', justifyContent:'center' }}><MessageCircle size={16} strokeWidth={2.2} /></div>
                 <div>
-                  <p style={{ margin:0, fontWeight:700, fontSize:14, color:'#1A1A1A' }}>Tanya AI tentang data {lockedPlatform} Live</p>
-                  <p style={{ margin:0, fontSize:11, color:'#999' }}>
+                  <p style={{ margin:0, fontWeight:700, fontSize:14, color: 'var(--text-primary)' }}>Tanya AI tentang data {lockedPlatform} Live</p>
+                  <p style={{ margin:0, fontSize:11, color: 'var(--text-muted)' }}>
                     {chatMessages.length > 0 ? `${Math.floor(chatMessages.length/2)} pertanyaan dijawab` : 'Klik untuk mulai tanya jawab'}
                   </p>
                 </div>
@@ -1169,11 +1157,11 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
               <div style={{ display:'flex', alignItems:'center', gap:8 }}>
                 {chatMessages.length > 0 && (
                   <button onClick={e => { e.stopPropagation(); setChatMessages([]); setChatInput('') }}
-                    style={{ fontSize:11, padding:'3px 10px', borderRadius:6, border:'1px solid #FFD4B8', background:'#fff', color:'#FF6B35', cursor:'pointer' }}>
+                    style={{ fontSize:11, padding:'3px 10px', borderRadius:6, border:'1px solid var(--border-default)', background: 'var(--bg-surface)', color: 'var(--accent-primary)', cursor:'pointer' }}>
                     Reset chat
                   </button>
                 )}
-                <span style={{ fontSize:18, color:'#FF6B35', display:'inline-block', transition:'transform 0.2s', transform: chatOpen ? 'rotate(180deg)' : 'rotate(0deg)' }}>⌄</span>
+                <ChevronDown size={18} strokeWidth={2.2} style={{ color: 'var(--text-primary)', transition:'transform 0.2s', transform: chatOpen ? 'rotate(180deg)' : 'rotate(0deg)' }} />
               </div>
             </div>
 
@@ -1185,7 +1173,7 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
                   {/* Contoh pertanyaan */}
                   {chatMessages.length === 0 && (
                     <div style={{ textAlign:'center', padding:'16px 0' }}>
-                      <p style={{ fontSize:13, color:'#999', margin:'0 0 12px' }}>Contoh pertanyaan:</p>
+                      <p style={{ fontSize:13, color: 'var(--text-muted)', margin:'0 0 12px' }}>Contoh pertanyaan:</p>
                       <div style={{ display:'flex', flexWrap:'wrap', gap:8, justifyContent:'center' }}>
                         {[
                           'Host mana yang paling efisien per jam?',
@@ -1196,7 +1184,7 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
                           'Rekomendasi jadwal livestream terbaik',
                         ].map(q => (
                           <button key={q} onClick={() => setChatInput(q)}
-                            style={{ fontSize:12, padding:'6px 14px', borderRadius:20, border:'1px solid #FFD4B8', background:'#FFF8F5', color:'#FF6B35', cursor:'pointer' }}>
+                            style={{ fontSize:12, padding:'6px 14px', borderRadius:20, border:'1px solid var(--border-default)', background: 'var(--bg-elevated)', color: 'var(--accent-primary)', cursor:'pointer' }}>
                             {q}
                           </button>
                         ))}
@@ -1208,25 +1196,25 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
                   {chatMessages.map((msg, i) => (
                     <div key={i} style={{ display:'flex', justifyContent: msg.role === 'user' ? 'flex-end' : 'flex-start' }}>
                       {msg.role === 'assistant' && (
-                        <div style={{ width:28, height:28, borderRadius:6, background:'linear-gradient(135deg,#FF6B35,#FF8C00)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:13, marginRight:8, flexShrink:0, alignSelf:'flex-end' }}>✦</div>
+                        <div style={{ width:28, height:28, borderRadius:6, background: 'var(--accent-primary)', color: 'var(--primary-foreground)', display:'flex', alignItems:'center', justifyContent:'center', marginRight:8, flexShrink:0, alignSelf:'flex-end' }}><Sparkles size={14} strokeWidth={2.2} /></div>
                       )}
                       <div style={{
                         maxWidth:'75%', padding:'10px 14px',
                         borderRadius: msg.role === 'user' ? '12px 12px 2px 12px' : '12px 12px 12px 2px',
-                        background: msg.role === 'user' ? 'linear-gradient(135deg,#FF6B35,#FF8C00)' : msg.error ? '#FEF2F2' : '#FFF8F5',
-                        color: msg.role === 'user' ? '#fff' : msg.error ? '#991B1B' : '#374151',
+                        background: msg.role === 'user' ? 'var(--accent-primary)' : msg.error ? 'var(--status-negative-bg)' : 'var(--bg-elevated)',
+                        color: msg.role === 'user' ? 'var(--primary-foreground)' : msg.error ? 'var(--status-negative)' : 'var(--text-secondary)',
                         fontSize:13, lineHeight:1.6,
-                        border: msg.role === 'user' ? 'none' : '1px solid #FFE0CC',
+                        border: msg.role === 'user' ? 'none' : '1px solid var(--border-default)',
                       }}
                         dangerouslySetInnerHTML={{ __html: msg.role === 'assistant'
                           ? msg.content
-                              .replace(/\*\*(.*?)\*\*/g, '<strong style="color:#FF6B35">$1</strong>')
+                              .replace(/\*\*(.*?)\*\*/g, '<strong style="color:var(--accent-primary)">$1</strong>')
                               .replace(/\n/g, '<br/>')
                           : msg.content
                         }}
                       />
                       {msg.role === 'user' && (
-                        <div style={{ width:28, height:28, borderRadius:6, background:'#FFE0CC', display:'flex', alignItems:'center', justifyContent:'center', fontSize:12, marginLeft:8, flexShrink:0, alignSelf:'flex-end', color:'#FF6B35', fontWeight:700 }}>K</div>
+                        <div style={{ width:28, height:28, borderRadius:6, background: 'var(--bg-elevated)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:12, marginLeft:8, flexShrink:0, alignSelf:'flex-end', color: 'var(--accent-primary)', fontWeight:700 }}>K</div>
                       )}
                     </div>
                   ))}
@@ -1234,10 +1222,10 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
                   {/* Loading */}
                   {chatLoading && (
                     <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-                      <div style={{ width:28, height:28, borderRadius:6, background:'linear-gradient(135deg,#FF6B35,#FF8C00)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:13 }}>✦</div>
-                      <div style={{ padding:'10px 14px', borderRadius:'12px 12px 12px 2px', background:'#FFF8F5', border:'1px solid #FFE0CC', display:'flex', gap:4, alignItems:'center' }}>
+                      <div style={{ width:28, height:28, borderRadius:6, background: 'var(--accent-primary)', color: 'var(--primary-foreground)', display:'flex', alignItems:'center', justifyContent:'center' }}><Sparkles size={14} strokeWidth={2.2} /></div>
+                      <div style={{ padding:'10px 14px', borderRadius:'12px 12px 12px 2px', background: 'var(--bg-elevated)', border:'1px solid var(--border-default)', display:'flex', gap:4, alignItems:'center' }}>
                         {[0,1,2].map(i => (
-                          <div key={i} style={{ width:6, height:6, borderRadius:'50%', background:'#FF6B35', animation:'pulse 1.2s ease-in-out infinite', animationDelay:`${i*0.2}s` }}/>
+                          <div key={i} style={{ width:6, height:6, borderRadius:'50%', background: 'var(--accent-primary)', animation:'pulse 1.2s ease-in-out infinite', animationDelay:`${i*0.2}s` }}/>
                         ))}
                       </div>
                     </div>
@@ -1246,17 +1234,17 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
                 </div>
 
                 {/* Input */}
-                <div style={{ padding:'12px 20px', borderTop:'1px solid #FFE0CC', background:'#FAFAFA', display:'flex', gap:10, alignItems:'flex-end' }}>
+                <div style={{ padding:'12px 20px', borderTop:'1px solid var(--border-default)', background: 'var(--bg-elevated)', display:'flex', gap:10, alignItems:'flex-end' }}>
                   <textarea
                     value={chatInput}
                     onChange={e => setChatInput(e.target.value)}
                     onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat() } }}
                     placeholder="Tanya tentang performa livestream... (Enter untuk kirim)"
                     rows={2}
-                    style={{ flex:1, padding:'10px 14px', borderRadius:10, border:'1px solid #FFD4B8', fontSize:13, color:'#1A1A1A', background:'#fff', outline:'none', resize:'none', fontFamily:'inherit', lineHeight:1.5 }}
+                    style={{ flex:1, padding:'10px 14px', borderRadius:10, border:'1px solid var(--border-default)', fontSize:13, color: 'var(--text-primary)', background: 'var(--bg-surface)', outline:'none', resize:'none', fontFamily:'inherit', lineHeight:1.5 }}
                   />
                   <button onClick={sendChat} disabled={chatLoading || !chatInput.trim()}
-                    style={{ padding:'10px 18px', borderRadius:10, border:'none', fontSize:13, fontWeight:600, height:42, cursor: chatLoading || !chatInput.trim() ? 'default' : 'pointer', background: chatLoading || !chatInput.trim() ? '#FFE0CC' : 'linear-gradient(135deg,#FF6B35,#FF8C00)', color: chatLoading || !chatInput.trim() ? '#FFB899' : '#fff', whiteSpace:'nowrap' }}>
+                    style={{ padding:'10px 18px', borderRadius:10, border:'none', fontSize:13, fontWeight:600, height:42, cursor: chatLoading || !chatInput.trim() ? 'default' : 'pointer', background: chatLoading || !chatInput.trim() ? 'var(--border-default)' : 'var(--accent-primary)', color: chatLoading || !chatInput.trim() ? 'var(--accent-primary)' : 'var(--primary-foreground)', whiteSpace:'nowrap' }}>
                     Kirim ↑
                   </button>
                 </div>
@@ -1270,76 +1258,37 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
 
           {/* ── GRAFIK TREN GMV ── */}
           {grafikTren.length > 0 && (
-            <div style={{ background:'#fff', border:'1px solid #FFE0CC',
-              borderRadius:12, padding:20, marginBottom:20,
-              boxShadow:'0 1px 4px rgba(255,100,0,0.06)' }}>
-              <p style={{ margin:'0 0 4px', fontWeight:700,
-                fontSize:14, color:'#1A1A1A' }}>
-                Livestream GMV Trend
-              </p>
-              <p style={{ margin:'0 0 16px', fontSize:12, color:'#999' }}>
-                Omzet (GMV) & Durasi harian
-              </p>
-              <ResponsiveContainer width="100%" height={280}>
-                <LineChart data={grafikTren}
-                  margin={{ top:5, right:10, left:10, bottom:5 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#FFF3ED" />
-                  <XAxis dataKey="tgl"
-                    tick={{ fontSize:10, fill:'#999' }}
-                    tickLine={false}
-                    axisLine={{ stroke:'#FFE0CC' }} />
-                  <YAxis yAxisId="gmv" tickFormatter={fmtAxis}
-                    tick={{ fontSize:10, fill:'#999' }}
-                    tickLine={false} axisLine={false} width={70} />
-                  <YAxis yAxisId="durasi" orientation="right"
-                    tick={{ fontSize:10, fill:'#999' }}
-                    tickLine={false} axisLine={false} width={40} />
-                  <Tooltip
-                    formatter={(v, name) => [
-                      name === 'gmv'
-                        ? 'Rp ' + Number(v).toLocaleString('id-ID')
-                        : v + ' jam',
-                      name === 'gmv' ? 'Omzet GMV' : 'Durasi'
-                    ]}
-                    contentStyle={{ fontSize:12, borderRadius:8,
-                      border:'1px solid #FFE0CC' }} />
-                  <Legend formatter={v => v === 'gmv' ? 'Omzet (GMV)' : 'Durasi (JAM)'} />
-                  <Line yAxisId="gmv" type="monotone" dataKey="gmv"
-                    stroke="#FF6B35" strokeWidth={2}
-                    dot={{ r:3, fill:'#FF6B35', strokeWidth:0 }}
-                    activeDot={{ r:5 }} />
-                  <Line yAxisId="durasi" type="monotone" dataKey="durasi"
-                    stroke="#60A5FA" strokeWidth={2}
-                    dot={{ r:3, fill:'#60A5FA', strokeWidth:0 }}
-                    activeDot={{ r:5 }} />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
+            <LiveTrendChart
+              data={grafikTren}
+              isShopee={isShopee}
+              hidden={hiddenTrend}
+              onLegendClick={onTrendLegendClick}
+            />
           )}
 
           {/* ── SALES PER HOST ── */}
           {!isShopee && (
-          <div style={{ background:'#fff', border:'1px solid #FFE0CC',
-            borderRadius:12, padding:20, marginBottom:20,
-            boxShadow:'0 1px 4px rgba(255,100,0,0.06)' }}>
+          <div className="glass-box" style={{
+            borderRadius:16, padding:20, marginBottom:20,
+            boxShadow:'none' }}>
             <p style={{ margin:'0 0 16px', fontWeight:700,
-              fontSize:14, color:'#1A1A1A' }}>
+              fontSize:14, color: 'var(--text-primary)' }}>
               Sales per Host
             </p>
             {perHost.length === 0 ? (
-              <p style={{ color:'#999', fontSize:13 }}>Belum ada data</p>
+              <p style={{ color: 'var(--text-muted)', fontSize:13 }}>Belum ada data</p>
             ) : (
               <>
-                <div style={{ overflowX:'auto' }}>
-                  <table style={{ width:'100%', borderCollapse:'collapse', fontSize:13 }}>
+                <div className="table-scroll">
+                  <table className="data-table">
                     <thead>
-                      <tr style={{ background:'#FFF3ED' }}>
+                      <tr>
                         {['Nama Host','Sesi','Durasi (Jam)','GMV','GMV per Jam','Produk Terjual','Aksi']
                           .map(h => (
                           <th key={h} style={{ textAlign: h==='Nama Host'?'left':'right',
-                            padding:'10px 12px', color:'#FF6B35',
+                            padding:'10px 12px', color: 'var(--text-primary)',
                             fontWeight:500, fontSize:12,
-                            borderBottom:'1px solid #FFE0CC',
+                            borderBottom:'1px solid var(--border-default)',
                             whiteSpace:'nowrap' }}>{h}</th>
                         ))}
                       </tr>
@@ -1349,26 +1298,26 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
                         .slice((halamanHost-1)*BARIS, halamanHost*BARIS)
                         .map((row, idx) => (
                         <tr key={row.nama_host}
-                          style={{ borderBottom:'0.5px solid #FFF3ED' }}>
+                          style={{ borderBottom:'0.5px solid var(--border-subtle)' }}>
                           <td style={{ padding:'10px 12px' }}>
                             <div style={{ display:'flex', alignItems:'center', gap:8 }}>
                               <div style={{
                                 width:32, height:32, borderRadius:'50%',
-                                background:'linear-gradient(135deg,#FF6B35,#FF8C00)',
+                                background: 'var(--accent-primary)',
                                 display:'flex', alignItems:'center',
                                 justifyContent:'center', fontSize:13,
-                                color:'#fff', fontWeight:700, flexShrink:0,
+                                color: 'var(--primary-foreground)', fontWeight:700, flexShrink:0,
                               }}>
                                 {row.nama_host.charAt(0)}
                               </div>
                               <div>
                                 <p style={{ margin:0, fontWeight:600,
-                                  fontSize:13, color:'#1A1A1A' }}>
+                                  fontSize:13, color: 'var(--text-primary)' }}>
                                   {row.nama_host}
                                 </p>
                                 {idx === 0 && (
                                   <span style={{ fontSize:10,
-                                    background:'#FFF3ED', color:'#FF6B35',
+                                    background: 'var(--bg-elevated)', color: 'var(--accent-primary)',
                                     padding:'1px 6px', borderRadius:10,
                                     fontWeight:600 }}>
                                     Top Performer
@@ -1378,28 +1327,28 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
                             </div>
                           </td>
                           <td style={{ padding:'10px 12px', textAlign:'right',
-                            color:'#666' }}>{fmt(row.sesi)}</td>
+                            color: 'var(--text-secondary)' }}>{fmt(row.sesi)}</td>
                           <td style={{ padding:'10px 12px', textAlign:'right',
-                            color:'#666' }}>
+                            color: 'var(--text-secondary)' }}>
                             {Number(row.durasi_jam).toFixed(1)}</td>
                           <td style={{ padding:'10px 12px', textAlign:'right',
-                            fontWeight:600, color:'#1A1A1A' }}>
+                            fontWeight:600, color: 'var(--text-primary)' }}>
                             {fmtRp(row.gmv)}</td>
                           <td style={{ padding:'10px 12px', textAlign:'right',
-                            color:'#FF6B35', fontWeight:500 }}>
+                            color: 'var(--text-primary)', fontWeight:500 }}>
                             {fmtRp(row.gmv_per_jam.toFixed(0))}</td>
                           <td style={{ padding:'10px 12px', textAlign:'right',
-                            color:'#666' }}>{fmt(row.produk_terjual)}</td>
+                            color: 'var(--text-secondary)' }}>{fmt(row.produk_terjual)}</td>
                           <td style={{ padding:'10px 12px', textAlign:'right' }}>
                             <button
                               onClick={() => setFilterHost(
                                 filterHost === row.nama_host ? '' : row.nama_host
                               )}
                               style={{ fontSize:11, padding:'3px 10px',
-                                borderRadius:6, border:'1px solid #FFD4B8',
+                                borderRadius:6, border:'1px solid var(--border-default)',
                                 background: filterHost===row.nama_host
-                                  ? '#FFF3ED' : '#fff',
-                                color:'#FF6B35', cursor:'pointer' }}>
+                                  ? 'var(--bg-elevated)' : 'var(--bg-surface)',
+                                color: 'var(--text-primary)', cursor:'pointer' }}>
                               {filterHost===row.nama_host ? 'Reset':'Filter'}
                             </button>
                           </td>
@@ -1417,28 +1366,28 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
 
           {/* ── SALES PER SESI ── */}
           {!isShopee && (
-          <div style={{ background:'#fff', border:'1px solid #FFE0CC',
-            borderRadius:12, padding:20, marginBottom:20,
-            boxShadow:'0 1px 4px rgba(255,100,0,0.06)' }}>
+          <div className="glass-box" style={{
+            borderRadius:16, padding:20, marginBottom:20,
+            boxShadow:'none' }}>
             <p style={{ margin:'0 0 16px', fontWeight:700,
-              fontSize:14, color:'#1A1A1A' }}>
+              fontSize:14, color: 'var(--text-primary)' }}>
               Sales per Sesi
             </p>
             {perSesi.length === 0 ? (
-              <p style={{ color:'#999', fontSize:13 }}>Belum ada data</p>
+              <p style={{ color: 'var(--text-muted)', fontSize:13 }}>Belum ada data</p>
             ) : (
               <>
-                <div style={{ overflowX:'auto' }}>
-                  <table style={{ width:'100%', borderCollapse:'collapse', fontSize:13 }}>
+                <div className="table-scroll">
+                  <table className="data-table">
                     <thead>
-                      <tr style={{ background:'#FFF3ED' }}>
+                      <tr>
                         {['Jadwal Sesi','Jumlah Sesi','Durasi (Jam)',
                           'GMV','GMV per Jam','Produk Terjual','Aksi']
                           .map(h => (
                           <th key={h} style={{ textAlign: h==='Jadwal Sesi'?'left':'right',
-                            padding:'10px 12px', color:'#FF6B35',
+                            padding:'10px 12px', color: 'var(--text-primary)',
                             fontWeight:500, fontSize:12,
-                            borderBottom:'1px solid #FFE0CC',
+                            borderBottom:'1px solid var(--border-default)',
                             whiteSpace:'nowrap' }}>{h}</th>
                         ))}
                       </tr>
@@ -1448,41 +1397,41 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
                         .slice((halamanSesi-1)*BARIS, halamanSesi*BARIS)
                         .map(row => (
                         <tr key={row.jadwal_sesi}
-                          style={{ borderBottom:'0.5px solid #FFF3ED' }}>
+                          style={{ borderBottom:'0.5px solid var(--border-subtle)' }}>
                           <td style={{ padding:'10px 12px' }}>
                             <div>
                               <p style={{ margin:0, fontWeight:600,
-                                fontSize:13, color:'#1A1A1A' }}>
+                                fontSize:13, color: 'var(--text-primary)' }}>
                                 {row.jadwal_sesi.split('|')[0].trim()}
                               </p>
-                              <p style={{ margin:0, fontSize:11, color:'#999' }}>
+                              <p style={{ margin:0, fontSize:11, color: 'var(--text-muted)' }}>
                                 {row.jadwal_sesi.split('|')[1]?.trim()}
                               </p>
                             </div>
                           </td>
                           <td style={{ padding:'10px 12px', textAlign:'right',
-                            color:'#666' }}>{fmt(row.sesi)}</td>
+                            color: 'var(--text-secondary)' }}>{fmt(row.sesi)}</td>
                           <td style={{ padding:'10px 12px', textAlign:'right',
-                            color:'#666' }}>
+                            color: 'var(--text-secondary)' }}>
                             {Number(row.durasi_jam).toFixed(1)}</td>
                           <td style={{ padding:'10px 12px', textAlign:'right',
-                            fontWeight:600, color:'#1A1A1A' }}>
+                            fontWeight:600, color: 'var(--text-primary)' }}>
                             {fmtRp(row.gmv)}</td>
                           <td style={{ padding:'10px 12px', textAlign:'right',
-                            color:'#FF6B35', fontWeight:500 }}>
+                            color: 'var(--text-primary)', fontWeight:500 }}>
                             {fmtRp(row.gmv_per_jam.toFixed(0))}</td>
                           <td style={{ padding:'10px 12px', textAlign:'right',
-                            color:'#666' }}>{fmt(row.produk_terjual)}</td>
+                            color: 'var(--text-secondary)' }}>{fmt(row.produk_terjual)}</td>
                           <td style={{ padding:'10px 12px', textAlign:'right' }}>
                             <button
                               onClick={() => setFilterSesi(
                                 filterSesi === row.jadwal_sesi ? '' : row.jadwal_sesi
                               )}
                               style={{ fontSize:11, padding:'3px 10px',
-                                borderRadius:6, border:'1px solid #FFD4B8',
+                                borderRadius:6, border:'1px solid var(--border-default)',
                                 background: filterSesi===row.jadwal_sesi
-                                  ? '#FFF3ED' : '#fff',
-                                color:'#FF6B35', cursor:'pointer' }}>
+                                  ? 'var(--bg-elevated)' : 'var(--bg-surface)',
+                                color: 'var(--text-primary)', cursor:'pointer' }}>
                               {filterSesi===row.jadwal_sesi ? 'Reset':'Filter'}
                             </button>
                           </td>
@@ -1499,29 +1448,24 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
           )}
 
           {/* ── DETAIL DATA LENGKAP ── */}
-          <div style={{ background:'#fff', border:'1px solid #FFE0CC',
-            borderRadius:12, padding:20,
-            boxShadow:'0 1px 4px rgba(255,100,0,0.06)' }}>
+          <div className="glass-box" style={{
+            borderRadius:16, padding:20,
+            boxShadow:'none' }}>
             <p style={{ margin:'0 0 16px', fontWeight:700,
-              fontSize:14, color:'#1A1A1A' }}>
+              fontSize:14, color: 'var(--text-primary)' }}>
               {isShopee ? `Daftar Livestream (${filtered.length} sesi)` : `Detail Data Sesi (${filtered.length} sesi)`}
             </p>
             {filtered.length === 0 ? (
-              <div style={{ textAlign:'center', padding:'40px 0', color:'#999' }}>
-                <p style={{ fontSize:14, margin:'0 0 8px' }}>
-                  {isShopee ? 'Belum ada sesi dari API Live' : 'Belum ada data sesi livestream'}
-                </p>
-                <p style={{ fontSize:12, margin:0 }}>
-                  {isShopee
-                    ? 'Creator Center Insight Live belum bisa di-crawl: Open API tidak menyediakan daftar sesi toko. Sync hanya bisa menarik sesi jika ada session_id milik shop.'
-                    : 'Klik "+ Input data" untuk menambahkan'}
+              <div style={{ textAlign:'center', padding:'40px 0', color: 'var(--text-muted)' }}>
+                <p style={{ fontSize:14, margin:0 }}>
+                  {isShopee ? 'Belum ada sesi untuk filter ini' : 'Belum ada data sesi'}
                 </p>
               </div>
             ) : (
-              <div style={{ overflowX:'auto' }}>
-                <table style={{ width:'100%', borderCollapse:'collapse', fontSize:12 }}>
+              <div className="table-scroll">
+                <table className="data-table">
                   <thead>
-                    <tr style={{ background:'#FFF3ED' }}>
+                    <tr>
                       {(isShopee
                         ? ['Tanggal','Judul','Waktu','Durasi (Jam)','GMV','Pesanan','Penonton','Peak CCU','GPM','Live']
                         : ['Tanggal','Host','Brand','Sesi',
@@ -1532,9 +1476,9 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
                         <th key={h} style={{
                           textAlign: ['Tanggal','Host','Brand','Sesi','Judul','Waktu'].includes(h)
                             ? 'left' : 'right',
-                          padding:'10px 12px', color:'#FF6B35',
+                          padding:'10px 12px', color: 'var(--text-primary)',
                           fontWeight:500, fontSize:11,
-                          borderBottom:'1px solid #FFE0CC',
+                          borderBottom:'1px solid var(--border-default)',
                           whiteSpace:'nowrap' }}>{h}</th>
                       ))}
                     </tr>
@@ -1548,22 +1492,22 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
                         ? row.gmv / row.durasi_jam : 0
                       return (
                         <tr key={row.id}
-                          style={{ borderBottom:'0.5px solid #FFF3ED' }}>
-                          <td style={{ padding:'8px 12px', color:'#666',
+                          style={{ borderBottom:'0.5px solid var(--border-subtle)' }}>
+                          <td style={{ padding:'8px 12px', color: 'var(--text-secondary)',
                             whiteSpace:'nowrap' }}>{row.tanggal}</td>
                           <td style={{ padding:'8px 12px' }}>
                             <div style={{ display:'flex', alignItems:'center', gap:6 }}>
                               <div style={{
                                 width:24, height:24, borderRadius:'50%',
-                                background:'linear-gradient(135deg,#FF6B35,#FF8C00)',
+                                background: 'var(--accent-primary)',
                                 display:'flex', alignItems:'center',
                                 justifyContent:'center', fontSize:10,
-                                color:'#fff', fontWeight:700,
+                                color: 'var(--primary-foreground)', fontWeight:700,
                               }}>
                                 {(row.nama_host || '?').charAt(0)}
                               </div>
                               <span style={{ fontSize:12, fontWeight:500,
-                                color:'#1A1A1A' }}>
+                                color: 'var(--text-primary)' }}>
                                 {row.nama_host}
                               </span>
                             </div>
@@ -1572,62 +1516,62 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
                           <td style={{ padding:'8px 12px' }}>
                             <span style={{
                               fontSize:11, padding:'2px 8px', borderRadius:20,
-                              background:'#F0FDF4', color:'#166534', fontWeight:500,
+                              background: 'var(--status-positive-bg)', color: 'var(--status-positive)', fontWeight:500,
                             }}>{row.brand || '-'}</span>
                           </td>
                           )}
-                          <td style={{ padding:'8px 12px', color:'#666',
+                          <td style={{ padding:'8px 12px', color: 'var(--text-secondary)',
                             fontSize:11, maxWidth:160,
                             overflow:'hidden', textOverflow:'ellipsis',
                             whiteSpace:'nowrap' }}>
                             {row.jadwal_sesi}
                           </td>
                           <td style={{ padding:'8px 12px', textAlign:'right',
-                            color:'#666' }}>
+                            color: 'var(--text-secondary)' }}>
                             {Number(row.durasi_jam).toFixed(1)}</td>
                           <td style={{ padding:'8px 12px', textAlign:'right',
-                            fontWeight:600, color:'#1A1A1A',
+                            fontWeight:600, color: 'var(--text-primary)',
                             whiteSpace:'nowrap' }}>
                             {fmtRp(row.gmv)}</td>
                           {!isShopee && (
                           <td style={{ padding:'8px 12px', textAlign:'right',
-                            color:'#FF6B35', fontWeight:500,
+                            color: 'var(--text-primary)', fontWeight:500,
                             whiteSpace:'nowrap' }}>
                             {fmtRp(gmvPerJam.toFixed(0))}</td>
                           )}
                           <td style={{ padding:'8px 12px', textAlign:'right',
-                            color:'#666' }}>{fmt(row.pesanan)}</td>
+                            color: 'var(--text-secondary)' }}>{fmt(row.pesanan)}</td>
                           <td style={{ padding:'8px 12px', textAlign:'right',
-                            color:'#666' }}>{fmt(row.penonton)}</td>
+                            color: 'var(--text-secondary)' }}>{fmt(row.penonton)}</td>
                           {isShopee && (
                             <td style={{ padding:'8px 12px', textAlign:'right',
-                              color:'#666' }}>{fmt(row.penonton_puncak)}</td>
+                              color: 'var(--text-secondary)' }}>{fmt(row.penonton_puncak)}</td>
                           )}
                           {isTiktok && (
                             <>
                               <td style={{ padding:'8px 12px', textAlign:'right',
-                                color:'#666' }}>
+                                color: 'var(--text-secondary)' }}>
                                 {row.ctr_tiktok ? fmtPct(row.ctr_tiktok) : '-'}</td>
                               <td style={{ padding:'8px 12px', textAlign:'right',
-                                color:'#666' }}>
+                                color: 'var(--text-secondary)' }}>
                                 {row.err_tiktok ? fmtPct(row.err_tiktok) : '-'}</td>
                             </>
                           )}
                           <td style={{ padding:'8px 12px', textAlign:'right',
-                            color:'#666', whiteSpace:'nowrap' }}>
+                            color: 'var(--text-secondary)', whiteSpace:'nowrap' }}>
                             {row.gpm_tayangan ? fmtRp(row.gpm_tayangan) : '-'}</td>
                           <td style={{ padding:'8px 12px', textAlign:'center' }}>
                             {row.bukti_screenshot ? (
                               <a href={buktiScreenshotHref(row.bukti_screenshot)}
                                 target="_blank" rel="noreferrer"
-                                style={{ fontSize:11, color:'#FF6B35',
+                                style={{ fontSize:11, color: 'var(--text-primary)',
                                   textDecoration:'none',
-                                  background:'#FFF3ED',
+                                  background: 'var(--bg-elevated)',
                                   padding:'2px 8px', borderRadius:6 }}>
                                 {isShopee ? 'Lihat Live' : 'Lihat'}
                               </a>
                             ) : (
-                              <span style={{ fontSize:11, color:'#ccc' }}>-</span>
+                              <span style={{ fontSize:11, color: 'var(--text-muted)' }}>-</span>
                             )}
                           </td>
                           {!isShopee && (
@@ -1635,15 +1579,15 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
                             whiteSpace:'nowrap' }}>
                             <button onClick={() => handleEdit(row)}
                               style={{ fontSize:11, padding:'3px 10px',
-                                borderRadius:6, border:'1px solid #FFD4B8',
-                                background:'#fff', cursor:'pointer',
-                                marginRight:6, color:'#FF6B35' }}>
+                                borderRadius:6, border:'1px solid var(--border-default)',
+                                background: 'var(--bg-surface)', cursor:'pointer',
+                                marginRight:6, color: 'var(--text-primary)' }}>
                               Edit
                             </button>
                             <button onClick={() => handleDelete(row.id)}
                               style={{ fontSize:11, padding:'3px 10px',
-                                borderRadius:6, border:'1px solid #FECACA',
-                                background:'#FEF2F2', color:'#DC2626',
+                                borderRadius:6, border:'1px solid var(--status-negative)',
+                                background: 'var(--status-negative-bg)', color: 'var(--status-negative)',
                                 cursor:'pointer' }}>
                               Hapus
                             </button>
