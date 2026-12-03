@@ -1,15 +1,20 @@
-import { generateAiText, GROQ_MODELS } from '../../../lib/ai/client.js'
+import { generateAiText, aiStatus } from '../../../lib/ai/client.js'
 
 export async function POST(request) {
   try {
-    const { prompt } = await request.json()
+    const body = await request.json()
+    const { prompt } = body
+    const requested = Number(body.max_tokens)
+    const max_tokens = Number.isFinite(requested)
+      ? Math.min(4000, Math.max(200, requested))
+      : 2000
 
     if (!prompt) {
       return Response.json({ error: 'Prompt tidak boleh kosong' }, { status: 400 })
     }
 
     try {
-      const result = await generateAiText(prompt, { max_tokens: 2000 })
+      const result = await generateAiText(prompt, { max_tokens })
       return Response.json({ text: result.text, model_used: result.model_used })
     } catch (err) {
       const status = err.status || 500
@@ -23,7 +28,7 @@ export async function POST(request) {
       if (status === 429) {
         return Response.json({ error: err.message }, { status: 429 })
       }
-      if (err.message === 'GROQ_API_KEY tidak ditemukan') {
+      if (String(err.message || '').includes('API_KEY tidak ditemukan')) {
         return Response.json({ error: err.message }, { status: 500 })
       }
       return Response.json({ error: err.message }, { status: status >= 400 ? status : 500 })
@@ -37,7 +42,6 @@ export async function POST(request) {
 export async function GET() {
   return Response.json({
     status: 'API route aktif',
-    groq_key_exists: !!process.env.GROQ_API_KEY,
-    models_available: GROQ_MODELS,
+    ...aiStatus(),
   })
 }

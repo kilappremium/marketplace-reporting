@@ -1,0 +1,50 @@
+---
+description: Kilap Premium UI/UX Modernization Guardrails, Design Tokens & Execution Rules
+globs: app/**/*,src/**/*,components/**/*,styles/**/*,tailwind.config.*
+alwaysApply: true
+---
+
+# KILAP PREMIUM UI/UX MODERNIZATION — PERMANENT RULES
+
+## 1. ABSOLUTE BUSINESS LOGIC PROTECTION (NEVER MODIFY)
+- NEVER alter business logic, KPI formulas (GMV, omzet, revenue, orders, AOV, cancellation rate, ROAS, ads, affiliate, share %, growth %).
+- NEVER modify API routes, Server Actions, request/response payloads, or data aggregation logic.
+- NEVER modify Supabase schema, SQL migrations, RPCs, or database queries.
+- NEVER modify marketplace sync jobs or Shopee, TikTok Shop, and Shopify/Website integrations.
+- NEVER modify authentication, authorization, middleware, user roles, or permissions.
+- NEVER alter URL paths, route structure, query parameter semantics, or existing export handlers.
+- NEVER replace production data with mock/hardcoded data.
+- Presentation layer ONLY: keep all data contracts, props, and event handlers 100% backward-compatible. If a visual change seems to require touching logic, STOP and report immediately.
+
+## 2. VISUAL STANDARDS (AMETHYST HEX LOCKED)
+Production Amethyst hex is the source of truth. Do not replace with shadcn zinc or Tailwind violet-600.
+
+Locked light tokens:
+- Ink / dark: `#250A33` (`--kilap-purple-dark`, sidebar)
+- Primary: `#6C2296` (`--kilap-purple-primary`)
+- Accent purple: `#9838CE` (`--kilap-purple-accent`)
+- Soft: `#D9AEF1` (`--kilap-purple-soft`)
+- Canvas: `#F3E4FB` (`--kilap-purple-background`)
+- Surface / card: `#FFFFFF` (`--kilap-surface`)
+- Secondary text: `#451460` (`--text-secondary`)
+
+Do not introduce `#F9FAFB`, `#7C3AED`, `#8B5CF6`, or a zinc/neutral canvas as final colors.
+Do not restyle the ink sidebar away from `#250A33`.
+Dark Mode remains off: no theme switcher, no `enableSystem`, no visual dark migration.
+
+- **Accent use:** Primary purple for CTA, active nav, focus ring. Consume Stage 3 semantic tokens (`--primary`, `--card`, `--border`, `--foreground`). `--accent` is a muted surface, not brand purple (`--brand-accent` / `--primary`).
+- **Typography & Numbers:** Always apply `tabular-nums` on currency (`Rp`), order counts, percentages, and numeric table cells.
+- **Semantic Chart Palette:** Keep distinct channel colors already in product (Shopee / TikTok / Website logos and existing chart strokes). Do not collapse channels into one purple. Do not introduce a new emerald/blue system unless a later phase explicitly approves it.
+- **No Hardcoded Colors:** New/refactored components consume semantic CSS variables / Tailwind tokens that alias the locked Amethyst hex.
+
+## 3. NEXT.JS APP ROUTER & PERFORMANCE DISCIPLINE
+- Keep Server Components as Server Components; NEVER add `'use client'` to `app/layout.tsx` or top-level pages unless already required by existing code. Isolate interactivity into thin leaf client components.
+- Zero hydration warnings (`suppressHydrationWarning` on `<html>`, no theme FOUC).
+- Zero layout shift (CLS): skeletons and chart wrappers must preserve exact target dimensions.
+- Animations must only use GPU-composited properties (`transform`, `opacity`) and respect `prefers-reduced-motion`.
+
+## 4. STRICT EXECUTION GATES
+- Execute ONLY the single requested phase. STOP at the end of every phase for user approval.
+- NEVER auto-install npm packages without first checking `package.json` compatibility and getting approval.
+- NEVER delete legacy components until proven 0 usages across the entire repo.
+- NEVER run `npm run build`, `next build`, PM2 restart, deploy, `git commit`, `git push`, or production sync.

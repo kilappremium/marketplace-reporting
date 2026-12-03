@@ -25,9 +25,9 @@ export default function ShopifyConnectPage() {
   return (
     <div style={{ maxWidth: 560, margin: '40px auto', fontFamily: 'sans-serif', padding: '0 16px' }}>
       <div style={{ background: '#3D5A1F', borderRadius: 12, padding: '20px 24px', marginBottom: 20, color: '#fff' }}>
-        <p style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>Hubungkan Shopify</p>
+        <p style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>Hubungkan Shopify</p>
         <p style={{ margin: '6px 0 0', fontSize: 13, opacity: 0.85 }}>
-          Authorize app Kilap Premium Reporting ke toko. Data pesanan masuk Website Sales Report.
+          Authorize app Kilap Premium Reporting ke toko. Pesanan masuk Website Sales, dan laporan sesi butuh izin read_reports.
         </p>
       </div>
 
@@ -61,7 +61,7 @@ export default function ShopifyConnectPage() {
           type="submit"
           style={{
             padding: '10px 18px', borderRadius: 8, border: 'none',
-            background: '#96BF48', color: '#1A1A1A', fontWeight: 700, fontSize: 13, cursor: 'pointer',
+            background: '#96BF48', color: '#1A1A1A', fontWeight: 600, fontSize: 13, cursor: 'pointer',
           }}
         >
           Authorize di Shopify

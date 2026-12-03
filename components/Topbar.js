@@ -1,82 +1,124 @@
 'use client'
+import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import {
+  CalendarDays,
+  LayoutDashboard,
+  Store,
+  Megaphone,
+  Users,
+  Video,
+  Settings,
+  Shield,
+  Menu,
+  UserCog,
+  UserRound,
+} from 'lucide-react'
+import ChannelLogo from './ChannelLogo'
+import { IconBubble } from './icon-bubble'
+import { ThemeSwitcher } from './theme-switcher'
 
 const PAGE_TITLES = {
-  '/penjualan': { title: 'Dashboard Utama', sub: 'Ringkasan performa marketplace' },
-  '/ads': { title: 'Performance Marketing', sub: 'Reporting Shopee Ads · TikTok Ads · Meta Ads' },
-  '/affiliate': { title: 'Affiliate Report', sub: 'Pilih platform Shopee atau TikTok' },
-  '/affiliate/shopee': { title: 'Shopee Affiliate', sub: 'Metrik Utama AMS Seller Centre' },
-  '/affiliate/shopee/produk': { title: 'Performa Produk', sub: 'Cari penjualan, klik, komisi, dan ROI per produk' },
-  '/affiliate/shopee/affiliates': { title: 'Performa Affiliate', sub: 'Cari kontributor, username, GMV, dan estimasi komisi' },
-  '/affiliate/shopee/konten': { title: 'Performa Konten', sub: 'Cari video dan live yang menghasilkan pesanan' },
-  '/affiliate/shopee/komisi': { title: 'Performa Komisi', sub: 'Cari pesanan, produk, dan komisi affiliate' },
-  '/affiliate/tiktok': { title: 'TikTok Affiliate', sub: 'Laporan affiliate TikTok' },
-  '/affiliate/produk': { title: 'Performa Produk', sub: 'Cari penjualan, klik, komisi, dan ROI per produk' },
-  '/affiliate/affiliates': { title: 'Performa Affiliate', sub: 'Cari kontributor, username, GMV, dan estimasi komisi' },
-  '/affiliate/konten': { title: 'Performa Konten', sub: 'Cari video dan live yang menghasilkan pesanan' },
-  '/affiliate/komisi': { title: 'Performa Komisi', sub: 'Cari pesanan, produk, dan komisi affiliate' },
-  '/livestream': { title: 'Livestream Reporting', sub: 'Performa sesi live per platform' },
-  '/livestream/shopee': { title: 'Shopee Live', sub: 'API Live Open Platform · belum sama dengan Creator Center Insight' },
-  '/livestream/tiktok': { title: 'TikTok Live', sub: 'Input dan laporan sesi live TikTok' },
-  '/shopee-live-auth': { title: 'Hubungkan Shopee Live', sub: 'Authorize app Livestream ke toko seller' },
-  '/shopee-ams-auth': { title: 'Hubungkan Shopee Affiliate', sub: 'Authorize app Affiliate ke toko seller' },
-  '/analytics': { title: 'Marketplace Report', sub: 'Laporan penjualan per marketplace' },
-  '/analytics/shopee': { title: 'Shopee', sub: 'Detail laporan penjualan harian Shopee' },
-  '/analytics/tiktok': { title: 'TikTok Shop', sub: 'Laporan penjualan TikTok Shop · API pesanan' },
-  '/tiktok-shop-auth': { title: 'Hubungkan TikTok Shop', sub: 'Authorize app marketplace ke Seller Center' },
-  '/analytics/lazada': { title: 'Lazada', sub: 'Laporan penjualan Lazada' },
-  '/garansi': { title: 'Tracker Garansi', sub: 'Pencatatan proses garansi marketplace' },
-  '/website-sales': { title: 'Website Sales Report', sub: 'Ringkasan penjualan toko Shopify' },
-  '/shopify-connect': { title: 'Hubungkan Shopify', sub: 'Authorize toko website ke Website Sales Report' },
-  '/input': { title: 'Input Data', sub: 'Tambah data baru ke sistem' },
+  '/penjualan': { title: 'Penjualan harian', sub: 'Ringkasan GMV Shopee, TikTok Shop, website, dan live', icon: LayoutDashboard },
+  '/ads': { title: 'Laporan iklan', sub: 'Shopee Ads · TikTok GMV Max · Meta Ads', icon: Megaphone },
+  '/affiliate': { title: 'Laporan affiliate', sub: 'Pilih platform Shopee atau TikTok', icon: Users },
+  '/affiliate/shopee': { title: 'Shopee Affiliate', sub: 'Metrik utama AMS Seller Centre', icon: Users },
+  '/affiliate/shopee/produk': { title: 'Performa produk', sub: 'Penjualan, klik, komisi, dan ROI per produk', icon: Users },
+  '/affiliate/shopee/affiliates': { title: 'Performa affiliate', sub: 'Kontributor, GMV, dan estimasi komisi', icon: Users },
+  '/affiliate/shopee/konten': { title: 'Performa konten', sub: 'Video dan live yang menghasilkan pesanan', icon: Users },
+  '/affiliate/shopee/komisi': { title: 'Performa komisi', sub: 'Pesanan, produk, dan komisi affiliate', icon: Users },
+  '/affiliate/tiktok': { title: 'TikTok Affiliate', sub: 'Performa Affiliate Center', icon: Users },
+  '/affiliate/tiktok/sampel': { title: 'TikTok Affiliate · Sampel', sub: 'Pipeline sampel kreator', icon: Users },
+  '/affiliate/tiktok/komunikasi': { title: 'TikTok Affiliate · Komunikasi', sub: 'Inbox percakapan dengan kreator', icon: Users },
+  '/affiliate/tiktok/video': { title: 'TikTok Affiliate · Video', sub: 'Konten kreator yang menghasilkan GMV', icon: Users },
+  '/affiliate/tracker': { title: 'Tracker Affiliate & MCN Shopee', sub: 'MCN, Clipper, Reach Out, dan Paid Consideration', icon: Users },
+  '/affiliate/produk': { title: 'Performa produk', sub: 'Penjualan, klik, komisi, dan ROI per produk', icon: Users },
+  '/affiliate/affiliates': { title: 'Performa affiliate', sub: 'Kontributor, GMV, dan estimasi komisi', icon: Users },
+  '/affiliate/konten': { title: 'Performa konten', sub: 'Video dan live yang menghasilkan pesanan', icon: Users },
+  '/affiliate/komisi': { title: 'Performa komisi', sub: 'Pesanan, produk, dan komisi affiliate', icon: Users },
+  '/livestream': { title: 'Laporan live', sub: 'Performa sesi live per platform', icon: Video },
+  '/livestream/shopee': { title: 'Shopee Live', sub: 'Laporan harian host · 2026', logo: 'Shopee' },
+  '/livestream/tiktok': { title: 'TikTok Live', sub: 'Input dan laporan sesi live TikTok', logo: 'TikTok' },
+  '/livestream/tiktok-shop': { title: 'TikTok Shop Live', sub: 'Data Seller Center, diperbarui otomatis', logo: 'TikTok' },
+  '/livestream/tiktok-shop/live': { title: 'Live berjalan', sub: 'Preview live TikTok Shop yang sedang berjalan', logo: 'TikTok' },
+  '/shopee-live-auth': { title: 'Hubungkan Shopee Live', sub: 'Hubungkan app live ke toko seller', icon: Video },
+  '/shopee-ams-auth': { title: 'Hubungkan Shopee Affiliate', sub: 'Hubungkan app affiliate ke toko seller', icon: Users },
+  '/analytics': { title: 'Laporan marketplace', sub: 'Penjualan harian per marketplace', icon: Store },
+  '/analytics/shopee': { title: 'Shopee', sub: 'Detail laporan penjualan harian Shopee', logo: 'Shopee' },
+  '/analytics/tiktok': { title: 'TikTok Shop', sub: 'Laporan penjualan TikTok Shop · API pesanan', logo: 'TikTok' },
+  '/tiktok-shop-auth': { title: 'Hubungkan TikTok Shop', sub: 'Hubungkan app marketplace ke Seller Center', logo: 'TikTok' },
+  '/analytics/lazada': { title: 'Lazada', sub: 'Laporan penjualan Lazada', logo: 'Lazada' },
+  '/garansi': { title: 'Tracker garansi', sub: 'Pencatatan proses garansi marketplace', icon: Shield },
+  '/website-sales': { title: 'Website report', sub: 'Sales · pesanan Shopify', logo: 'Shopify' },
+  '/website-sales/traffic': { title: 'Website report', sub: 'Traffic Source · sesi dan referrer', logo: 'Shopify' },
+  '/shopify-connect': { title: 'Hubungkan Shopify', sub: 'Hubungkan toko Shopify ke laporan website', logo: 'Shopify' },
+  '/input': { title: 'Input data', sub: 'Tambah data baru ke sistem', icon: Settings },
+  '/maintenance': { title: 'Maintenance', sub: 'Situs sedang dalam patch', icon: Settings },
+  '/pengaturan': { title: 'Pengaturan', sub: 'Koneksi toko dan preferensi', icon: Settings },
+  '/pengaturan/profil': { title: 'Profil', sub: 'Foto, nama tampilan, dan tema dashboard', icon: UserRound },
+  '/akses': { title: 'Akses user', sub: 'Tambah akun dan atur role sesuai jobdesk', icon: UserCog },
+  '/akses/profil': { title: 'Profil', sub: 'Foto, nama tampilan, dan tema dashboard', icon: UserRound },
 }
 
-export default function Topbar() {
+export default function Topbar({ navOpen = false, onOpenNav, access = null }) {
   const pathname = usePathname()
-  const page = PAGE_TITLES[pathname] || { title: 'Kilap Reporting', sub: '' }
-  const now = new Date()
-  const tgl = now.toLocaleDateString('id-ID', { 
-    weekday: 'long', year: 'numeric', 
-    month: 'long', day: 'numeric' 
+  const page = PAGE_TITLES[pathname] || { title: 'Kilap Reporting', sub: '', icon: LayoutDashboard }
+  const tgl = new Date().toLocaleDateString('id-ID', {
+    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
   })
+  const Icon = page.icon || LayoutDashboard
+  const whoName = String(access?.name || access?.handle || '').trim()
+  const whoLetter = (whoName || 'A').charAt(0).toUpperCase()
+  const whoRole = String(access?.label || '').trim()
 
   return (
-    <header style={{
-      height: 60,
-      background: '#fff',
-      borderBottom: '1px solid #FFE0CC',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      padding: '0 24px',
-      position: 'sticky',
-      top: 0,
-      zIndex: 99,
-      boxShadow: '0 2px 8px rgba(255,100,0,0.06)',
-    }}>
-      <div>
-        <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#1A1A1A' }}>
-          {page.title}
-        </p>
-        <p style={{ margin: 0, fontSize: 11, color: '#999' }}>{page.sub}</p>
+    <header className="app-topbar">
+      <div className="app-topbar-lead">
+        <button
+          type="button"
+          className="topbar-menu-btn"
+          aria-label="Buka menu"
+          aria-expanded={navOpen}
+          aria-controls="app-sidebar"
+          onClick={onOpenNav}
+        >
+          <Menu size={18} strokeWidth={2.1} />
+        </button>
+        {page.logo ? (
+          <ChannelLogo channel={page.logo} size={36} />
+        ) : (
+          <IconBubble icon={Icon} color="var(--accent-primary)" size={36} />
+        )}
+        <div className="app-topbar-copy">
+          <p className="app-topbar-title">{page.title}</p>
+          {page.sub ? <p className="app-topbar-sub">{page.sub}</p> : null}
+        </div>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-        <div style={{ 
-          display: 'flex', alignItems: 'center', gap: 6,
-          background: '#FFF3ED', padding: '6px 12px',
-          borderRadius: 20, border: '1px solid #FFE0CC',
-        }}>
-          <span style={{ fontSize: 11, color: '#FF6B35' }}>📅</span>
-          <span style={{ fontSize: 11, color: '#FF6B35', fontWeight: 500 }}>{tgl}</span>
+      <div className="topbar-actions">
+        <ThemeSwitcher />
+        <div className="topbar-date">
+          <CalendarDays size={14} />
+          <span>{tgl}</span>
         </div>
-
-        <div style={{
-          width: 34, height: 34, borderRadius: '50%',
-          background: 'linear-gradient(135deg, #FF6B35, #FF8C00)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: 14, color: '#fff', fontWeight: 700, cursor: 'pointer',
-        }}>K</div>
+        {whoName ? (
+          <Link
+            href="/pengaturan/profil"
+            className="topbar-who"
+            prefetch={false}
+            aria-label={`Profil ${whoName}`}
+          >
+            <span className="topbar-who-avatar" aria-hidden="true">
+              {access?.avatar ? (
+                <img src={access.avatar} alt="" className="sidebar-user-photo" />
+              ) : whoLetter}
+            </span>
+            <span className="topbar-who-copy">
+              <span className="topbar-who-name">{whoName}</span>
+              {whoRole ? <span className="topbar-who-role">{whoRole}</span> : null}
+            </span>
+          </Link>
+        ) : null}
       </div>
     </header>
   )

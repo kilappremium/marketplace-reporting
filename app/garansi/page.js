@@ -52,12 +52,12 @@ function Field({ label, required, hint, children }) {
         display: 'block', marginBottom: 5,
       }}>
         {label} {required ? <span style={{ color: 'var(--text-primary)' }}>*</span> : (
-          <span style={{ color: 'var(--accent-primary)', fontWeight: 500 }}> (opsional)</span>
+          <span style={{ color: 'var(--text-muted)', fontWeight: 500 }}> (opsional)</span>
         )}
       </span>
       {children}
       {hint ? (
-        <span style={{ display: 'block', margin: '5px 0 0', fontSize: 11, color: 'var(--accent-primary)' }}>{hint}</span>
+        <span style={{ display: 'block', margin: '5px 0 0', fontSize: 11, color: 'var(--text-muted)' }}>{hint}</span>
       ) : null}
     </label>
   )
@@ -109,7 +109,7 @@ function actionTone(action) {
 function HistoryTimeline({ events, emptyText }) {
   if (!events?.length) {
     return (
-      <p style={{ color: 'var(--accent-primary)', fontSize: 14, textAlign: 'center', padding: '40px 0' }}>
+      <p style={{ color: 'var(--text-muted)', fontSize: 14, textAlign: 'center', padding: '40px 0' }}>
         {emptyText || 'Belum ada history.'}
       </p>
     )
@@ -139,7 +139,7 @@ function HistoryTimeline({ events, emptyText }) {
             <p style={{ margin: '6px 0 2px', fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>
               {event.summary}
             </p>
-            <p style={{ margin: 0, fontSize: 12, color: 'var(--accent-primary)' }}>
+            <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)' }}>
               {formatWaktuLengkap(event.at)} · oleh {event.actor_label || event.admin_proses || 'Admin'}
             </p>
             {event.changes?.length ? (
@@ -156,7 +156,7 @@ function HistoryTimeline({ events, emptyText }) {
               </div>
             ) : null}
             {event.bukti_changed && event.action !== 'created' ? (
-              <p style={{ margin: '6px 0 0', fontSize: 12, color: 'var(--accent-primary)' }}>
+              <p style={{ margin: '6px 0 0', fontSize: 12, color: 'var(--text-muted)' }}>
                 Bukti screenshot juga diganti.
               </p>
             ) : null}
@@ -203,7 +203,7 @@ function validateImageFile(file) {
 
 function platformTone(platform) {
   if (platform === 'Shopee') return { background: '#FFF0E6', color: '#993C1D' }
-  if (platform === 'TikTok') return { background: 'var(--bg-elevated)', color: 'var(--accent-primary)' }
+  if (platform === 'TikTok') return { background: 'var(--bg-elevated)', color: '#250A33' }
   if (platform === 'Whatsapp') return { background: '#ECFDF5', color: '#065F46' }
   return { background: '#EEF2FF', color: '#3730A3' }
 }
@@ -221,7 +221,7 @@ function Chip({ children, tone }) {
       display: 'inline-block',
       fontSize: 11,
       padding: '3px 8px',
-      borderRadius: 999,
+      borderRadius: 8,
       background: tone?.background || 'var(--bg-elevated)',
       color: tone?.color || 'var(--text-secondary)',
       maxWidth: 220,
@@ -713,11 +713,11 @@ export default function GaransiPage() {
             onClick={() => setView(tab.id)}
             style={{
               padding: '9px 16px',
-              borderRadius: 999,
-              border: view === tab.id ? 'none' : '1px solid var(--border-default)',
-              background: view === tab.id ? 'var(--accent-primary)' : 'var(--bg-surface)',
-              color: view === tab.id ? 'var(--primary-foreground)' : 'var(--text-secondary)',
-              fontWeight: 700,
+              borderRadius: 10,
+              border: '1px solid var(--widget-border)',
+              background: view === tab.id ? 'var(--bg-elevated)' : 'var(--bg-surface)',
+              color: view === tab.id ? 'var(--text-primary)' : 'var(--text-secondary)',
+              fontWeight: 600,
               fontSize: 13,
               cursor: 'pointer',
             }}
@@ -740,16 +740,16 @@ export default function GaransiPage() {
           alignItems: 'flex-start', flexWrap: 'wrap', marginBottom: 16,
         }}>
           <div>
-            <p style={{ margin: '0 0 4px', fontWeight: 700, fontSize: 18, color: 'var(--text-primary)' }}>
+            <p style={{ margin: '0 0 4px', fontWeight: 600, fontSize: 18, color: 'var(--text-primary)' }}>
               {editId ? 'Edit catatan garansi' : 'Catat proses garansi'}
             </p>
-            <p style={{ margin: 0, fontSize: 13, color: 'var(--accent-primary)', lineHeight: 1.45 }}>
+            <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.45 }}>
               Isi data pembeli dan bukti dulu. Nomor resi garansi boleh dikosongkan, lalu ditambahkan dari riwayat setelah resi terbit.
             </p>
           </div>
           {editId ? (
             <span style={{
-              fontSize: 12, padding: '6px 10px', borderRadius: 999,
+              fontSize: 12, padding: '6px 10px', borderRadius: 8,
               background: '#FFF7ED', color: 'var(--text-secondary)', fontWeight: 600,
             }}>
               Mode edit
@@ -763,8 +763,8 @@ export default function GaransiPage() {
             border: '1px solid var(--border-default)',
           }}>
             <p style={{
-              margin: '0 0 12px', fontSize: 11, fontWeight: 700, color: 'var(--accent-primary)',
-              textTransform: 'uppercase', letterSpacing: '0.08em',
+              margin: '0 0 12px', fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)',
+              letterSpacing: 0,
             }}>Data proses</p>
             <div style={{
               display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 12,
@@ -808,8 +808,8 @@ export default function GaransiPage() {
             border: '1px solid var(--border-default)',
           }}>
             <p style={{
-              margin: '0 0 12px', fontSize: 11, fontWeight: 700, color: 'var(--accent-primary)',
-              textTransform: 'uppercase', letterSpacing: '0.08em',
+              margin: '0 0 12px', fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)',
+              letterSpacing: 0,
             }}>Penerima & resi</p>
             <div style={{
               display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 12,
@@ -840,10 +840,10 @@ export default function GaransiPage() {
             border: '1px solid var(--border-default)',
           }}>
             <p style={{
-              margin: '0 0 4px', fontSize: 11, fontWeight: 700, color: 'var(--accent-primary)',
-              textTransform: 'uppercase', letterSpacing: '0.08em',
+              margin: '0 0 4px', fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)',
+              letterSpacing: 0,
             }}>Bukti proses *</p>
-            <p style={{ margin: '0 0 12px', fontSize: 12, color: 'var(--accent-primary)', lineHeight: 1.45 }}>
+            <p style={{ margin: '0 0 12px', fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.45 }}>
               Bukti berupa screenshot proses garansi di Telegram, seperti contoh di samping. Tambahkan notes jika perlu.
             </p>
 
@@ -871,17 +871,17 @@ export default function GaransiPage() {
                         maxWidth: 280, maxHeight: 180, borderRadius: 8,
                         border: '1px solid var(--border-default)', objectFit: 'cover',
                       }} />
-                    <p style={{ margin: '8px 0 0', fontSize: 12, color: 'var(--accent-primary)' }}>
+                    <p style={{ margin: '8px 0 0', fontSize: 12, color: 'var(--text-muted)' }}>
                       {imageFile ? imageFile.name : 'Gambar tersimpan. Paste ulang untuk mengganti.'}
                     </p>
                   </div>
                 ) : (
                   <>
-                    <p style={{ margin: '0 0 6px', fontSize: 14, color: 'var(--text-primary)', fontWeight: 700 }}>
+                    <p style={{ margin: '0 0 6px', fontSize: 14, color: 'var(--text-primary)', fontWeight: 600 }}>
                       Tempel screenshot proses Telegram
                     </p>
-                    <p style={{ margin: 0, fontSize: 12, color: 'var(--accent-primary)' }}>
-                      Screenshot chat/proses garansi di Telegram · Ctrl+V / Cmd+V · PNG, JPG, JPEG · maks 10MB
+                    <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)' }}>
+                      Screenshot chat/proses garansi di Telegram · <kbd className="keycap">Ctrl+V</kbd> / <kbd className="keycap">Cmd+V</kbd> · PNG, JPG, JPEG · maks 10MB
                     </p>
                   </>
                 )}
@@ -896,8 +896,8 @@ export default function GaransiPage() {
                 }}
               >
                 <p style={{
-                  margin: '0 0 8px', fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)',
-                  textTransform: 'uppercase', letterSpacing: '0.06em',
+                  margin: '0 0 8px', fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)',
+                  letterSpacing: 0,
                 }}>
                   Contoh bukti
                 </p>
@@ -909,7 +909,7 @@ export default function GaransiPage() {
                     borderRadius: 8, border: '1px solid var(--border-default)', display: 'block',
                   }}
                 />
-                <p style={{ margin: '8px 0 0', fontSize: 11, color: 'var(--accent-primary)', lineHeight: 1.4 }}>
+                <p style={{ margin: '8px 0 0', fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.4 }}>
                   Screenshot grup Telegram berisi chat garansi + foto produk/pesanan. Klik untuk melihat lebih besar.
                 </p>
               </button>
@@ -959,7 +959,7 @@ export default function GaransiPage() {
                   style={{ ...inputStyle, resize: 'vertical', minHeight: 78, lineHeight: 1.45 }}
                 />
               </Field>
-              <p style={{ margin: '6px 0 0', fontSize: 11, color: 'var(--accent-primary)', textAlign: 'right' }}>
+              <p style={{ margin: '6px 0 0', fontSize: 11, color: 'var(--text-muted)', textAlign: 'right' }}>
                 {String(form.catatan || '').length}/{GARANSI_NOTES_MAX}
               </p>
             </div>
@@ -982,12 +982,12 @@ export default function GaransiPage() {
           alignItems: 'baseline', flexWrap: 'wrap', marginBottom: 14,
         }}>
           <div>
-            <p style={{ margin: 0, fontWeight: 700, fontSize: 16, color: 'var(--text-primary)' }}>
+            <p style={{ margin: 0, fontWeight: 600, fontSize: 16, color: 'var(--text-primary)' }}>
               Daftar garansi
             </p>
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-            <p style={{ margin: 0, fontSize: 12, color: 'var(--accent-primary)' }}>{total} catatan</p>
+            <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)' }}>{total} catatan</p>
             <button type="button" disabled={exporting || total === 0}
               onClick={() => exportGaransi('xlsx')}
               style={{
@@ -1063,8 +1063,8 @@ export default function GaransiPage() {
             {error}
           </p>
         ) : rows.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '44px 12px', color: 'var(--accent-primary)' }}>
-            <p style={{ fontSize: 15, margin: '0 0 6px', color: 'var(--accent-primary)', fontWeight: 600 }}>
+          <div style={{ textAlign: 'center', padding: '44px 12px', color: 'var(--text-muted)' }}>
+            <p style={{ fontSize: 15, margin: '0 0 6px', color: 'var(--text-primary)', fontWeight: 600 }}>
               Belum ada catatan
             </p>
             <p style={{ fontSize: 13, margin: 0 }}>
@@ -1106,11 +1106,11 @@ export default function GaransiPage() {
                         </td>
                         <td style={{ padding: '10px 12px' }}>
                           <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{row.nama_penerima}</div>
-                          <div style={{ color: 'var(--accent-primary)', marginTop: 2 }}>{row.username}</div>
+                          <div style={{ color: 'var(--text-muted)', marginTop: 2 }}>{row.username}</div>
                         </td>
                         <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>
                           {waiting ? (
-                            <span style={{ color: 'var(--accent-primary)' }}>—</span>
+                            <span style={{ color: 'var(--text-muted)' }}>—</span>
                           ) : (
                             <span style={{ fontFamily: 'ui-monospace, monospace', color: 'var(--text-primary)' }}>
                               {row.resi_garansi}
@@ -1150,7 +1150,7 @@ export default function GaransiPage() {
                             <span style={{ color: 'var(--text-muted)' }}>—</span>
                           )}
                         </td>
-                        <td style={{ padding: '10px 12px', color: 'var(--accent-primary)', whiteSpace: 'nowrap' }}>
+                        <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
                           {formatWaktu(row.created_at)}
                         </td>
                         <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>
@@ -1205,7 +1205,7 @@ export default function GaransiPage() {
               display: 'flex', justifyContent: 'space-between', alignItems: 'center',
               marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border-subtle)', flexWrap: 'wrap', gap: 8,
             }}>
-              <p style={{ margin: 0, fontSize: 12, color: 'var(--accent-primary)' }}>
+              <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)' }}>
                 {((page - 1) * GARANSI_PAGE_SIZE) + 1}–{Math.min(page * GARANSI_PAGE_SIZE, total)} dari {total}
               </p>
               <div style={{ display: 'flex', gap: 6 }}>
@@ -1215,7 +1215,7 @@ export default function GaransiPage() {
                     padding: '6px 12px', borderRadius: 8, fontSize: 12,
                     border: '1px solid var(--border-default)',
                     background: page === 1 ? 'var(--bg-elevated)' : 'var(--bg-surface)',
-                    color: page === 1 ? 'var(--accent-primary)' : 'var(--accent-primary)',
+                    color: 'var(--text-secondary)',
                     cursor: page === 1 ? 'default' : 'pointer',
                   }}>
                   ← Prev
@@ -1226,7 +1226,7 @@ export default function GaransiPage() {
                     padding: '6px 12px', borderRadius: 8, fontSize: 12,
                     border: '1px solid var(--border-default)',
                     background: page === totalPage ? 'var(--bg-elevated)' : 'var(--bg-surface)',
-                    color: page === totalPage ? 'var(--accent-primary)' : 'var(--accent-primary)',
+                    color: 'var(--text-secondary)',
                     cursor: page === totalPage ? 'default' : 'pointer',
                   }}>
                   Next →
@@ -1239,7 +1239,7 @@ export default function GaransiPage() {
       </>) : (
       <div className="glass-box" style={{ padding: 20 }}>
         <div style={{ marginBottom: 14 }}>
-          <p style={{ margin: 0, fontWeight: 700, fontSize: 16, color: 'var(--text-primary)' }}>
+          <p style={{ margin: 0, fontWeight: 600, fontSize: 16, color: 'var(--text-primary)' }}>
             History perubahan
           </p>
         </div>
@@ -1277,7 +1277,7 @@ export default function GaransiPage() {
           </button>
         </div>
         {historyLoading ? (
-          <p style={{ color: 'var(--accent-primary)', fontSize: 14, textAlign: 'center', padding: '40px 0' }}>
+          <p style={{ color: 'var(--text-muted)', fontSize: 14, textAlign: 'center', padding: '40px 0' }}>
             Memuat history...
           </p>
         ) : historyError ? (
@@ -1295,7 +1295,7 @@ export default function GaransiPage() {
                 display: 'flex', justifyContent: 'space-between', alignItems: 'center',
                 marginTop: 8, paddingTop: 12, borderTop: '1px solid var(--border-subtle)', flexWrap: 'wrap', gap: 8,
               }}>
-                <p style={{ margin: 0, fontSize: 12, color: 'var(--accent-primary)' }}>
+                <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)' }}>
                   {((historyPage - 1) * GARANSI_HISTORY_PAGE_SIZE) + 1}–{Math.min(historyPage * GARANSI_HISTORY_PAGE_SIZE, historyTotal)} dari {historyTotal}
                 </p>
                 <div style={{ display: 'flex', gap: 6 }}>
@@ -1305,7 +1305,7 @@ export default function GaransiPage() {
                       padding: '6px 12px', borderRadius: 8, fontSize: 12,
                       border: '1px solid var(--border-default)',
                       background: historyPage === 1 ? 'var(--bg-elevated)' : 'var(--bg-surface)',
-                      color: historyPage === 1 ? 'var(--accent-primary)' : 'var(--accent-primary)',
+                      color: 'var(--text-secondary)',
                       cursor: historyPage === 1 ? 'default' : 'pointer',
                     }}>
                     ← Prev
@@ -1316,7 +1316,7 @@ export default function GaransiPage() {
                       padding: '6px 12px', borderRadius: 8, fontSize: 12,
                       border: '1px solid var(--border-default)',
                       background: historyPage === historyTotalPage ? 'var(--bg-elevated)' : 'var(--bg-surface)',
-                      color: historyPage === historyTotalPage ? 'var(--accent-primary)' : 'var(--accent-primary)',
+                      color: 'var(--text-secondary)',
                       cursor: historyPage === historyTotalPage ? 'default' : 'pointer',
                     }}>
                     Next →
@@ -1345,10 +1345,10 @@ export default function GaransiPage() {
             }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
               <div>
-                <p style={{ margin: '0 0 4px', fontWeight: 700, fontSize: 16, color: 'var(--text-primary)' }}>
+                <p style={{ margin: '0 0 4px', fontWeight: 600, fontSize: 16, color: 'var(--text-primary)' }}>
                   History {historyRow.nama_penerima}
                 </p>
-                <p style={{ margin: 0, fontSize: 12, color: 'var(--accent-primary)' }}>
+                <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)' }}>
                   {historyRow.username} · {historyRow.platform} · admin {historyRow.admin_proses}
                 </p>
               </div>
@@ -1358,7 +1358,7 @@ export default function GaransiPage() {
               </button>
             </div>
             {historyDetailLoading ? (
-              <p style={{ color: 'var(--accent-primary)', fontSize: 14, textAlign: 'center', padding: '24px 0' }}>
+              <p style={{ color: 'var(--text-muted)', fontSize: 14, textAlign: 'center', padding: '24px 0' }}>
                 Memuat history...
               </p>
             ) : (
@@ -1384,10 +1384,10 @@ export default function GaransiPage() {
               width: '100%', border: '1px solid var(--border-default)',
               boxShadow: '0 12px 40px rgba(0,0,0,0.18)',
             }}>
-            <p style={{ margin: '0 0 4px', fontWeight: 700, fontSize: 16, color: 'var(--text-primary)' }}>
+            <p style={{ margin: '0 0 4px', fontWeight: 600, fontSize: 16, color: 'var(--text-primary)' }}>
               {hasResi(resiRow.resi_garansi) ? 'Ubah nomor resi' : 'Tambah nomor resi'}
             </p>
-            <p style={{ margin: '0 0 14px', fontSize: 12, color: 'var(--accent-primary)' }}>
+            <p style={{ margin: '0 0 14px', fontSize: 12, color: 'var(--text-muted)' }}>
               {resiRow.nama_penerima} · {resiRow.username} · {resiRow.platform}
             </p>
             <Field
@@ -1405,7 +1405,7 @@ export default function GaransiPage() {
                 style={inputStyle}
               />
             </Field>
-            <p style={{ margin: '10px 0 0', fontSize: 12, color: 'var(--accent-primary)', lineHeight: 1.45 }}>
+            <p style={{ margin: '10px 0 0', fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.45 }}>
               {hasResi(resiRow.resi_garansi)
                 ? `Status tetap ${resiRow.resi_status || resiStatusLabel(resiRow.resi_h_plus || 0)} karena H+ dihitung dari waktu input pertama, bukan saat resi diubah.`
                 : `Setelah disimpan, status menjadi ${resiStatusLabel(daysBetweenJakarta(resiRow.created_at, Date.now()))} (dihitung dari waktu admin input garansi).`}
@@ -1438,10 +1438,10 @@ export default function GaransiPage() {
             }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12, gap: 12 }}>
               <div>
-                <p style={{ margin: '0 0 4px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                <p style={{ margin: '0 0 4px', fontWeight: 600, color: 'var(--text-primary)' }}>
                   Contoh bukti proses Telegram
                 </p>
-                <p style={{ margin: 0, fontSize: 12, color: 'var(--accent-primary)' }}>
+                <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)' }}>
                   Screenshot chat garansi di grup, lengkap dengan foto produk atau pesanan.
                 </p>
               </div>
@@ -1469,7 +1469,7 @@ export default function GaransiPage() {
               width: '100%', border: '1px solid var(--border-default)',
             }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}>
-              <p style={{ margin: 0, fontWeight: 700, color: 'var(--text-primary)' }}>
+              <p style={{ margin: 0, fontWeight: 600, color: 'var(--text-primary)' }}>
                 Bukti {hasResi(previewRow.resi_garansi) ? previewRow.resi_garansi : previewRow.nama_penerima}
               </p>
               <button type="button" onClick={() => setPreviewRow(null)}
@@ -1484,7 +1484,7 @@ export default function GaransiPage() {
                 marginTop: 12, padding: 12, borderRadius: 8,
                 background: 'var(--bg-elevated)', border: '1px solid var(--border-default)',
               }}>
-                <p style={{ margin: '0 0 4px', fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)' }}>
+                <p style={{ margin: '0 0 4px', fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)' }}>
                   Notes
                 </p>
                 <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)', whiteSpace: 'pre-wrap' }}>

@@ -5,14 +5,13 @@ import { supabase } from '../../lib/supabase'
 
 const fieldStyle = {
   width: '100%',
-  padding: '11px 14px',
+  padding: '12px 16px',
   borderRadius: 10,
   fontSize: 14,
   color: 'var(--text-primary)',
-  border: '1.5px solid var(--brand-soft)',
+  border: '1px solid var(--widget-border)',
   background: 'var(--bg-widget)',
   boxSizing: 'border-box',
-  outline: 'none',
 }
 
 export default function LoginPage() {
@@ -40,7 +39,7 @@ export default function LoginPage() {
   async function handleLogin(e) {
     e.preventDefault()
     if (!email || !password) {
-      setError('Email dan password wajib diisi.')
+      setError('Email dan password wajib diisi')
       return
     }
     setLoading(true)
@@ -49,7 +48,7 @@ export default function LoginPage() {
       email, password
     })
     if (err) {
-      setError('Email atau password salah. Coba lagi.')
+      setError('Email atau password salah. Coba lagi')
       setLoading(false)
       return
     }
@@ -59,10 +58,9 @@ export default function LoginPage() {
   return (
     <div style={{
       minHeight: '100vh',
-      background: 'linear-gradient(135deg, var(--kilap-purple-background) 0%, var(--kilap-purple-soft) 100%)',
+      background: 'var(--kilap-purple-background)',
       display: 'flex', alignItems: 'center',
-      justifyContent: 'center', padding: 16,
-      fontFamily: 'sans-serif',
+      justifyContent: 'center', padding: 24,
     }}>
       <main style={{
         width: '100%', maxWidth: 420,
@@ -70,20 +68,20 @@ export default function LoginPage() {
         <div style={{ textAlign: 'center', marginBottom: 32 }}>
           <div aria-hidden="true" style={{
             width: 60, height: 60, borderRadius: 16,
-            background: brand.logoUrl ? 'var(--bg-widget)' : 'var(--accent-gradient)',
+            background: brand.logoUrl ? 'var(--bg-widget)' : 'var(--kilap-purple-primary)',
             display: 'flex', alignItems: 'center',
             justifyContent: 'center', fontSize: 28,
-            color: brand.logoUrl ? 'var(--accent-primary)' : 'var(--text-inverse)', fontWeight: 700,
+            color: brand.logoUrl ? 'var(--accent-primary)' : 'var(--text-inverse)', fontWeight: 600,
             margin: '0 auto 12px',
             overflow: 'hidden',
-            boxShadow: '0 8px 24px rgba(37, 10, 51, 0.18)',
+            boxShadow: 'none',
           }}>
             {brand.logoUrl ? (
               <img src={brand.logoUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
             ) : brand.name.charAt(0)}
           </div>
-          <p style={{ margin: 0, fontSize: 22, fontWeight: 700,
-            color: 'var(--accent-primary)' }}>{brand.name}</p>
+          <p style={{ margin: 0, fontSize: 22, fontWeight: 600,
+            color: 'var(--text-primary)' }}>{brand.name}</p>
           <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>
             {brand.tagline}
           </p>
@@ -98,17 +96,17 @@ export default function LoginPage() {
           }}
         >
           <h1 style={{ margin: '0 0 6px', fontSize: 22,
-            fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
-            Masuk ke akun
+            fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
+            Masuk ke laporan penjualan
           </h1>
           <p style={{ margin: '0 0 24px', fontSize: 13, color: 'var(--text-muted)' }}>
-            Gunakan email dan password yang sudah didaftarkan
+            Email dan password yang sudah didaftarkan
           </p>
 
           {error && (
             <div role="alert" style={{
               background: 'var(--status-danger-bg)', border: '1px solid var(--status-danger)',
-              borderRadius: 8, padding: '10px 14px',
+              borderRadius: 8, padding: '12px 16px',
               marginBottom: 16, fontSize: 13, color: 'var(--status-danger)',
             }}>
               {error}
@@ -117,7 +115,7 @@ export default function LoginPage() {
 
           <div style={{ marginBottom: 16 }}>
             <label htmlFor="login-email" style={{ fontSize: 12, fontWeight: 600,
-              color: 'var(--text-primary)', display: 'block', marginBottom: 6 }}>
+              color: 'var(--text-primary)', display: 'block', marginBottom: 8 }}>
               Email
             </label>
             <input
@@ -129,14 +127,12 @@ export default function LoginPage() {
               onChange={e => setEmail(e.target.value)}
               placeholder="contoh@email.com"
               style={fieldStyle}
-              onFocus={e => { e.target.style.borderColor = 'var(--border-focus)'; e.target.style.boxShadow = '0 0 0 3px var(--accent-ring)' }}
-              onBlur={e => { e.target.style.borderColor = 'var(--brand-soft)'; e.target.style.boxShadow = 'none' }}
             />
           </div>
 
           <div style={{ marginBottom: 24 }}>
             <label htmlFor="login-password" style={{ fontSize: 12, fontWeight: 600,
-              color: 'var(--text-primary)', display: 'block', marginBottom: 6 }}>
+              color: 'var(--text-primary)', display: 'block', marginBottom: 8 }}>
               Password
             </label>
             <div style={{ position: 'relative' }}>
@@ -147,10 +143,8 @@ export default function LoginPage() {
                 autoComplete="current-password"
                 value={password}
                 onChange={e => setPassword(e.target.value)}
-                placeholder="Masukkan password"
-                style={{ ...fieldStyle, padding: '11px 44px 11px 14px' }}
-                onFocus={e => { e.target.style.borderColor = 'var(--border-focus)'; e.target.style.boxShadow = '0 0 0 3px var(--accent-ring)' }}
-                onBlur={e => { e.target.style.borderColor = 'var(--brand-soft)'; e.target.style.boxShadow = 'none' }}
+                placeholder="Password"
+                style={{ ...fieldStyle, padding: '12px 44px 12px 16px' }}
               />
               <button
                 type="button"
@@ -161,7 +155,7 @@ export default function LoginPage() {
                   position: 'absolute', right: 8,
                   top: '50%', transform: 'translateY(-50%)',
                   background: 'none', border: 'none',
-                  cursor: 'pointer', color: 'var(--accent-primary)',
+                  cursor: 'pointer', color: 'var(--text-muted)',
                   padding: 10, display: 'flex',
                   minWidth: 40, minHeight: 40,
                   alignItems: 'center', justifyContent: 'center',
@@ -180,13 +174,11 @@ export default function LoginPage() {
               borderRadius: 10, border: 'none',
               background: loading
                 ? 'var(--brand-soft)'
-                : 'var(--accent-gradient)',
-              color: 'var(--text-inverse)', fontSize: 15, fontWeight: 700,
+                : 'var(--kilap-purple-primary)',
+              color: 'var(--text-inverse)', fontSize: 15, fontWeight: 600,
               cursor: loading ? 'default' : 'pointer',
-              boxShadow: loading
-                ? 'none'
-                : '0 4px 12px rgba(37,10,51,0.3)',
-              transition: 'all 0.15s',
+              boxShadow: 'none',
+              transition: 'background-color 150ms var(--motion-ease-out), opacity 150ms var(--motion-ease-out)',
               display: 'flex', alignItems: 'center',
               justifyContent: 'center', gap: 8,
             }}
@@ -200,7 +192,7 @@ export default function LoginPage() {
                   animation: 'spin 1s linear infinite',
                   display: 'inline-block',
                 }} />
-                Masuk…
+                Masuk
               </>
             ) : 'Masuk'}
           </button>

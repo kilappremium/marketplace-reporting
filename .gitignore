@@ -45,3 +45,41 @@ next-env.d.ts
 
 # Livestream Google Sheet URL stored after first sync
 /data/livestream-google-sheet.json
+
+# Shopee AMS local archive (keeps recap after Shopee's 3-month API window)
+/data/ams-archive/
+/data/compass/
+
+# Buyer ids for marketplace new/repeat customers. Do not commit.
+/data/customer-index/
+
+# Uploaded website logo (metadata stays in data/app-branding.json)
+/data/branding/
+
+# Chrome DevTools MCP clone (install source, not app code)
+.cursor/chrome-devtools-mcp/
+.cursor/audit-reports/
+
+# Chrome for Testing (MCP browser)
+/chrome/
+
+# Local Cursor machine config
+.cursor/mcp.json
+.cursor/settings.json
+
+# Design/UI backup snapshots
+.phase*-backup/
+.stage*-backup/
+.audit-backup/
+.impeccable/
+
+# Local audit dumps and one-off tmp scripts
+/tmp-audit-*.mjs
+/tmp-seller-centre/
+/tmp-sync-*.json
+/tmp-test-*.mjs
+/scripts/tmp-*
+/data/tiktok-live-minutes.json
+/data/*.xlsx
+/Order september 1-28
+/0

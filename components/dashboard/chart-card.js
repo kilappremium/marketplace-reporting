@@ -35,7 +35,7 @@ export function useChartSeries() {
   return { hidden, onLegendClick }
 }
 
-export function ChartSkeleton({ minHeight = 280 }) {
+export function ChartSkeleton({ minHeight = 320 }) {
   return (
     <div
       className="chart-skeleton"
@@ -56,7 +56,7 @@ export const ChartCard = memo(function ChartCard({
   loading = false,
   empty = false,
   emptyLabel = 'Belum ada data grafik.',
-  minHeight = 280,
+  minHeight = 320,
   children,
 }) {
   return (

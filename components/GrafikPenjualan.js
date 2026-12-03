@@ -10,58 +10,51 @@ import {
   YAxis,
 } from "recharts";
 import { formatRupiah } from "@/lib/format";
+import { ChartCard, CHART_GRID, CHART_TICK, CHART_TOOLTIP_STYLE } from "./dashboard/chart-card";
+
+const CHART_MARGIN = { top: 8, right: 8, left: 0, bottom: 0 }
+const BAR_RADIUS = [8, 8, 0, 0]
+const axisCompact = new Intl.NumberFormat("id-ID", {
+  notation: "compact",
+  compactDisplay: "short",
+})
+const formatAxisTick = (value) => axisCompact.format(value)
+const tooltipPendapatan = (value) => [formatRupiah(value), "Pendapatan"]
+const tooltipMinggu = (label) => `Minggu ${label}`
 
 export default function GrafikPenjualan({ data = [], loading = false, title, subtitle }) {
   return (
-    <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
-      <div className="mb-6">
-        <h2 className="text-lg font-semibold">{title || "Grafik Penjualan Mingguan"}</h2>
-        <p className="text-sm text-zinc-500">
-          {subtitle || "Total pendapatan per minggu (8 minggu terakhir)."}
-        </p>
-      </div>
-
-      <div className="h-80 w-full">
-        {loading ? (
-          <div className="flex h-full items-center justify-center text-zinc-400">
-            Memuat grafik...
-          </div>
-        ) : data.length === 0 ? (
-          <div className="flex h-full items-center justify-center text-zinc-400">
-            Belum ada data penjualan.
-          </div>
-        ) : (
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e4e4e7" />
-              <XAxis
-                dataKey="minggu"
-                tick={{ fill: "#71717a", fontSize: 12 }}
-                axisLine={{ stroke: "#d4d4d8" }}
-              />
-              <YAxis
-                tick={{ fill: "#71717a", fontSize: 12 }}
-                axisLine={{ stroke: "#d4d4d8" }}
-                tickFormatter={(value) =>
-                  new Intl.NumberFormat("id-ID", {
-                    notation: "compact",
-                    compactDisplay: "short",
-                  }).format(value)
-                }
-              />
-              <Tooltip
-                formatter={(value) => [formatRupiah(value), "Pendapatan"]}
-                labelFormatter={(label) => `Minggu ${label}`}
-                contentStyle={{
-                  borderRadius: "12px",
-                  border: "1px solid #e4e4e7",
-                }}
-              />
-              <Bar dataKey="pendapatan" fill="#059669" radius={[8, 8, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        )}
-      </div>
-    </section>
+    <ChartCard
+      title={title || "Grafik Penjualan Mingguan"}
+      subtitle={subtitle || "Total pendapatan per minggu (8 minggu terakhir)."}
+      loading={loading}
+      empty={!loading && data.length === 0}
+      emptyLabel="Belum ada data penjualan."
+      minHeight={320}
+    >
+      <ResponsiveContainer width="100%" height={320}>
+        <BarChart data={data} margin={CHART_MARGIN}>
+          <CartesianGrid {...CHART_GRID} />
+          <XAxis
+            dataKey="minggu"
+            tick={CHART_TICK}
+            axisLine={false}
+            tickLine={false}
+          />
+          <YAxis
+            tick={CHART_TICK}
+            axisLine={false}
+            tickLine={false}
+            tickFormatter={formatAxisTick}
+          />
+          <Tooltip animationDuration={160}
+            formatter={tooltipPendapatan}
+            labelFormatter={tooltipMinggu}
+            contentStyle={CHART_TOOLTIP_STYLE}
+          />
+          <Bar animationDuration={200} animationEasing="ease-out" dataKey="pendapatan" fill="var(--accent-primary)" radius={BAR_RADIUS} />
+        </BarChart>
+      </ResponsiveContainer>
+    </ChartCard>
   );
 }

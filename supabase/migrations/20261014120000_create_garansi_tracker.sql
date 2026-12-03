@@ -40,7 +40,9 @@ CREATE TABLE IF NOT EXISTS public.garansi_tracker (
     CHECK (kategori_garansi IN (
       'Produk Rusak/Pecah',
       'Produk Salah Kirim',
-      'Produk tidak lengkap (termasuk applicator dan sprayer)'
+      'Produk tidak lengkap (termasuk applicator dan sprayer)',
+      'Sprayer rusak',
+      'Out of stock'
     )),
 
   CONSTRAINT garansi_tracker_username_not_blank

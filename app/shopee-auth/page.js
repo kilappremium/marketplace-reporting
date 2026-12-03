@@ -69,15 +69,15 @@ export default function ShopeeAuthPage() {
 
   return (
     <div style={{ maxWidth: 600, margin: '40px auto', fontFamily: 'sans-serif', padding: '0 16px' }}>
-      <div style={{ background: 'linear-gradient(135deg,#FF6B35,#FF8C00)', borderRadius: 12, padding: '20px 24px', marginBottom: 24, color: '#fff' }}>
-        <p style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>Shopee Ads API</p>
+      <div style={{ background: '#6C2296', borderRadius: 12, padding: '20px 24px', marginBottom: 24, color: '#fff' }}>
+        <p style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>Shopee Ads API</p>
         <p style={{ margin: 0, fontSize: 13, opacity: 0.8 }}>
           Authorize app Ads khusus ke toko. Koneksi penjualan tidak diganti.
         </p>
       </div>
 
       <div style={{ background: '#FEF3C7', border: '1px solid #FCD34D', borderRadius: 12, padding: '12px 16px', marginBottom: 16, fontSize: 13, color: '#92400E' }}>
-        <p style={{ margin: '0 0 8px', fontWeight: 700 }}>Jangan login pakai akun Partner Console</p>
+        <p style={{ margin: '0 0 8px', fontWeight: 600 }}>Jangan login pakai akun Partner Console</p>
         <p style={{ margin: '0 0 8px' }}>
           Halaman Shopee yang muncul adalah login <strong>Seller / akun toko</strong>
           {' '}(<span style={{ fontFamily: 'monospace' }}>account.seller.shopee.com</span>),
@@ -90,7 +90,7 @@ export default function ShopeeAuthPage() {
       </div>
 
       {status && (
-        <div style={{ background: '#FFF8F5', border: '1px solid #FFE0CC', borderRadius: 12, padding: '12px 16px', marginBottom: 16, fontSize: 13, color: '#993C1D' }}>
+        <div style={{ background: '#F3E4FB', border: '1px solid #D9AEF1', borderRadius: 12, padding: '12px 16px', marginBottom: 16, fontSize: 13, color: '#993C1D' }}>
           <p style={{ margin: '0 0 4px' }}>
             Partner ID Ads: <strong>{status.ads_partner_id || '-'}</strong>
           </p>
@@ -113,24 +113,24 @@ export default function ShopeeAuthPage() {
       )}
 
       {step >= 1 && (
-        <div style={{ background: '#fff', border: '1px solid #FFE0CC', borderRadius: 12, padding: 20, marginBottom: 16 }}>
-          <p style={{ margin: '0 0 4px', fontWeight: 700, fontSize: 14, color: '#1A1A1A' }}>
-            Step 1 — Generate Auth URL
+        <div style={{ background: '#fff', border: '1px solid #D9AEF1', borderRadius: 12, padding: 20, marginBottom: 16 }}>
+          <p style={{ margin: '0 0 4px', fontWeight: 600, fontSize: 14, color: '#1A1A1A' }}>
+            Langkah 1 — Buat URL otorisasi
           </p>
           <p style={{ margin: '0 0 16px', fontSize: 13, color: '#999' }}>
             Pakai Partner ID app Ads, bukan app penjualan.
           </p>
           <button onClick={generateAuthUrl} disabled={loading || step > 1}
-            style={{ padding: '10px 24px', borderRadius: 8, border: 'none', background: step > 1 ? '#E5E7EB' : 'linear-gradient(135deg,#FF6B35,#FF8C00)', color: step > 1 ? '#999' : '#fff', cursor: step > 1 ? 'default' : 'pointer', fontSize: 13, fontWeight: 600 }}>
-            {loading && step === 1 ? 'Generating...' : step > 1 ? 'Auth URL dibuat' : 'Generate Auth URL'}
+            style={{ padding: '10px 24px', borderRadius: 8, border: 'none', background: step > 1 ? '#E5E7EB' : '#6C2296', color: step > 1 ? '#999' : '#fff', cursor: step > 1 ? 'default' : 'pointer', fontSize: 13, fontWeight: 600 }}>
+            {loading && step === 1 ? 'Membuat URL' : step > 1 ? 'URL otorisasi dibuat' : 'Buat URL otorisasi'}
           </button>
         </div>
       )}
 
       {step >= 2 && (
-        <div style={{ background: '#fff', border: '1px solid #FFE0CC', borderRadius: 12, padding: 20, marginBottom: 16 }}>
-          <p style={{ margin: '0 0 4px', fontWeight: 700, fontSize: 14, color: '#1A1A1A' }}>
-            Step 2 — Login akun seller toko, lalu Authorize
+        <div style={{ background: '#fff', border: '1px solid #D9AEF1', borderRadius: 12, padding: 20, marginBottom: 16 }}>
+          <p style={{ margin: '0 0 4px', fontWeight: 600, fontSize: 14, color: '#1A1A1A' }}>
+            Langkah 2 — Login akun seller, lalu Authorize
           </p>
           <p style={{ margin: '0 0 16px', fontSize: 13, color: '#999' }}>
             Login dengan akun Seller Centre Kilap, bukan akun yang dipakai buka open.shopee.com.
@@ -143,19 +143,19 @@ export default function ShopeeAuthPage() {
       )}
 
       {step >= 3 && !result && (
-        <div style={{ background: '#fff', border: '1px solid #FFE0CC', borderRadius: 12, padding: 20, marginBottom: 16 }}>
-          <p style={{ margin: '0 0 4px', fontWeight: 700, fontSize: 14, color: '#1A1A1A' }}>
-            Step 3 — Menyimpan koneksi Ads
+        <div style={{ background: '#fff', border: '1px solid #D9AEF1', borderRadius: 12, padding: 20, marginBottom: 16 }}>
+          <p style={{ margin: '0 0 4px', fontWeight: 600, fontSize: 14, color: '#1A1A1A' }}>
+            Langkah 3 — Menyimpan koneksi Ads
           </p>
           <p style={{ margin: 0, fontSize: 13, color: '#666' }}>
-            {loading ? 'Menyimpan token app Ads ke dashboard...' : 'Kode authorize sudah diterima.'}
+            {loading ? 'Menyimpan token app Ads ke dashboard' : 'Kode authorize sudah diterima'}
           </p>
         </div>
       )}
 
       {step >= 4 && result && (
-        <div style={{ background: '#F0FDF4', border: '2px solid #86EFAC', borderRadius: 12, padding: 20 }}>
-          <p style={{ margin: '0 0 8px', fontWeight: 700, fontSize: 14, color: '#166534' }}>
+        <div style={{ background: 'var(--status-positive-bg)', border: '2px solid var(--status-positive)', borderRadius: 12, padding: 20 }}>
+          <p style={{ margin: '0 0 8px', fontWeight: 600, fontSize: 14, color: '#166534' }}>
             App Ads terhubung
           </p>
           <p style={{ margin: '0 0 16px', fontSize: 13, color: '#166534' }}>

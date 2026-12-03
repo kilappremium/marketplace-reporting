@@ -22,7 +22,7 @@ export async function POST(request) {
     const result = await ingestGoogleFormBody(body)
     return Response.json({
       ...result,
-      message: `${result.sessions || 0} sesi host dari Google Form (${result.inserted} baru, ${result.updated} diperbarui)`,
+      message: `${result.sessions || 0} sesi host dari Google Form (${result.inserted || 0} baru, ${result.updated || 0} diperbarui, ${result.removed || 0} dihapus)`,
     }, {
       headers: { 'Cache-Control': 'no-store' },
     })

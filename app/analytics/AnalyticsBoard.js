@@ -6,6 +6,8 @@ import {
   lastDayOfMonth,
   isFullCalendarMonth,
   previousComparisonRange,
+  rangeDayCount,
+  findPengunjungPeriode,
   resolvePengunjungPeriode,
   uniquePengunjungPeriode,
 } from '../../lib/marketplace/pengunjungPeriode'
@@ -17,6 +19,17 @@ import {
   visitorSourceRows,
   withLockedPengunjung,
 } from '../../lib/marketplace/sellerCentreFilters'
+import ExportButtons from '../../components/ExportButtons'
+import MarketplaceNav from './MarketplaceNav'
+import { FilterBar, FilterLabel, KpiStage, LoadingState, SectionCard, tdStyle, thStyle, ui } from '../../components/ui'
+import {
+  clearDashboardDates,
+  clampDateRange,
+  readDashboardDates,
+  readDashboardDatesFromUrl,
+  writeDashboardDates,
+} from '../../lib/dashboard/dateFilter'
+import { cachedFetchJson } from '../../lib/clientQueryCache'
 
 const fmtRp  = n => 'Rp ' + (Number(n)||0).toLocaleString('id-ID')
 const fmt    = n => (Number(n)||0).toLocaleString('id-ID')
@@ -24,6 +37,16 @@ const fmtPct = n => (Number(n)||0).toFixed(2) + '%'
 const sum    = (arr, f) => arr.reduce((a, b) => a + (Number(b[f]) || 0), 0)
 const growthPct = (curr, prev) => prev > 0 ? ((curr - prev) / prev * 100) : 0
 const scLockDays = scDailyLock?.days || {}
+
+function fmtDateId(iso) {
+  if (!iso) return ''
+  return new Date(`${iso}T12:00:00+07:00`).toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Jakarta',
+  })
+}
 
 function isShopifyRow(row) {
   return String(row?.channel || '') === 'Shopify' || String(row?.source || '') === 'shopify_api'
@@ -46,64 +69,10 @@ function todayWib() {
   return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' })
 }
 
-function GrowthBadge({ value, light, lowerIsBetter }) {
-  const n = Number(value) || 0
-  const up = n >= 0
-  const good = lowerIsBetter ? n <= 0 : n >= 0
-  return (
-    <span style={{
-      fontSize: 11, fontWeight: 600, padding: '2px 8px',
-      borderRadius: 20, display: 'inline-flex',
-      alignItems: 'center', gap: 3,
-      background: light
-        ? (good ? 'rgba(255,255,255,0.25)' : 'rgba(0,0,0,0.15)')
-        : (good ? '#DCFCE7' : '#FEE2E2'),
-      color: light ? '#fff' : (good ? '#166534' : '#991B1B'),
-    }}>
-      {up ? '▲' : '▼'} {Math.abs(n).toFixed(1)}%
-      <span style={{ fontWeight: 400, opacity: 0.75, fontSize: 10 }}>
-        vs periode sblm
-      </span>
-    </span>
-  )
-}
-
-function MetricCard({ label, value, growth, sub, highlight, warning, lowerIsBetter }) {
-  return (
-    <div style={{
-      background: highlight
-        ? 'linear-gradient(135deg,#FF6B35,#FF8C00)' : '#fff',
-      border: warning ? '1px solid #FECACA'
-        : highlight ? 'none' : '1px solid #FFE0CC',
-      borderRadius: 12, padding: '16px 18px',
-      boxShadow: '0 2px 8px rgba(255,100,0,0.08)',
-    }}>
-      <p style={{
-        margin: '0 0 4px', fontSize: 12, fontWeight: 500,
-        color: highlight ? 'rgba(255,255,255,0.8)' : '#999',
-      }}>
-        {label}
-      </p>
-      <p style={{
-        margin: '0 0 8px', fontSize: 22, fontWeight: 700,
-        lineHeight: 1.2,
-        color: highlight ? '#fff' : warning ? '#DC2626' : '#1A1A1A',
-      }}>
-        {value}
-      </p>
-      {growth !== undefined && (
-        <GrowthBadge value={growth} light={highlight} lowerIsBetter={lowerIsBetter} />
-      )}
-      {sub && (
-        <p style={{
-          margin: '4px 0 0', fontSize: 10,
-          color: highlight ? 'rgba(255,255,255,0.6)' : '#bbb',
-        }}>
-          {sub}
-        </p>
-      )}
-    </div>
-  )
+function addIsoDays(iso, days) {
+  const date = new Date(`${iso}T12:00:00+07:00`)
+  date.setDate(date.getDate() + days)
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(date)
 }
 
 function applyMarketplaceFilter(rows, lockedChannel) {
@@ -113,18 +82,29 @@ function applyMarketplaceFilter(rows, lockedChannel) {
   ))
 }
 
-export default function AnalyticsBoard({ lockedChannel = 'Shopee' }) {
+export default function AnalyticsBoard({ lockedChannel = 'Shopee', refreshKey = 0 }) {
   const [allData, setAllData] = useState(() => applyMarketplaceFilter(peekPenjualanHarian(), lockedChannel))
   const [loading, setLoading] = useState(() => !peekPenjualanHarian())
   const [error, setError] = useState('')
+  const [retryTick, setRetryTick] = useState(0)
   const [filterStart, setFilterStart] = useState('')
   const [filterEnd, setFilterEnd] = useState('')
   const [filterBrand, setFilterBrand] = useState('')
   const [filterPesanan, setFilterPesanan] = useState(DEFAULT_SELLER_CENTRE_FILTER)
   const [rowLimit, setRowLimit] = useState('100')
+  const [shopMetrics, setShopMetrics] = useState(null)
+  const [prevShopMetrics, setPrevShopMetrics] = useState(null)
 
-  const today = new Date()
-  const bulanIni = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`
+  useEffect(() => {
+    const stored = readDashboardDatesFromUrl() || readDashboardDates()
+    if (!stored) return
+    setFilterStart(stored.start)
+    setFilterEnd(stored.end)
+    writeDashboardDates(stored.start, stored.end)
+  }, [])
+
+  const todayStr = todayWib()
+  const bulanIni = todayStr.slice(0, 7)
 
   useEffect(() => {
     let cancelled = false
@@ -138,7 +118,7 @@ export default function AnalyticsBoard({ lockedChannel = 'Shopee' }) {
         setLoading(true)
       }
       try {
-        const data = await fetchPenjualanHarian()
+        const data = await fetchPenjualanHarian({ force: refreshKey > 0 || retryTick > 0 })
         const rows = applyMarketplaceFilter(data, lockedChannel)
         if (!cancelled) setAllData(rows)
       } catch (err) {
@@ -151,7 +131,7 @@ export default function AnalyticsBoard({ lockedChannel = 'Shopee' }) {
     }
     load()
     return () => { cancelled = true }
-  }, [lockedChannel])
+  }, [lockedChannel, refreshKey, retryTick])
 
   const brandOptions = [...new Set(allData.map((r) => r.brand).filter(Boolean))].sort()
 
@@ -162,14 +142,63 @@ export default function AnalyticsBoard({ lockedChannel = 'Shopee' }) {
     return latest ? String(latest).slice(0, 7) : bulanIni
   })()
 
-  const todayStr = todayWib()
-  const activeRange = filterStart && filterEnd
-    ? { start: filterStart, end: filterEnd }
-    : {
-        start: `${bulanTampil}-01`,
-        end: bulanTampil === bulanIni ? todayStr : lastDayOfMonth(bulanTampil),
-      }
+  const isTiktok = String(lockedChannel || '') === 'TikTok'
+  const defaultStart = `${bulanTampil}-01`
+  const defaultEnd = bulanTampil === bulanIni
+    ? (isTiktok ? addIsoDays(todayStr, -1) : todayStr)
+    : lastDayOfMonth(bulanTampil)
+  const activeRange = clampDateRange(filterStart || defaultStart, filterEnd || defaultEnd)
+    || { start: defaultStart, end: defaultEnd }
+
+  function commitRange(start, end) {
+    const range = clampDateRange(start, end)
+    if (!range) return
+    setFilterStart(range.start)
+    setFilterEnd(range.end)
+    writeDashboardDates(range.start, range.end)
+  }
   const prevRange = previousComparisonRange(activeRange.start, activeRange.end)
+  const compareDays = rangeDayCount(activeRange.start, activeRange.end)
+
+  useEffect(() => {
+    let cancelled = false
+    const params = new URLSearchParams({
+      channel: lockedChannel,
+      dateStart: activeRange.start,
+      dateEnd: activeRange.end,
+      filter: filterPesanan,
+      brand: filterBrand,
+    })
+    const requests = [
+      cachedFetchJson(`/api/marketplace-metrics?${params}`, { ttl: 60_000 }),
+    ]
+    if (prevRange) {
+      const previous = new URLSearchParams(params)
+      previous.set('dateStart', prevRange.start)
+      previous.set('dateEnd', prevRange.end)
+      requests.push(cachedFetchJson(`/api/marketplace-metrics?${previous}`, { ttl: 60_000 }))
+    }
+    Promise.all(requests)
+      .then(([current, previous]) => {
+        if (cancelled) return
+        setShopMetrics(current?.error ? null : current)
+        setPrevShopMetrics(previous && !previous.error ? previous : null)
+      })
+      .catch(() => {
+        if (cancelled) return
+        setShopMetrics(null)
+        setPrevShopMetrics(null)
+      })
+    return () => { cancelled = true }
+  }, [
+    lockedChannel,
+    activeRange.start,
+    activeRange.end,
+    prevRange?.start,
+    prevRange?.end,
+    filterPesanan,
+    filterBrand,
+  ])
 
   function passRow(row, start, end) {
     if (!row.tanggal) return false
@@ -215,8 +244,13 @@ export default function AnalyticsBoard({ lockedChannel = 'Shopee' }) {
         'pesanan_masuk'
       )
     : pesananMasuk
-  const visitorCvr = totalVisitor > 0 ? visitorOrders / totalVisitor * 100 : 0
-  const prevCvr = prevVisitor > 0 ? prevPesanan / prevVisitor * 100 : 0
+  const tiktokVisitor = sum(filtered, 'pengunjung_toko')
+  const tiktokPrevVisitor = sum(filteredPrev, 'pengunjung_toko')
+  const visitorForCvr = isTiktok ? tiktokVisitor : totalVisitor
+  const prevVisitorForCvr = isTiktok ? tiktokPrevVisitor : prevVisitor
+  const visitorOrdersForCvr = isTiktok ? pesananMasuk : visitorOrders
+  const visitorCvr = visitorForCvr > 0 ? visitorOrdersForCvr / visitorForCvr * 100 : 0
+  const prevCvr = prevVisitorForCvr > 0 ? prevPesanan / prevVisitorForCvr * 100 : 0
   const aovOrder = pesananMasuk > 0 ? totalGmv / pesananMasuk : 0
   const prevAov = prevPesanan > 0 ? prevGmv / prevPesanan : 0
   const cancelRate = pesananMasuk > 0 ? pesananBatal / pesananMasuk * 100 : 0
@@ -225,12 +259,48 @@ export default function AnalyticsBoard({ lockedChannel = 'Shopee' }) {
     visitorPeriod && isFullCalendarMonth(visitorPeriod.dateStart, visitorPeriod.dateEnd)
   )
 
+  function shopeeWindowCtr(start, end) {
+    if (!start || !end) return null
+    if (start === end) {
+      const day = scLockDays[start]
+      const clicks = Number(day?.produk_diklik) || 0
+      const visitors = Number(day?.pengunjung_toko) || 0
+      if (clicks <= 0 || visitors <= 0) return null
+      return (clicks / visitors) * 100
+    }
+    const exact = findPengunjungPeriode(start, end)
+    if (!exact?.pengunjung || !exact?.produkDiklik) return null
+    return (exact.produkDiklik / exact.pengunjung) * 100
+  }
+
+  function tiktokWindowCtr(rows) {
+    const clicks = sum(rows, 'produk_diklik_ads')
+    const impressions = sum(rows, 'produk_dilihat_ads')
+    if (impressions <= 0) return null
+    return (clicks / impressions) * 100
+  }
+
+  const visitorValue = isTiktok ? tiktokVisitor : totalVisitor
+  const prevVisitorValue = isTiktok ? tiktokPrevVisitor : prevVisitor
+  const ctr = isTiktok
+    ? tiktokWindowCtr(filtered)
+    : shopeeWindowCtr(activeRange.start, activeRange.end)
+  const prevCtr = isTiktok
+    ? tiktokWindowCtr(filteredPrev)
+    : (prevRange ? shopeeWindowCtr(prevRange.start, prevRange.end) : null)
+  const gCtr = ctr != null && prevCtr != null ? growthPct(ctr, prevCtr) : undefined
+  const metricGrowth = (field) => (
+    shopMetrics?.[field] != null && prevShopMetrics?.[field] != null
+      ? growthPct(shopMetrics[field], prevShopMetrics[field])
+      : undefined
+  )
+
   const gGmv = growthPct(totalGmv, prevGmv)
   const gOmzetAds = growthPct(omzetAds, prevOmzetAds)
   const gGmvAff = growthPct(gmvAffiliate, prevGmvAff)
-  const gCvr = visitorPeriodFull && prevVisitor > 0
-    ? growthPct(visitorCvr, prevCvr)
-    : undefined
+  const gCvr = isTiktok
+    ? (prevVisitorForCvr > 0 ? growthPct(visitorCvr, prevCvr) : undefined)
+    : (visitorPeriodFull && prevVisitor > 0 ? growthPct(visitorCvr, prevCvr) : undefined)
   const gAov = growthPct(aovOrder, prevAov)
   const gCancelRate = growthPct(cancelRate, prevCancelRate)
 
@@ -238,227 +308,316 @@ export default function AnalyticsBoard({ lockedChannel = 'Shopee' }) {
     ? filtered
     : filtered.slice(0, Number(rowLimit) || 100)
 
-  const periodeLabel = filterStart && filterEnd
-    ? `${filterStart} s/d ${filterEnd}`
-    : bulanTampil === bulanIni
-      ? `Bulan ini (${bulanIni})`
-      : `Data terakhir (${bulanTampil})`
+  const periodeLabel = `${fmtDateId(activeRange.start)} – ${fmtDateId(activeRange.end)}`
+  const exportCols = [
+    { label: 'Tanggal', key: 'tanggal' },
+    { label: 'Brand', key: 'brand' },
+    { label: 'GMV', value: (row) => Number(row.omzet) || 0 },
+    { label: 'Visitor', value: (row) => (
+      isTiktok
+        ? Number(row.pengunjung_toko) || 0
+        : pengunjungTokoOf(row.tanggal, visitorRows, scLockDays)
+    ) },
+    { label: 'Pesanan', key: 'pesanan_masuk' },
+    { label: 'Cancel Rate', value: (row) => Number(row.cancel_rate || 0) },
+    { label: 'Penjualan Dibatalkan', value: (row) => omzetBatalOf(row, filterPesanan) },
+    { label: 'AOV', value: (row) => (
+      Number(row.pesanan_masuk) > 0
+        ? Math.round(Number(row.omzet) / Number(row.pesanan_masuk))
+        : Number(row.aov_order) || 0
+    ) },
+    { label: 'CVR', value: (row) => {
+      const vis = isTiktok
+        ? Number(row.pengunjung_toko) || 0
+        : pengunjungTokoOf(row.tanggal, visitorRows, scLockDays)
+      const orders = Number(row.pesanan_masuk) || 0
+      return vis > 0 ? Number(((orders / vis) * 100).toFixed(2)) : Number(row.visitor_cvr || 0)
+    } },
+    { label: 'CTR', value: (row) => {
+      if (isTiktok) {
+        const impressions = Number(row.produk_dilihat_ads) || 0
+        const clicks = Number(row.produk_diklik_ads) || 0
+        return impressions > 0 ? Number(((clicks / impressions) * 100).toFixed(2)) : 0
+      }
+      const day = scLockDays[row.tanggal]
+      const visitors = Number(day?.pengunjung_toko) || 0
+      const clicks = Number(day?.produk_diklik) || 0
+      return visitors > 0 && clicks > 0 ? Number(((clicks / visitors) * 100).toFixed(2)) : 0
+    } },
+    { label: 'Galpick', value: (row) => shopMetrics?.daily?.[row.tanggal]?.gagalPickup ?? '' },
+    { label: 'Customer Baru', value: (row) => shopMetrics?.customersReady ? (shopMetrics?.daily?.[row.tanggal]?.newCustomers || 0) : '' },
+    { label: 'Repeat Order', value: (row) => shopMetrics?.customersReady ? (shopMetrics?.daily?.[row.tanggal]?.repeatCustomers || 0) : '' },
+    { label: 'Repeat Order %', value: (row) => {
+      const day = shopMetrics?.daily?.[row.tanggal]
+      if (!shopMetrics?.customersReady || !day) return ''
+      const total = (Number(day.newCustomers) || 0) + (Number(day.repeatCustomers) || 0)
+      return total > 0 ? Number(((day.repeatCustomers / total) * 100).toFixed(2)) : 0
+    } },
+  ]
+  const exportName = `marketplace-${String(lockedChannel || 'report').toLowerCase().replace(/\s+/g, '-')}`
 
   return (
-    <div style={{ maxWidth: 1200, margin: '0 auto', fontFamily: 'sans-serif' }}>
-      <div style={{
-        background: '#fff', border: '1px solid #FFE0CC', borderRadius: 12,
-        padding: '14px 18px', marginBottom: 20,
-        display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap',
-        boxShadow: '0 1px 4px rgba(255,100,0,0.06)',
-      }}>
-        <span style={{ fontSize: 12, color: '#FF8C00', fontWeight: 600, whiteSpace: 'nowrap' }}>
-          Periode:
-        </span>
-        <input type="date" value={filterStart}
-          onChange={(e) => setFilterStart(e.target.value)}
-          style={{
-            padding: '6px 10px', borderRadius: 8, border: '1px solid #FFD4B8',
-            fontSize: 12, color: '#1A1A1A', background: '#fff', outline: 'none',
-          }} />
-        <span style={{ fontSize: 12, color: '#ccc' }}>—</span>
-        <input type="date" value={filterEnd}
-          onChange={(e) => setFilterEnd(e.target.value)}
-          style={{
-            padding: '6px 10px', borderRadius: 8, border: '1px solid #FFD4B8',
-            fontSize: 12, color: '#1A1A1A', background: '#fff', outline: 'none',
-          }} />
+    <div className="ds-page" style={ui.page}>
+      <MarketplaceNav />
+      <FilterBar>
+        <FilterLabel>Periode</FilterLabel>
+        <input type="date" value={activeRange.start}
+          min="2026-01-01" max={todayStr}
+          onChange={(e) => {
+            const next = e.target.value
+            if (!next) return
+            commitRange(next, filterEnd || activeRange.end)
+          }} style={ui.field} />
+        <span style={{ color: 'var(--text-muted)' }}>—</span>
+        <input type="date" value={activeRange.end}
+          min="2026-01-01" max={todayStr}
+          onChange={(e) => {
+            const next = e.target.value
+            if (!next) return
+            commitRange(filterStart || activeRange.start, next)
+          }} style={ui.field} />
 
-        <span style={{ fontSize: 12, color: '#FF8C00', fontWeight: 600, whiteSpace: 'nowrap', marginLeft: 8 }}>
-          Brand:
-        </span>
-        <select value={filterBrand} onChange={(e) => setFilterBrand(e.target.value)}
-          style={{
-            padding: '6px 10px', borderRadius: 8, border: '1px solid #FFD4B8',
-            fontSize: 12, color: '#1A1A1A', background: '#fff', outline: 'none',
-          }}>
+        <FilterLabel>Brand</FilterLabel>
+        <select value={filterBrand} onChange={(e) => setFilterBrand(e.target.value)} style={ui.field}>
           <option value="">Semua Brand</option>
           {brandOptions.map((b) => <option key={b} value={b}>{b}</option>)}
         </select>
 
-        <span style={{ fontSize: 12, color: '#FF8C00', fontWeight: 600, whiteSpace: 'nowrap' }}>
-          Pesanan:
-        </span>
-        <select value={filterPesanan} onChange={(e) => setFilterPesanan(e.target.value)}
-          style={{
-            padding: '6px 10px', borderRadius: 8, border: '1px solid #FFD4B8',
-            fontSize: 12, color: '#1A1A1A', background: '#fff', outline: 'none',
-          }}>
-          {SELLER_CENTRE_ORDER_FILTERS.map((item) => (
-            <option key={item.id} value={item.id}>{item.label}</option>
-          ))}
-        </select>
+        {!isTiktok && (
+          <>
+            <FilterLabel>Pesanan</FilterLabel>
+            <select value={filterPesanan} onChange={(e) => setFilterPesanan(e.target.value)} style={ui.field}>
+              {SELLER_CENTRE_ORDER_FILTERS.map((item) => (
+                <option key={item.id} value={item.id}>{item.label}</option>
+              ))}
+            </select>
+          </>
+        )}
 
         {(filterStart || filterEnd || filterBrand || filterPesanan !== DEFAULT_SELLER_CENTRE_FILTER) && (
           <button onClick={() => {
             setFilterStart(''); setFilterEnd('')
             setFilterBrand('')
             setFilterPesanan(DEFAULT_SELLER_CENTRE_FILTER)
+            clearDashboardDates()
           }}
-            style={{
-              padding: '6px 12px', borderRadius: 8, fontSize: 12,
-              border: '1px solid #FFE0CC', background: '#FFF3ED',
-              color: '#FF6B35', cursor: 'pointer', whiteSpace: 'nowrap',
-            }}>
-            ✕ Reset semua
+            className="filter-toolbar-ghost">
+            Reset
           </button>
         )}
 
-        <span style={{ fontSize: 11, color: '#FFB899', whiteSpace: 'nowrap', marginLeft: 'auto' }}>
+        <span className="filter-toolbar-meta">
           {periodeLabel}
         </span>
-      </div>
+      </FilterBar>
 
       {!loading && !error && filtered.length > 0 && (
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: 14, marginBottom: 24,
-        }}>
-          <MetricCard
-            label="GMV"
-            value={fmtRp(totalGmv)}
-            growth={gGmv}
-            sub={`Total periode filter · ${fmt(filtered.length)} hari`}
-            highlight
-          />
-          <MetricCard
-            label="Omzet Ads"
-            value={fmtRp(omzetAds)}
-            growth={gOmzetAds}
-            sub="penjualan_harian · kolom omzet_ads"
-          />
-          <MetricCard
-            label="Penjualan Affiliate"
-            value={fmtRp(gmvAffiliate)}
-            growth={gGmvAff}
-            sub="AMS · sales"
-          />
-          <MetricCard
-            label="Visitor CVR"
-            value={totalVisitor > 0 ? fmtPct(visitorCvr.toFixed(2)) : '—'}
-            growth={gCvr}
-            sub={totalVisitor > 0
-              ? `${fmt(visitorOrders)} pesanan ÷ ${fmt(totalVisitor)} pengunjung unik`
-              : 'butuh pengunjung unik periode'}
-          />
-          <MetricCard
-            label="AOV Order"
-            value={fmtRp(aovOrder.toFixed(0))}
-            growth={gAov}
-            sub={`Total omzet ÷ ${fmt(pesananMasuk)} pesanan`}
-          />
-          <MetricCard
-            label="Cancel Rate"
-            value={fmtPct(cancelRate.toFixed(2))}
-            growth={gCancelRate}
-            lowerIsBetter
-            warning={cancelRate > 5}
-            sub={`${fmt(pesananBatal)} batal ÷ ${fmt(pesananMasuk)} pesanan`}
-          />
-        </div>
+        <KpiStage
+          days={compareDays}
+          hint={`${fmt(filtered.length)} hari · ${fmt(pesananMasuk)} pesanan`}
+          lead={{ label: 'GMV', value: fmtRp(totalGmv), growth: gGmv }}
+          items={[
+            {
+              label: 'Cancel Rate',
+              value: fmtPct(cancelRate.toFixed(2)),
+              growth: gCancelRate,
+              lowerIsBetter: true,
+              warning: cancelRate > 5,
+              sub: `${fmt(pesananBatal)} batal ÷ ${fmt(pesananMasuk)} pesanan`,
+            },
+            {
+              label: 'Galpick',
+              value: shopMetrics?.gagalPickup == null ? '—' : fmt(shopMetrics.gagalPickup),
+              growth: metricGrowth('gagalPickup'),
+              lowerIsBetter: true,
+              sub: 'Masih belum pickup kurir setelah batas 16.00 WIB',
+            },
+            {
+              label: 'Customer Baru',
+              value: shopMetrics?.newCustomers == null ? '—' : fmt(shopMetrics.newCustomers),
+              growth: metricGrowth('newCustomers'),
+              sub: shopMetrics?.customersReady
+                ? 'Pembeli unik, pembelian pertama di periode ini'
+                : 'Data pembeli belum lengkap',
+            },
+            {
+              label: 'Repeat Order',
+              value: shopMetrics?.repeatCustomers == null ? '—' : fmt(shopMetrics.repeatCustomers),
+              growth: metricGrowth('repeatCustomers'),
+              sub: shopMetrics?.customersReady
+                ? 'Pembeli unik yang beli lagi di periode ini'
+                : 'Data pembeli belum lengkap',
+            },
+            {
+              label: 'Visitor',
+              value: visitorValue == null ? '—' : fmt(visitorValue),
+              growth: visitorValue != null && prevVisitorValue != null ? growthPct(visitorValue, prevVisitorValue) : undefined,
+              sub: isTiktok ? 'Pengunjung toko' : (visitorValue == null ? 'Total periode Seller Centre belum ada' : 'Pengunjung unik'),
+            },
+            {
+              label: 'CTR',
+              value: ctr == null ? '—' : fmtPct(ctr.toFixed(2)),
+              growth: gCtr,
+              sub: isTiktok ? 'Klik produk ÷ impresi produk' : 'Produk diklik ÷ pengunjung',
+            },
+            {
+              label: 'CVR',
+              value: visitorForCvr > 0 ? fmtPct(visitorCvr.toFixed(2)) : '—',
+              growth: gCvr,
+              sub: visitorForCvr > 0
+                ? `${fmt(visitorOrdersForCvr)} pesanan ÷ ${fmt(visitorForCvr)} pengunjung`
+                : 'Pengunjung periode belum tersedia',
+            },
+            {
+              label: 'Repeat Order %',
+              value: shopMetrics?.repeatRate == null ? '—' : fmtPct(Number(shopMetrics.repeatRate).toFixed(2)),
+              growth: metricGrowth('repeatRate'),
+              sub: 'Repeat order ÷ seluruh pembeli unik',
+            },
+            {
+              label: 'AOV',
+              value: fmtRp(Math.round(aovOrder)),
+              growth: gAov,
+              sub: `GMV ÷ ${fmt(pesananMasuk)} pesanan`,
+            },
+            {
+              label: 'Omzet Ads',
+              value: fmtRp(omzetAds),
+              growth: gOmzetAds,
+              sub: isTiktok ? 'Belum tersedia dari API TikTok Shop' : 'Penjualan dari iklan',
+            },
+            {
+              label: 'Penjualan Affiliate',
+              value: fmtRp(gmvAffiliate),
+              growth: gGmvAff,
+              sub: isTiktok ? 'Affiliate Center · sales' : 'AMS · sales',
+            },
+          ]}
+        />
       )}
 
-      <div style={{
-        background: '#fff', border: '1px solid #FFE0CC', borderRadius: 12,
-        padding: 20, boxShadow: '0 1px 4px rgba(255,100,0,0.06)',
-      }}>
+      <SectionCard>
         <div style={{
           display: 'flex', justifyContent: 'space-between',
           alignItems: 'center', marginBottom: 16, gap: 12, flexWrap: 'wrap',
         }}>
-          <p style={{ margin: 0, fontWeight: 700, fontSize: 14, color: '#1A1A1A' }}>
-            Detail {lockedChannel} Report ({filtered.length} baris)
+          <p style={{ margin: 0, fontWeight: 600, fontSize: 14, color: ui.ink }}>
+            Rincian harian ({filtered.length} hari)
           </p>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: '#666' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <ExportButtons filename={exportName} columns={exportCols} rows={filtered} disabled={loading} />
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: ui.muted }}>
             Tampilkan
             <select value={rowLimit} onChange={(e) => setRowLimit(e.target.value)}
-              style={{
-                padding: '6px 10px', borderRadius: 8, border: '1px solid #FFD4B8',
-                fontSize: 12, color: '#1A1A1A', background: '#fff', outline: 'none',
-              }}>
+              style={ui.field}>
               <option value="20">20 baris</option>
               <option value="50">50 baris</option>
               <option value="100">100 baris</option>
               <option value="all">Tampilkan seluruh baris</option>
             </select>
           </label>
+          </div>
         </div>
 
         {loading ? (
-          <p style={{ color: '#999', fontSize: 13 }}>Memuat data...</p>
+          <LoadingState label="Memuat data..." />
         ) : error ? (
-          <p style={{ color: '#991B1B', fontSize: 13 }}>{error}</p>
+          <div className="widget-retry-row">
+            <p style={{ margin: 0, color: 'var(--status-negative)', fontSize: 13 }}>{error}</p>
+            <button type="button" className="widget-retry" onClick={() => setRetryTick((n) => n + 1)}>
+              Coba lagi
+            </button>
+          </div>
         ) : filtered.length === 0 ? (
-          <p style={{ color: '#999', fontSize: 13 }}>Belum ada data penjualan untuk periode ini.</p>
+          <div className="empty-state">
+            <p className="empty-state-title">Belum ada data penjualan untuk periode ini</p>
+          </div>
         ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+          <div className="table-scroll">
+            <table className="data-table">
               <thead>
-                <tr style={{ background: '#FFF3ED' }}>
-                  {['Tanggal', 'Brand', 'GMV', 'Visitor', 'Pesanan', 'Cancel Rate', 'Penjualan Dibatalkan', 'AOV', 'CVR'].map((h) => (
-                    <th key={h} style={{
-                      padding: '8px 10px', color: '#FF6B35', fontWeight: 500, fontSize: 11,
-                      whiteSpace: 'nowrap',
-                      textAlign: h === 'Tanggal' || h === 'Brand' ? 'left' : 'right',
-                      borderBottom: '1px solid #FFE0CC',
-                    }}>{h}</th>
+                <tr>
+                  {['Tanggal', 'Brand', 'GMV', 'Visitor', 'Pesanan', 'Cancel Rate', 'Penjualan Dibatalkan', 'AOV', 'CVR', 'CTR', 'Galpick', 'Customer Baru', 'Repeat', 'Repeat %'].map((h) => (
+                    <th key={h} style={thStyle(h === 'Tanggal' || h === 'Brand' ? 'left' : 'right')}>{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {visibleRows.map((row) => (
-                  <tr key={row.id} style={{ borderBottom: '0.5px solid #FFF3ED' }}>
-                    <td style={{ padding: '7px 10px', color: '#666', whiteSpace: 'nowrap' }}>{row.tanggal}</td>
-                    <td style={{ padding: '7px 10px', color: '#1A1A1A', fontWeight: 500 }}>{row.brand || '-'}</td>
-                    <td style={{ padding: '7px 10px', textAlign: 'right', fontWeight: 600, color: '#1A1A1A', whiteSpace: 'nowrap' }}>
+                  <tr key={row.id}>
+                    <td style={tdStyle('left')}>{row.tanggal}</td>
+                    <td style={tdStyle('left', { strong: true })}>{row.brand || '-'}</td>
+                    <td style={tdStyle('right', { strong: true })}>
                       {fmtRp(row.omzet)}
                     </td>
-                    <td style={{ padding: '7px 10px', textAlign: 'right', color: '#666' }}>
-                      {fmt(pengunjungTokoOf(row.tanggal, visitorRows, scLockDays))}
+                    <td style={tdStyle('right')}>
+                      {fmt(isTiktok ? row.pengunjung_toko : pengunjungTokoOf(row.tanggal, visitorRows, scLockDays))}
                     </td>
-                    <td style={{ padding: '7px 10px', textAlign: 'right', color: '#666' }}>
+                    <td style={tdStyle('right')}>
                       {fmt(row.pesanan_masuk)}
                     </td>
-                    <td style={{
-                      padding: '7px 10px', textAlign: 'right',
-                      color: Number(row.cancel_rate) > 5 ? '#DC2626' : '#666',
-                    }}>
+                    <td style={tdStyle('right', { danger: Number(row.cancel_rate) > 5 })}>
                       {fmtPct(Number(row.cancel_rate || 0).toFixed(2))}
                     </td>
-                    <td style={{
-                      padding: '7px 10px', textAlign: 'right', whiteSpace: 'nowrap',
-                      color: omzetBatalOf(row, filterPesanan) > 0 ? '#DC2626' : '#666',
-                    }}>
+                    <td style={tdStyle('right', { danger: omzetBatalOf(row, filterPesanan) > 0 })}>
                       {fmtRp(omzetBatalOf(row, filterPesanan))}
                     </td>
-                    <td style={{ padding: '7px 10px', textAlign: 'right', color: '#666', whiteSpace: 'nowrap' }}>
-                      {fmtRp(row.aov_order)}
+                    <td style={tdStyle('right')}>
+                      {fmtRp(Number(row.pesanan_masuk) > 0
+                        ? Math.round(Number(row.omzet) / Number(row.pesanan_masuk))
+                        : row.aov_order)}
                     </td>
-                    <td style={{ padding: '7px 10px', textAlign: 'right', color: '#666' }}>
+                    <td style={tdStyle('right')}>
                       {fmtPct((() => {
-                        const vis = pengunjungTokoOf(row.tanggal, visitorRows, scLockDays)
+                        const vis = isTiktok
+                          ? Number(row.pengunjung_toko) || 0
+                          : pengunjungTokoOf(row.tanggal, visitorRows, scLockDays)
                         const orders = Number(row.pesanan_masuk) || 0
                         return vis > 0 ? (orders / vis * 100).toFixed(2) : Number(row.visitor_cvr || 0).toFixed(2)
                       })())}
+                    </td>
+                    <td style={tdStyle('right')}>
+                      {(() => {
+                        if (isTiktok) {
+                          const impressions = Number(row.produk_dilihat_ads) || 0
+                          const clicks = Number(row.produk_diklik_ads) || 0
+                          return impressions > 0 ? fmtPct((clicks / impressions * 100).toFixed(2)) : '—'
+                        }
+                        const day = scLockDays[row.tanggal]
+                        const visitors = Number(day?.pengunjung_toko) || 0
+                        const clicks = Number(day?.produk_diklik) || 0
+                        return visitors > 0 && clicks > 0 ? fmtPct((clicks / visitors * 100).toFixed(2)) : '—'
+                      })()}
+                    </td>
+                    <td style={tdStyle('right')}>
+                      {shopMetrics?.gagalPickup == null ? '—' : fmt(shopMetrics.daily?.[row.tanggal]?.gagalPickup || 0)}
+                    </td>
+                    <td style={tdStyle('right')}>
+                      {shopMetrics?.customersReady ? fmt(shopMetrics.daily?.[row.tanggal]?.newCustomers || 0) : '—'}
+                    </td>
+                    <td style={tdStyle('right')}>
+                      {shopMetrics?.customersReady ? fmt(shopMetrics.daily?.[row.tanggal]?.repeatCustomers || 0) : '—'}
+                    </td>
+                    <td style={tdStyle('right')}>
+                      {(() => {
+                        const day = shopMetrics?.daily?.[row.tanggal]
+                        if (!shopMetrics?.customersReady || !day) return '—'
+                        const total = (Number(day.newCustomers) || 0) + (Number(day.repeatCustomers) || 0)
+                        return total > 0 ? fmtPct(((day.repeatCustomers / total) * 100).toFixed(2)) : fmtPct('0.00')
+                      })()}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
             {visibleRows.length < filtered.length && (
-              <p style={{ margin: '10px 0 0', fontSize: 12, color: '#999', textAlign: 'center' }}>
+              <p style={{ margin: '10px 0 0', fontSize: 12, color: 'var(--text-muted)', textAlign: 'center' }}>
                 Menampilkan {visibleRows.length} dari {filtered.length} baris
               </p>
             )}
           </div>
         )}
-      </div>
+      </SectionCard>
     </div>
   )
 }

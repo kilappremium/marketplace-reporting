@@ -99,15 +99,15 @@ export default function TiktokShopAuthPage() {
 
   return (
     <div style={{ maxWidth: 640, margin: '40px auto', fontFamily: 'sans-serif', padding: '0 16px' }}>
-      <div style={{ background: 'linear-gradient(135deg,#111827,#FE2C55)', borderRadius: 12, padding: '20px 24px', marginBottom: 24, color: '#fff' }}>
-        <p style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>TikTok Shop</p>
+      <div style={{ background: '#111827', borderRadius: 12, padding: '20px 24px', marginBottom: 24, color: '#fff' }}>
+        <p style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>TikTok Shop</p>
         <p style={{ margin: '6px 0 0', fontSize: 13, opacity: 0.85 }}>
           Authorize app marketplace ke Seller Center. Iklan dan live belum ikut.
         </p>
       </div>
 
       <div style={{ background: '#FEF3C7', border: '1px solid #FCD34D', borderRadius: 12, padding: '12px 16px', marginBottom: 16, fontSize: 13, color: '#92400E' }}>
-        <p style={{ margin: '0 0 8px', fontWeight: 700 }}>Login saja belum cukup</p>
+        <p style={{ margin: '0 0 8px', fontWeight: 600 }}>Login saja belum cukup</p>
         <p style={{ margin: '0 0 8px' }}>
           Setelah login akun <b>seller</b> (bukan Partner Center), klik <b>Confirm to install</b> lalu <b>Authorize</b>.
           Browser harus kembali sendiri ke reporting dengan <span style={{ fontFamily: 'monospace' }}>?code=</span> di alamat.
@@ -138,13 +138,13 @@ export default function TiktokShopAuthPage() {
 
       {result?.success ? (
         <div style={{ background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, padding: 20 }}>
-          <p style={{ margin: '0 0 8px', fontWeight: 700 }}>Authorize berhasil</p>
+          <p style={{ margin: '0 0 8px', fontWeight: 600 }}>Authorize berhasil</p>
           <p style={{ margin: '0 0 16px', fontSize: 13, color: '#6B7280' }}>
             Lanjut sync pesanan di laporan TikTok Shop.
           </p>
           <a href="/analytics/tiktok" style={{
             display: 'inline-block', padding: '10px 16px', borderRadius: 8,
-            background: '#FE2C55', color: '#fff', fontWeight: 700, fontSize: 13, textDecoration: 'none',
+            background: '#FE2C55', color: '#fff', fontWeight: 600, fontSize: 13, textDecoration: 'none',
           }}>
             Buka TikTok Shop Report
           </a>
@@ -152,7 +152,7 @@ export default function TiktokShopAuthPage() {
       ) : (
         <>
           <div style={{ background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, padding: 20, marginBottom: 16 }}>
-            <p style={{ margin: '0 0 4px', fontWeight: 700, fontSize: 14 }}>Step 1 — Authorize di TikTok</p>
+            <p style={{ margin: '0 0 4px', fontWeight: 600, fontSize: 14 }}>Langkah 1 — Authorize di TikTok</p>
             <p style={{ margin: '0 0 16px', fontSize: 13, color: '#6B7280' }}>
               Pakai akun seller toko Kilap. Setelah Authorize, TikTok mengembalikan kamu ke halaman ini.
             </p>
@@ -163,11 +163,11 @@ export default function TiktokShopAuthPage() {
               style={{
                 padding: '10px 18px', borderRadius: 8, border: 'none',
                 background: loading ? '#F9A8D4' : '#FE2C55',
-                color: '#fff', fontWeight: 700, fontSize: 13,
+                color: '#fff', fontWeight: 600, fontSize: 13,
                 cursor: loading ? 'default' : 'pointer',
               }}
             >
-              {loading ? 'Membuka TikTok...' : 'Authorize TikTok Shop'}
+              {loading ? 'Membuka TikTok' : 'Authorize TikTok Shop'}
             </button>
             {authUrl ? (
               <p style={{ margin: '12px 0 0', fontSize: 12, wordBreak: 'break-all' }}>
@@ -177,7 +177,7 @@ export default function TiktokShopAuthPage() {
           </div>
 
           <div style={{ background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, padding: 20 }}>
-            <p style={{ margin: '0 0 4px', fontWeight: 700, fontSize: 14 }}>Step 2 — Kalau tidak kembali otomatis</p>
+            <p style={{ margin: '0 0 4px', fontWeight: 600, fontSize: 14 }}>Langkah 2 — Kalau tidak kembali otomatis</p>
             <p style={{ margin: '0 0 12px', fontSize: 13, color: '#6B7280' }}>
               Setelah Authorize, salin alamat di browser (yang ada <span style={{ fontFamily: 'monospace' }}>code=</span>) lalu tempel di sini.
             </p>
@@ -197,7 +197,7 @@ export default function TiktokShopAuthPage() {
                 disabled={loading}
                 style={{
                   marginTop: 12, padding: '10px 18px', borderRadius: 8, border: 'none',
-                  background: '#111827', color: '#fff', fontWeight: 700, fontSize: 13,
+                  background: '#111827', color: '#fff', fontWeight: 600, fontSize: 13,
                   cursor: loading ? 'default' : 'pointer',
                 }}
               >

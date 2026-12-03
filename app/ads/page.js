@@ -10,14 +10,14 @@ import { FilterInlineField, FilterToolbar, FilterToolbarRow } from '../../compon
 import { toastClass } from '../../components/dashboard/toast'
 import { ChartSkeleton, useChartSeries } from '../../components/dashboard/chart-card'
 import {
-  ChevronDown, Eye, Link2, Megaphone, MessageCircle, MousePointerClick, Plus, Receipt, ShoppingBag, ShoppingCart, Sparkles, TriangleAlert, TrendingUp, Upload, Wallet,
+  ChevronDown, Eye, Link2, Megaphone, MessageCircle, MousePointerClick, Plus, Receipt, ShoppingBag, ShoppingCart, TriangleAlert, TrendingUp, Upload, Wallet,
 } from 'lucide-react'
 import { analysisToHtml, reportAnalysisFormat } from '../../lib/ai/reportFormat'
 import ChannelLogo from '../../components/ChannelLogo'
 import { fetchAdsTables, peekAdsTables } from '../../lib/adsTablesQuery'
 const AdsTrendChart = dynamic(
   () => import('./AdsTrendChart'),
-  { ssr: false, loading: () => <ChartSkeleton minHeight={280} /> },
+  { ssr: false, loading: () => <ChartSkeleton minHeight={320} /> },
 )
 
 function localIsoDate(d) {
@@ -413,7 +413,7 @@ export default function AdsPage() {
 
   async function handleSubmit() {
     if (!form.nama_kampanye || !form.tanggal) {
-      setNotif('error:Nama kampanye dan tanggal wajib diisi!')
+      setNotif('error:Nama kampanye dan tanggal wajib diisi')
       return
     }
     setSaving(true)
@@ -423,11 +423,11 @@ export default function AdsPage() {
     const tbl = PLATFORM_CONFIG[formPlatform].table
     if (editId) {
       await supabase.from(tbl).update(payload).eq('id', editId)
-      setNotif('ok:Data berhasil diperbarui!')
+      setNotif('ok:Data diperbarui')
       setEditId(null)
     } else {
       await supabase.from(tbl).insert([payload])
-      setNotif('ok:Data berhasil disimpan!')
+      setNotif('ok:Data disimpan')
     }
     setSaving(false)
     setForm(buildEmpty(formPlatform))
@@ -569,7 +569,7 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
     if (error) {
       setUploadNotif('error:Gagal menyimpan: ' + error.message)
     } else {
-      setUploadNotif('ok:' + uploadPreview.length + ' data berhasil disimpan!')
+      setUploadNotif('ok:' + uploadPreview.length + ' baris disimpan')
       setUploadPreview([])
       fetchAll({ force: true })
       setTimeout(() => { setShowUpload(false); setUploadNotif('') }, 2000)
@@ -687,7 +687,7 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
           </div>
 
           <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: 10, padding: 16, marginBottom: 16 }}>
-            <p style={{ margin: '0 0 10px', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>1. Pilih platform</p>
+            <p style={{ margin: '0 0 10px', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', letterSpacing: 0 }}>1. Pilih platform</p>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
               {Object.entries(PLATFORM_CONFIG).map(([key, pc]) => (
                 <button key={key} onClick={() => { setUploadPlatform(key); setUploadPreview([]); setUploadNotif('') }}
@@ -697,13 +697,13 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
               ))}
             </div>
 
-            <p style={{ margin: '0 0 10px', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>2. Download template</p>
+            <p style={{ margin: '0 0 10px', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', letterSpacing: 0 }}>2. Download template</p>
             <button onClick={() => downloadTemplate(uploadPlatform)}
               style={{ padding: '8px 18px', borderRadius: 8, fontSize: 13, border: '1px solid var(--border-default)', background: 'var(--bg-surface)', cursor: 'pointer', color: 'var(--text-secondary)', marginBottom: 16 }}>
               ⬇ Download template {PLATFORM_CONFIG[uploadPlatform].label}
             </button>
 
-            <p style={{ margin: '0 0 10px', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>3. Upload file yang sudah diisi</p>
+            <p style={{ margin: '0 0 10px', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', letterSpacing: 0 }}>3. Upload file yang sudah diisi</p>
             <input type="file" accept=".xlsx,.xls" onChange={handleFileUpload}
               style={{ fontSize: 13, color: 'var(--text-secondary)' }} />
           </div>
@@ -722,7 +722,7 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
                   <thead>
                     <tr style={{ background: 'var(--bg-elevated)', position: 'sticky', top: 0 }}>
                       {Object.keys(uploadPreview[0]).map(k => (
-                        <th key={k} style={{ padding: '6px 10px', textAlign: 'left', color: 'var(--accent-primary)', fontWeight: 500, whiteSpace: 'nowrap', borderBottom: '1px solid var(--border-default)' }}>{k}</th>
+                        <th key={k} style={{ padding: '6px 10px', textAlign: 'left', color: 'var(--text-muted)', fontWeight: 500, whiteSpace: 'nowrap', borderBottom: '1px solid var(--border-default)' }}>{k}</th>
                       ))}
                     </tr>
                   </thead>
@@ -758,7 +758,7 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
 
           {/* Pilih platform PERTAMA */}
           <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: 10, padding: 16, marginBottom: 20 }}>
-            <p style={{ margin: '0 0 10px', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>1. Pilih platform terlebih dahulu</p>
+            <p style={{ margin: '0 0 10px', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', letterSpacing: 0 }}>1. Pilih platform terlebih dahulu</p>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               {Object.entries(PLATFORM_CONFIG).map(([key, pc]) => (
                 <button key={key} onClick={() => handlePlatformChange(key)}
@@ -770,7 +770,7 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
           </div>
 
           {/* Info dasar */}
-          <p style={{ margin: '0 0 10px', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>2. Informasi kampanye</p>
+          <p style={{ margin: '0 0 10px', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', letterSpacing: 0 }}>2. Informasi kampanye</p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: 12, marginBottom: 20 }}>
             {[
               { label: 'Tanggal *', name: 'tanggal', type: 'date' },
@@ -812,19 +812,19 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
           </div>
 
           {/* Metrik per platform */}
-          <p style={{ margin: '0 0 10px', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+          <p style={{ margin: '0 0 10px', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', letterSpacing: 0 }}>
             3. Metrik {PLATFORM_CONFIG[formPlatform].label}
           </p>
           {PLATFORM_CONFIG[formPlatform].fields.map(section => (
             <div key={section.section} style={{ marginBottom: 16 }}>
-              <p style={{ margin: '0 0 8px', fontSize: 11, fontWeight: 600, color: 'var(--accent-primary)', textTransform: 'uppercase', letterSpacing: '0.06em', background: 'var(--bg-elevated)', padding: '4px 10px', borderRadius: 4, display: 'inline-block' }}>{section.section}</p>
+              <p style={{ margin: '0 0 8px', fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)', letterSpacing: 0, background: 'var(--bg-elevated)', padding: '4px 10px', borderRadius: 8, display: 'inline-block' }}>{section.section}</p>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: 10 }}>
                 {section.fields.map(f => (
                   <div key={f.name}>
                     <label style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 500, display: 'block', marginBottom: 5 }}>{f.label}</label>
                     <input type="number" name={f.name} value={form[f.name] || ''} onChange={handleChange} onBlur={handleBlur}
                       readOnly={f.auto} placeholder={f.auto ? 'otomatis' : '0'}
-                      style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid var(--border-default)', fontSize: 13, color: f.auto ? 'var(--accent-primary)' : 'var(--text-primary)', background: f.auto ? 'var(--bg-elevated)' : 'var(--bg-surface)', boxSizing: 'border-box' }} />
+                      style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid var(--border-default)', fontSize: 13, color: f.auto ? 'var(--text-muted)' : 'var(--text-primary)', background: f.auto ? 'var(--bg-elevated)' : 'var(--bg-surface)', boxSizing: 'border-box' }} />
                   </div>
                 ))}
               </div>
@@ -948,7 +948,7 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
           border:'1px solid var(--border-default)',
           borderLeft:'4px solid var(--accent-primary)',
           borderRadius:10, padding:'14px 18px', marginBottom:20 }}>
-          <p style={{ margin:'0 0 8px', fontWeight:700,
+          <p style={{ margin:'0 0 8px', fontWeight: 600,
             fontSize:13, color: 'var(--text-primary)', display:'flex', alignItems:'center', gap:6 }}>
             <TriangleAlert size={14} strokeWidth={2.2} /> {anomaliAds.length} anomali terdeteksi minggu ini
           </p>
@@ -989,12 +989,11 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
       <div className="glass-box" style={{ padding:20, marginBottom:20 }}>
         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16, flexWrap:'wrap', gap:10 }}>
           <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-            <div style={{ width:32, height:32, borderRadius:8, background: 'var(--accent-primary)', color: 'var(--primary-foreground)', display:'flex', alignItems:'center', justifyContent:'center' }}><Sparkles size={16} strokeWidth={2.2} /></div>
             <div>
-              <p style={{ margin:0, fontWeight:700, fontSize:14, color: 'var(--text-primary)' }}>
-                Ringkasan AI
+              <p style={{ margin:0, fontWeight: 600, fontSize:14, color: 'var(--text-primary)' }}>
+                Analisis iklan
               </p>
-              <p style={{ margin:0, fontSize:11, color: 'var(--accent-primary)' }}>
+              <p style={{ margin:0, fontSize:11, color: 'var(--text-muted)' }}>
                 {filterStart} – {filterEnd}
               </p>
             </div>
@@ -1010,10 +1009,10 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
             {aiLoading ? (
               <>
                 <span style={{ width:14, height:14, borderRadius:'50%', border:'2px solid var(--accent-primary)', borderTop:'2px solid var(--accent-primary)', animation:'spin 1s linear infinite', display:'inline-block' }}/>
-                Menganalisis...
+                Menyusun
               </>
             ) : (
-              <><Sparkles size={14} strokeWidth={2.2} /> {aiText ? 'Perbarui' : 'Generate'} Analisis</>
+              <>{aiText ? 'Perbarui analisis' : 'Buat analisis'}</>
             )}
           </button>
         </div>
@@ -1022,7 +1021,7 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
 
         {!aiText && !aiLoading && (
           <div style={{ textAlign:'center', padding:'20px 0', border:'1px dashed var(--border-default)', borderRadius:10, background:'rgba(243,228,251,0.45)' }}>
-            <p style={{ fontSize:13, color: 'var(--accent-primary)', margin:0 }}>Generate analisis untuk ringkasan metrik iklan.</p>
+            <p style={{ fontSize:13, color: 'var(--text-muted)', margin:0 }}>Buat analisis untuk ringkasan iklan periode ini</p>
           </div>
         )}
 
@@ -1040,19 +1039,19 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
         <div onClick={() => setChatOpen(o => !o)}
           style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'16px 20px', cursor:'pointer', userSelect:'none', background: chatOpen ? 'rgba(243,228,251,0.45)' : 'transparent', borderBottom: chatOpen ? '1px solid var(--border-default)' : 'none' }}>
           <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-            <div style={{ width:32, height:32, borderRadius:8, background: 'var(--accent-primary)', color: 'var(--primary-foreground)', display:'flex', alignItems:'center', justifyContent:'center' }}><MessageCircle size={16} strokeWidth={2.2} /></div>
+            <span style={{ color: 'var(--text-muted)', display: 'inline-flex' }}><MessageCircle /></span>
             <div>
-              <p style={{ margin:0, fontWeight:700, fontSize:14, color: 'var(--text-primary)' }}>Tanya AI tentang data {PLATFORM_CONFIG[activeTab].label}</p>
+              <p style={{ margin:0, fontWeight: 600, fontSize:14, color: 'var(--text-primary)' }}>Tanya data {PLATFORM_CONFIG[activeTab].label}</p>
               <p style={{ margin:0, fontSize:11, color: 'var(--text-muted)' }}>
-                {chatMessages.length > 0 ? `${Math.floor(chatMessages.length/2)} pertanyaan dijawab` : 'Klik untuk mulai tanya jawab'}
+                {chatMessages.length > 0 ? `${Math.floor(chatMessages.length/2)} pertanyaan dijawab` : 'Berdasarkan metrik yang tampil'}
               </p>
             </div>
           </div>
           <div style={{ display:'flex', alignItems:'center', gap:8 }}>
             {chatMessages.length > 0 && (
               <button onClick={e => { e.stopPropagation(); setChatMessages([]); setChatInput('') }}
-                style={{ fontSize:11, padding:'3px 10px', borderRadius:6, border:'1px solid var(--border-default)', background: 'var(--bg-surface)', color: 'var(--accent-primary)', cursor:'pointer' }}>
-                Reset chat
+                style={{ fontSize:11, padding:'3px 10px', borderRadius:6, border:'1px solid var(--border-default)', background: 'var(--bg-surface)', color: 'var(--text-secondary)', cursor:'pointer' }}>
+                Hapus percakapan
               </button>
             )}
             <ChevronDown size={18} strokeWidth={2.2} style={{ color: 'var(--text-primary)', transition:'transform 0.2s', transform: chatOpen ? 'rotate(180deg)' : 'rotate(0deg)' }} />
@@ -1078,7 +1077,7 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
                       'Bandingkan performa vs periode lalu',
                     ].map(q => (
                       <button key={q} onClick={() => setChatInput(q)}
-                        style={{ fontSize:12, padding:'6px 14px', borderRadius:20, border:'1px solid var(--border-default)', background: 'var(--bg-elevated)', color: 'var(--accent-primary)', cursor:'pointer' }}>
+                        style={{ fontSize:12, padding:'6px 14px', borderRadius:10, border:'1px solid var(--border-default)', background: 'var(--bg-elevated)', color: 'var(--text-secondary)', cursor:'pointer' }}>
                         {q}
                       </button>
                     ))}
@@ -1089,9 +1088,6 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
               {/* Pesan */}
               {chatMessages.map((msg, i) => (
                 <div key={i} style={{ display:'flex', justifyContent: msg.role === 'user' ? 'flex-end' : 'flex-start' }}>
-                  {msg.role === 'assistant' && (
-                    <div style={{ width:28, height:28, borderRadius:6, background: 'var(--accent-primary)', color: 'var(--primary-foreground)', display:'flex', alignItems:'center', justifyContent:'center', marginRight:8, flexShrink:0, alignSelf:'flex-end' }}><Sparkles size={14} strokeWidth={2.2} /></div>
-                  )}
                   <div style={{
                     maxWidth:'75%', padding:'10px 14px',
                     borderRadius: msg.role === 'user' ? '12px 12px 2px 12px' : '12px 12px 12px 2px',
@@ -1108,7 +1104,7 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
                     }}
                   />
                   {msg.role === 'user' && (
-                    <div style={{ width:28, height:28, borderRadius:6, background: 'var(--bg-elevated)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:12, marginLeft:8, flexShrink:0, alignSelf:'flex-end', color: 'var(--accent-primary)', fontWeight:700 }}>K</div>
+                    <div style={{ width:28, height:28, borderRadius:6, background: 'var(--bg-elevated)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:12, marginLeft:8, flexShrink:0, alignSelf:'flex-end', color: 'var(--accent-primary)', fontWeight: 600 }}>K</div>
                   )}
                 </div>
               ))}
@@ -1116,11 +1112,8 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
               {/* Loading */}
               {chatLoading && (
                 <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-                  <div style={{ width:28, height:28, borderRadius:6, background: 'var(--accent-primary)', color: 'var(--primary-foreground)', display:'flex', alignItems:'center', justifyContent:'center' }}><Sparkles size={14} strokeWidth={2.2} /></div>
-                  <div style={{ padding:'10px 14px', borderRadius:'12px 12px 12px 2px', background: 'var(--bg-elevated)', border:'1px solid var(--border-default)', display:'flex', gap:4, alignItems:'center' }}>
-                    {[0,1,2].map(i => (
-                      <div key={i} style={{ width:6, height:6, borderRadius:'50%', background: 'var(--accent-primary)', animation:'pulse 1.2s ease-in-out infinite', animationDelay:`${i*0.2}s` }}/>
-                    ))}
+                  <div style={{ padding:'10px 14px', borderRadius:'12px 12px 12px 2px', background: 'var(--bg-elevated)', border:'1px solid var(--border-default)', fontSize:12, color: 'var(--text-muted)' }}>
+                    Menjawab…
                   </div>
                 </div>
               )}
@@ -1133,7 +1126,7 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
                 value={chatInput}
                 onChange={e => setChatInput(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat() } }}
-                placeholder="Tanya tentang performa iklan... (Enter untuk kirim)"
+                placeholder="Tanya performa iklan"
                 rows={2}
                 style={{ flex:1, padding:'10px 14px', borderRadius:10, border:'1px solid var(--border-default)', fontSize:13, color: 'var(--text-primary)', background: 'var(--bg-surface)', outline:'none', resize:'none', fontFamily:'inherit', lineHeight:1.5 }}
               />
@@ -1217,7 +1210,7 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
                                 : undefined,
                             })}>
                               {col.key === 'status'
-                                ? <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 20, background: sb.bg, color: sb.text, fontWeight: 500 }}>{sb.label}</span>
+                                ? <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 8, background: sb.bg, color: sb.text, fontWeight: 500 }}>{sb.label}</span>
                                 : col.fmt(row[col.key])}
                             </td>
                           ))}
@@ -1315,7 +1308,6 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
       )}
       <style>{`
         @keyframes spin { to { transform: rotate(360deg) } }
-        @keyframes pulse { 0%,100%{opacity:0.3;transform:scale(0.8)} 50%{opacity:1;transform:scale(1)} }
       `}</style>
     </div>
   )

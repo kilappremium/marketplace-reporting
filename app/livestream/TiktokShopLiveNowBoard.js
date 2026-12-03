@@ -354,7 +354,7 @@ const LivePreview = memo(function LivePreview({
       ) : (
         <div className="live-empty">Menyiapkan live…</div>
       )}
-      {isLive ? <span className="live-badge">LIVE</span> : null}
+      {isLive ? <span className="live-badge">Live</span> : null}
       {isLive ? (
         <div className="live-audio" role="group" aria-label="Suara live">
           <button
@@ -549,10 +549,10 @@ export default function TiktokShopLiveNowBoard() {
           z-index: 2;
           background: var(--status-danger);
           color: var(--text-inverse);
-          font-size: 10px;
-          font-weight: 800;
-          letter-spacing: 0.08em;
-          border-radius: 999px;
+          font-size: 11px;
+          font-weight: 500;
+          letter-spacing: 0;
+          border-radius: 8px;
           padding: 4px 8px;
         }
         .live-audio {
@@ -563,7 +563,7 @@ export default function TiktokShopLiveNowBoard() {
           display: inline-flex;
           gap: 4px;
           padding: 3px;
-          border-radius: 999px;
+          border-radius: 10px;
           background: rgba(37, 10, 51, 0.78);
         }
         .live-audio-btn {
@@ -573,11 +573,11 @@ export default function TiktokShopLiveNowBoard() {
           color: var(--kilap-purple-background);
           font: inherit;
           font-size: 11px;
-          font-weight: 700;
+          font-weight: 600;
           display: inline-flex;
           align-items: center;
           gap: 4px;
-          border-radius: 999px;
+          border-radius: 8px;
           padding: 6px 8px;
           cursor: pointer;
         }
@@ -591,11 +591,11 @@ export default function TiktokShopLiveNowBoard() {
           bottom: 10px;
           z-index: 2;
           font-size: 11px;
-          font-weight: 700;
+          font-weight: 600;
           color: #fff;
           text-decoration: none;
           background: rgba(37, 10, 51, 0.72);
-          border-radius: 999px;
+          border-radius: 10px;
           padding: 6px 10px;
         }
         .live-actions {
@@ -607,10 +607,10 @@ export default function TiktokShopLiveNowBoard() {
           flex: 1;
           text-align: center;
           text-decoration: none;
-          border-radius: 999px;
+          border-radius: 10px;
           padding: 8px 10px;
           font-size: 12px;
-          font-weight: 700;
+          font-weight: 600;
           cursor: pointer;
         }
         @media (max-width: 1279px) {
@@ -631,14 +631,11 @@ export default function TiktokShopLiveNowBoard() {
                 borderRadius: 99,
                 background: liveCount ? 'var(--status-negative)' : 'var(--border-default)',
               }} />
-              <p style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>Live realtime</p>
+              <p style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>Live realtime</p>
               <span style={{
                 fontSize: 11,
-                fontWeight: 700,
+                fontWeight: 500,
                 color: liveCount ? 'var(--status-negative)' : ui.muted,
-                background: liveCount ? 'var(--status-negative-bg)' : 'var(--bg-elevated)',
-                borderRadius: 999,
-                padding: '3px 8px',
               }}>
                 {liveCount} on-air
               </span>
@@ -654,7 +651,7 @@ export default function TiktokShopLiveNowBoard() {
               padding: '8px 14px',
               borderRadius: 8,
               fontSize: 12,
-              fontWeight: 700,
+              fontWeight: 600,
               border: '1px solid var(--border-default)',
               color: ui.ink,
               textDecoration: 'none',
@@ -666,7 +663,7 @@ export default function TiktokShopLiveNowBoard() {
               padding: '8px 14px',
               borderRadius: 8,
               fontSize: 12,
-              fontWeight: 700,
+              fontWeight: 600,
               cursor: liveLoading ? 'default' : 'pointer',
               border: '1px solid var(--status-negative)',
               background: 'var(--bg-surface)',
@@ -702,12 +699,12 @@ export default function TiktokShopLiveNowBoard() {
                     onUnmute={() => setUnmutedAccount(account)}
                   />
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'baseline' }}>
-                    <p style={{ margin: 0, fontSize: 16, fontWeight: 800 }}>{account}</p>
-                    <span style={{ fontSize: 12, fontWeight: 800, color: 'var(--status-negative)', fontVariantNumeric: 'tabular-nums' }}>
+                    <p style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{account}</p>
+                    <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--status-negative)', fontVariantNumeric: 'tabular-nums' }}>
                       {pending ? '—' : formatClock(elapsedSeconds(live, now))}
                     </span>
                   </div>
-                  <p style={{ margin: '4px 0 0', fontSize: 13, fontWeight: 700, color: 'var(--status-negative)' }}>
+                  <p style={{ margin: '4px 0 0', fontSize: 13, fontWeight: 600, color: 'var(--status-negative)' }}>
                     {hostNow ? `Host ${hostNow}` : 'Host belum terjadwal'}
                   </p>
                   <p style={{ margin: '2px 0 0', fontSize: 12, color: ui.muted, lineHeight: 1.4 }}>
@@ -720,8 +717,8 @@ export default function TiktokShopLiveNowBoard() {
                       { label: 'Penonton', value: pending ? '—' : fmt(live.viewers) },
                     ].map((metric) => (
                       <div key={metric.label}>
-                        <p style={{ margin: 0, fontSize: 10, color: ui.muted, fontWeight: 600 }}>{metric.label}</p>
-                        <p style={{ margin: '2px 0 0', fontSize: 14, fontWeight: 800 }}>{metric.value}</p>
+                        <p style={{ margin: 0, fontSize: 11, color: ui.muted, fontWeight: 500 }}>{metric.label}</p>
+                        <p style={{ margin: '2px 0 0', fontSize: 14, fontWeight: 600 }}>{metric.value}</p>
                       </div>
                     ))}
                   </div>

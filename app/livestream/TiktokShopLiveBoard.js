@@ -13,14 +13,20 @@ import {
   TIKTOK_SHOP_ACCOUNTS,
   TIKTOK_SHOP_SHIFT_OPTIONS,
   accountKeyOf,
+  accountLabelOf,
   allRosterHosts,
   attributeTiktokShopLive,
   mergeHostOverrides,
+  parseSessionKey,
   parseTiktokShopLiveMarker,
   liveTimeRange,
   groupAttributedSessions,
+  shiftWindowOnDate,
+  shortShiftLabel,
+  sliceSessionKey,
   summarizeHosts,
 } from '../../lib/tiktokShopLiveRoster'
+import { shiftHoursOf } from '../../lib/liveMetrics'
 import LiveNav from './LiveNav'
 import LiveMetricsPanel from './LiveMetricsPanel'
 import ExportButtons from '../../components/ExportButtons'
@@ -125,7 +131,30 @@ function wibDayStart(iso) {
   return Number.isFinite(ms) ? Math.floor(ms / 1000) : 0
 }
 
-function minuteTargetsFor(rows, filterStart, filterEnd) {
+function sessionTimeWindow(session) {
+  if (!session?.date) return null
+  const rosterWindow = shiftWindowOnDate(session.date, session.shiftKey)
+  if (rosterWindow) return rosterWindow
+  const { from, to } = shiftHoursOf(session.shiftKey)
+  const midnight = wibDayStart(session.date)
+  if (!midnight) return null
+  return {
+    start: midnight + Math.round(from * 3600),
+    end: midnight + Math.round(to * 3600),
+  }
+}
+
+function liveOverlapsSession(row, session) {
+  if (!session) return false
+  const account = accountKeyOf(row?.nama_host)
+  if (session.accountKey && account && account !== session.accountKey) return false
+  const range = liveTimeRange(row)
+  const window = sessionTimeWindow(session)
+  if (!window || range.end <= range.start) return false
+  return range.start < window.end && range.end > window.start
+}
+
+function minuteTargetsFor(rows, filterStart, filterEnd, session) {
   const from = filterStart ? wibDayStart(filterStart) : 0
   const to = filterEnd ? wibDayStart(filterEnd) + 86400 : 0
   const lives = []
@@ -138,13 +167,22 @@ function minuteTargetsFor(rows, filterStart, filterEnd) {
       Number(row?.durasi_jam) || 0,
       range.end > range.start ? (range.end - range.start) / 3600 : 0,
     )
-    if (duration < 5) continue
+    const forceShort = duration < 5 && liveOverlapsSession(row, session)
+    if (duration < 5 && !forceShort) continue
     if (from && to && (range.end <= from || range.start >= to)) continue
     seen.add(marker.id)
     lives.push({ id: marker.id, end: marker.end || range.end || 0, duration })
   }
   lives.sort((a, b) => b.duration - a.duration)
   return lives
+}
+
+function sessionOptionLabel(slice) {
+  const date = slice.date || sliceDate(slice) || ''
+  const shift = shortShiftLabel(slice.shiftKey) || 'Sesi'
+  const account = slice.accountLabel || accountLabelOf(slice.accountKey) || '—'
+  const host = slice.hostName || '—'
+  return `${date} · ${account} · ${shift} · ${host}`
 }
 
 export default function TiktokShopLiveBoard() {
@@ -159,6 +197,7 @@ export default function TiktokShopLiveBoard() {
   const [filterHost, setFilterHost] = useState('')
   const [filterAccount, setFilterAccount] = useState('')
   const [filterShift, setFilterShift] = useState('')
+  const [filterSession, setFilterSession] = useState('')
   const [liveNow, setLiveNow] = useState([])
   const [dailyHosts, setDailyHosts] = useState([])
   const [shopLive, setShopLive] = useState(null)
@@ -188,7 +227,18 @@ export default function TiktokShopLiveBoard() {
 
   useEffect(() => {
     setSessionPage(1)
-  }, [filterStart, filterEnd, filterHost, filterAccount, filterShift])
+  }, [filterStart, filterEnd, filterHost, filterAccount, filterShift, filterSession])
+
+  useEffect(() => {
+    if (!filterSession) return
+    const selected = parseSessionKey(filterSession)
+    if (!selected) {
+      setFilterSession('')
+      return
+    }
+    if (filterStart && selected.date < filterStart) setFilterSession('')
+    else if (filterEnd && selected.date > filterEnd) setFilterSession('')
+  }, [filterStart, filterEnd, filterSession])
 
   async function loadRows({ force = false } = {}) {
     setLoading(true)
@@ -239,9 +289,10 @@ export default function TiktokShopLiveBoard() {
   }, [])
 
   const hostOverrides = useMemo(() => mergeHostOverrides(dailyHosts), [dailyHosts])
+  const selectedSession = useMemo(() => parseSessionKey(filterSession), [filterSession])
   const minuteTargets = useMemo(
-    () => minuteTargetsFor(rows, filterStart, filterEnd),
-    [rows, filterStart, filterEnd],
+    () => minuteTargetsFor(rows, filterStart, filterEnd, selectedSession),
+    [rows, filterStart, filterEnd, selectedSession],
   )
   const minutesLoading = minuteTargets.length > 0 && minuteState !== 'ready' && minuteState !== 'error'
   const attributed = useMemo(() => {
@@ -291,8 +342,25 @@ export default function TiktokShopLiveBoard() {
   }, [attributed, filterStart, filterEnd, filterAccount, filterShift])
 
   const filteredSlices = useMemo(() => {
-    if (!filterHost) return periodSlices
-    return periodSlices.filter((slice) => slice.hostName === filterHost)
+    return periodSlices.filter((slice) => {
+      if (filterHost && slice.hostName !== filterHost) return false
+      if (filterSession && sliceSessionKey(slice) !== filterSession) return false
+      return true
+    })
+  }, [periodSlices, filterHost, filterSession])
+  const sessionOptions = useMemo(() => {
+    const source = filterHost
+      ? periodSlices.filter((slice) => slice.hostName === filterHost)
+      : periodSlices
+    const byKey = new Map()
+    for (const slice of source) {
+      const key = sliceSessionKey(slice)
+      if (!key || byKey.has(key)) continue
+      byKey.set(key, slice)
+    }
+    return [...byKey.entries()]
+      .sort((a, b) => String(b[1].date || '').localeCompare(String(a[1].date || '')))
+      .slice(0, 80)
   }, [periodSlices, filterHost])
 
   const sessionRows = useMemo(
@@ -320,7 +388,21 @@ export default function TiktokShopLiveBoard() {
     () => (filterStart && filterEnd ? previousComparisonRange(filterStart, filterEnd) : null),
     [filterStart, filterEnd],
   )
-  const shopWide = !filterHost && !filterAccount && !filterShift
+  const shopWide = !filterHost && !filterAccount && !filterShift && !filterSession
+  const sessionWindows = useMemo(() => {
+    if (shopWide) return null
+    const merged = []
+    const sorted = filteredSlices
+      .map((slice) => sessionTimeWindow({ date: sliceDate(slice), shiftKey: slice.shiftKey }))
+      .filter((item) => item && item.end > item.start)
+      .sort((a, b) => a.start - b.start)
+    for (const window of sorted) {
+      const last = merged[merged.length - 1]
+      if (last && window.start <= last.end + 60) last.end = Math.max(last.end, window.end)
+      else merged.push({ ...window })
+    }
+    return merged
+  }, [shopWide, filteredSlices])
   useEffect(() => {
     if (!filterStart || !filterEnd) {
       setShopLive(null)
@@ -369,10 +451,16 @@ export default function TiktokShopLiveBoard() {
       if (filterHost && slice.hostName !== filterHost) return false
       if (filterAccount && slice.accountKey !== filterAccount) return false
       if (filterShift && slice.shiftKey !== filterShift) return false
+      if (filterSession) {
+        const selected = parseSessionKey(filterSession)
+        if (!selected || slice.hostName !== selected.hostName) return false
+        if (selected.accountKey && slice.accountKey !== selected.accountKey) return false
+        if (selected.shiftKey && slice.shiftKey !== selected.shiftKey) return false
+      }
       return true
     })
     return groupAttributedSessions(prevSlices, { perDay: true })
-  }, [attributed, prevRange, filterHost, filterAccount, filterShift])
+  }, [attributed, prevRange, filterHost, filterAccount, filterShift, filterSession])
   const hostSummary = useMemo(() => summarizeHosts(filteredSlices), [filteredSlices])
   const hostOptions = useMemo(() => {
     const names = new Set(periodSlices.map((slice) => slice.hostName).filter(Boolean))
@@ -407,7 +495,7 @@ export default function TiktokShopLiveBoard() {
           marginBottom: 16,
           color: 'var(--status-negative)',
           fontSize: 13,
-          fontWeight: 700,
+          fontWeight: 600,
         }}>
           <span>{liveNow.length} live sedang berjalan · buka preview realtime</span>
           <span>→</span>
@@ -445,7 +533,9 @@ export default function TiktokShopLiveBoard() {
                 )
               })}
             </div>
-            <span className="filter-toolbar-meta">{hostSummary.length} host · {sessionRows.length} sesi</span>
+            <span className="filter-toolbar-meta">
+              {filterSession ? '1 sesi dipilih' : `${hostSummary.length} host · ${sessionRows.length} sesi`}
+            </span>
           </div>
           <div className="filter-toolbar-actions">
             <ExportButtons
@@ -468,21 +558,33 @@ export default function TiktokShopLiveBoard() {
         <FilterToolbarRow>
           <div className="filter-toolbar-zone">
             <FilterInlineField id="tts-filter-host" label="Host">
-              <select id="tts-filter-host" value={filterHost} onChange={(e) => setFilterHost(e.target.value)}>
+              <select id="tts-filter-host" value={filterHost} onChange={(e) => { setFilterHost(e.target.value); setFilterSession('') }}>
                 <option value="">Semua host</option>
                 {hostOptions.map((host) => <option key={host} value={host}>{host}</option>)}
               </select>
             </FilterInlineField>
             <FilterInlineField id="tts-filter-account" label="Akun">
-              <select id="tts-filter-account" value={filterAccount} onChange={(e) => setFilterAccount(e.target.value)}>
+              <select id="tts-filter-account" value={filterAccount} onChange={(e) => { setFilterAccount(e.target.value); setFilterSession('') }}>
                 <option value="">Semua akun</option>
                 {TIKTOK_SHOP_ACCOUNTS.map((account) => <option key={account.key} value={account.key}>{account.label}</option>)}
               </select>
             </FilterInlineField>
             <FilterInlineField id="tts-filter-shift" label="Shift">
-              <select id="tts-filter-shift" value={filterShift} onChange={(e) => setFilterShift(e.target.value)}>
+              <select id="tts-filter-shift" value={filterShift} onChange={(e) => { setFilterShift(e.target.value); setFilterSession('') }}>
                 <option value="">Semua shift</option>
                 {TIKTOK_SHOP_SHIFT_OPTIONS.map((shift) => <option key={shift} value={shift}>{shift}</option>)}
+              </select>
+            </FilterInlineField>
+            <FilterInlineField id="tts-filter-sesi" label="Sesi">
+              <select
+                id="tts-filter-sesi"
+                value={filterSession}
+                onChange={(e) => setFilterSession(e.target.value)}
+              >
+                <option value="">Semua sesi</option>
+                {sessionOptions.map(([key, slice]) => (
+                  <option key={key} value={key}>{sessionOptionLabel(slice)}</option>
+                ))}
               </select>
             </FilterInlineField>
           </div>
@@ -494,6 +596,7 @@ export default function TiktokShopLiveBoard() {
                 setFilterHost('')
                 setFilterAccount('')
                 setFilterShift('')
+                setFilterSession('')
                 applyPeriod('month')
               }}
             >
@@ -516,6 +619,7 @@ export default function TiktokShopLiveBoard() {
             official={shopWide ? shopLive : null}
             officialPrev={shopWide ? shopLivePrev : null}
             days={rangeDayCount(filterStart, filterEnd)}
+            windows={shopWide ? null : sessionWindows}
           />
           {live24 > 0 && (
             <p style={{ margin: '-8px 0 16px', fontSize: 12, color: ui.muted }}>
@@ -524,9 +628,12 @@ export default function TiktokShopLiveBoard() {
           )}
 
           <div style={{ ...ui.card, padding: 20, marginBottom: 20 }}>
-            <p style={{ margin: '0 0 4px', fontWeight: 700, fontSize: 14 }}>Performa per host</p>
+            <p style={{ margin: '0 0 4px', fontWeight: 600, fontSize: 14 }}>Performa per host</p>
             <p style={{ margin: '0 0 16px', fontSize: 12, color: ui.muted }}>
-              {filterHost || 'Semua host'} · {filterAccount || 'Semua akun'} · {filterShift || 'Semua shift'} · {filterStart} s/d {filterEnd}
+              {filterSession
+                ? sessionOptionLabel(selectedSession || {})
+                : `${filterHost || 'Semua host'} · ${filterAccount || 'Semua akun'} · ${filterShift || 'Semua shift'}`}
+              {' · '}{filterStart} s/d {filterEnd}
             </p>
             {hostSummary.length === 0 ? (
               <p style={{ color: ui.muted, fontSize: 13 }}>Tidak ada omzet untuk filter ini.</p>
@@ -550,17 +657,17 @@ export default function TiktokShopLiveBoard() {
                   </thead>
                   <tbody>
                     {hostSummary.map((row) => (
-                      <tr key={`${row.hostName}|${row.accountKey}|${row.shiftKey}`} onClick={() => setFilterHost(filterHost === row.hostName ? '' : row.hostName)} style={{
+                      <tr key={`${row.hostName}|${row.accountKey}|${row.shiftKey}`} onClick={() => { setFilterHost(filterHost === row.hostName ? '' : row.hostName); setFilterSession('') }} style={{
                         borderBottom: `1px solid ${ui.line}`,
                         background: filterHost === row.hostName ? 'var(--bg-active)' : 'transparent',
                         cursor: 'pointer',
                       }}>
-                        <td style={{ padding: '10px 12px', fontWeight: 700 }}>{row.hostName}</td>
+                        <td style={{ padding: '10px 12px', fontWeight: 600 }}>{row.hostName}</td>
                         <td style={{ padding: '10px 12px' }}>{row.accountLabel}</td>
                         <td style={{ padding: '10px 12px', fontSize: 12, color: ui.muted }}>{row.shiftLabel}</td>
                         <td style={{ padding: '10px 12px', textAlign: 'right' }}>{fmt(row.sessions)}</td>
                         <td style={{ padding: '10px 12px', textAlign: 'right' }}>{Number(row.hours || 0).toFixed(1)}</td>
-                        <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 700 }}>{fmtRp(Math.round(row.gmv))}</td>
+                        <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 600 }}>{fmtRp(Math.round(row.gmv))}</td>
                         <td style={{ padding: '10px 12px', textAlign: 'right' }}>{fmtPct(totalGmv ? (row.gmv / totalGmv) * 100 : 0)}</td>
                         <td style={{ padding: '10px 12px', textAlign: 'right' }}>{fmt(row.pesanan)}</td>
                         <td style={{ padding: '10px 12px', textAlign: 'right' }}>{fmt(row.penonton)}</td>
@@ -573,7 +680,10 @@ export default function TiktokShopLiveBoard() {
           </div>
 
           <div style={{ ...ui.card, padding: 20 }}>
-            <p style={{ margin: '0 0 16px', fontWeight: 700, fontSize: 14 }}>Daftar sesi</p>
+            <p style={{ margin: '0 0 4px', fontWeight: 600, fontSize: 14 }}>Daftar sesi</p>
+            <p style={{ margin: '0 0 16px', fontSize: 12, color: ui.muted }}>
+              Klik baris untuk kunci performa host di jam sesi itu.
+            </p>
             {sessionRows.length === 0 ? (
               <p style={{ color: ui.muted, fontSize: 13 }}>Belum ada data live untuk filter ini.</p>
             ) : (
@@ -596,23 +706,30 @@ export default function TiktokShopLiveBoard() {
                   </thead>
                   <tbody>
                     {pagedSessions.map((row) => (
-                      <tr key={`${row.id || row.bukti_screenshot}|${row.tanggal}|${row.shiftLabel}|${row.hostLabel}`} style={{
-                        borderBottom: `1px solid ${ui.line}`,
-                        background: rowIsLive(row, liveNow) ? 'var(--status-danger-bg)' : 'transparent',
-                      }}>
+                      <tr
+                        key={`${row.id || row.bukti_screenshot}|${row.tanggal}|${row.shiftLabel}|${row.hostLabel}`}
+                        onClick={() => setFilterSession(filterSession === row.sessionKey ? '' : (row.sessionKey || ''))}
+                        style={{
+                          borderBottom: `1px solid ${ui.line}`,
+                          background: filterSession && row.sessionKey === filterSession
+                            ? 'var(--bg-active)'
+                            : rowIsLive(row, liveNow) ? 'var(--status-danger-bg)' : 'transparent',
+                          cursor: row.sessionKey ? 'pointer' : 'default',
+                        }}
+                      >
                         <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>{row.tanggal}</td>
                         <td style={{ padding: '10px 12px', fontWeight: 600 }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                             {row.hostLabel || row.nama_host}
                             {rowIsLive(row, liveNow) && (
                               <span style={{
-                                fontSize: 10,
-                                fontWeight: 800,
+                                fontSize: 11,
+                                fontWeight: 600,
                                 color: 'var(--primary-foreground)',
                                 background: 'var(--status-negative)',
-                                borderRadius: 999,
+                                borderRadius: 8,
                                 padding: '1px 6px',
-                              }}>LIVE</span>
+                              }}>Live</span>
                             )}
                           </div>
                         </td>

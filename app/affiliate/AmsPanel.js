@@ -1,19 +1,22 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
+import dynamic from 'next/dynamic'
 import AmsAiPanel from './AmsAiPanel'
+import { reportAnalysisFormat } from '../../lib/ai/reportFormat'
 import { cachedQuery, peekQuery } from '../../lib/clientQueryCache'
-import {
-  Area,
-  AreaChart,
-  CartesianGrid,
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts'
+import ExportButtons from '../../components/ExportButtons'
+import { KpiStage, LoadingState } from '../../components/ui'
+import { ChartSkeleton } from '../../components/dashboard/chart-card'
+import { rangeDayCount } from '../../lib/marketplace/pengunjungPeriode'
+import { useAmsFilters } from './useAmsFilters'
+const AmsTrendChart = dynamic(
+  () => import('./AmsCharts').then((mod) => mod.AmsTrendChart),
+  { ssr: false, loading: () => <ChartSkeleton minHeight={320} /> },
+)
+const AmsCompositionPie = dynamic(
+  () => import('./AmsCharts').then((mod) => mod.AmsCompositionPie),
+  { ssr: false, loading: () => <ChartSkeleton minHeight={208} /> },
+)
 
 const CHANNELS = [
   { id: 'AllChannel', label: 'Semua' },
@@ -24,9 +27,9 @@ const CHANNELS = [
 ]
 
 const COMPOSITION_COLORS = {
-  LiveStreaming: '#EE4D2D',
-  ShopeeVideo: '#2F6FED',
-  SocialMedia: '#16A34A',
+  LiveStreaming: 'var(--chart-shopee)',
+  ShopeeVideo: 'var(--accent-primary)',
+  SocialMedia: 'var(--chart-website)',
 }
 
 const ORDER_TYPES = [
@@ -100,32 +103,6 @@ function fmtShare(share) {
   }) + '%'
 }
 
-function CompositionTooltip({ active, payload }) {
-  if (!active || !payload?.length) return null
-  const row = payload[0]?.payload
-  if (!row) return null
-  return (
-    <div style={{
-      background: '#fff',
-      border: '1px solid #E5E7EB',
-      borderRadius: 8,
-      padding: '8px 12px',
-      fontSize: 12,
-      boxShadow: '0 8px 20px rgba(16,24,40,0.08)',
-    }}>
-      <p style={{ margin: '0 0 4px', fontWeight: 700, color: '#111827' }}>{row.label}</p>
-      <p style={{ margin: 0, color: '#4B5563' }}>{fmtRp(row.sales)} · {fmtShare(row.share)}</p>
-    </div>
-  )
-}
-
-function fmtAxis(n) {
-  const v = Number(n) || 0
-  if (Math.abs(v) >= 1e6) return (v / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' jt'
-  if (Math.abs(v) >= 1e3) return (v / 1e3).toLocaleString('id-ID', { maximumFractionDigits: 0 }) + ' rb'
-  return v.toLocaleString('id-ID')
-}
-
 function growthPct(curr, prev) {
   if (!prev) return null
   return ((Number(curr) - Number(prev)) / Number(prev)) * 100
@@ -140,49 +117,25 @@ const PERIODS = [
   { id: 'custom', label: 'Custom' },
 ]
 
-function vsLabel(period) {
-  if (period === 'today' || period === 'day') return 'vs Kemarin'
-  if (period === 'yesterday') return 'vs hari sebelumnya'
-  if (period === '14d') return 'vs 14 hari sebelumnya'
-  if (period === 'month') return 'vs bulan sebelumnya'
-  if (period === 'custom') return 'vs periode sebelumnya'
-  return 'vs 7 hari sebelumnya'
-}
-
-function MetricCard({ label, value, hint, growth }) {
-  const up = growth != null && growth >= 0
-  return (
-    <div className="ams-card">
-      <p className="ams-card-label">{label}</p>
-      <p className="ams-card-value">{value}</p>
-      <div className="ams-card-foot">
-        <span>{hint}</span>
-        {growth != null && Number.isFinite(growth) ? (
-          <span className={up ? 'ams-up' : 'ams-down'}>
-            {up ? '▲' : '▼'} {Math.abs(growth).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%
-          </span>
-        ) : (
-          <span />
-        )}
-      </div>
-    </div>
-  )
-}
-
-export default function AmsPanel({ refreshKey, onSync, syncing, connected }) {
-  const [period, setPeriod] = useState('7d')
-  const [channel, setChannel] = useState('AllChannel')
-  const [orderType, setOrderType] = useState('ConfirmedOrder')
-  const [customStart, setCustomStart] = useState('')
-  const [customEnd, setCustomEnd] = useState('')
+export default function AmsPanel({ refreshKey }) {
+  const {
+    period, channel, orderType, customStart, customEnd, patch, hydrated,
+  } = useAmsFilters({ page: 'dashboard' })
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [retryTick, setRetryTick] = useState(0)
+  const filterKey = `${period}|${channel}|${orderType}|${customStart}|${customEnd}|${refreshKey || 0}|${retryTick}`
 
   useEffect(() => {
+    if (!hydrated) return
     let cancelled = false
     async function load() {
       if (period === 'custom' && (!customStart || !customEnd)) {
+        setLoading(false)
+        return
+      }
+      if (period === 'month' && !customStart) {
         setLoading(false)
         return
       }
@@ -205,9 +158,10 @@ export default function AmsPanel({ refreshKey, onSync, syncing, connected }) {
       const cacheKey = `ams-overview:${refreshKey || 0}:${url}`
       const cached = peekQuery(cacheKey)
       if (cached) {
-        setData(cached)
+        setData({ ...cached, filterKey })
         setLoading(false)
       } else {
+        setData(null)
         setLoading(true)
       }
       try {
@@ -218,7 +172,7 @@ export default function AmsPanel({ refreshKey, onSync, syncing, connected }) {
           return body
         }, { ttl: 90_000 })
         if (cancelled) return
-        setData(json)
+        setData({ ...json, filterKey })
       } catch (err) {
         if (!cancelled) setError(err.message || 'Gagal memuat dashboard AMS')
       }
@@ -226,11 +180,11 @@ export default function AmsPanel({ refreshKey, onSync, syncing, connected }) {
     }
     load()
     return () => { cancelled = true }
-  }, [period, channel, orderType, customStart, customEnd, refreshKey])
+  }, [period, channel, orderType, customStart, customEnd, refreshKey, hydrated, filterKey])
 
   const metrics = data?.metrics || {}
   const previous = data?.previous || {}
-  const compareHint = vsLabel(period)
+  const compareDays = rangeDayCount(data?.dateStart, data?.dateEnd)
   const cards = [
     { key: 'sales', label: 'Penjualan', value: fmtRp(metrics.sales), growth: growthPct(metrics.sales, previous.sales) },
     { key: 'items', label: 'Produk Terjual', value: fmtNum(metrics.items), growth: growthPct(metrics.items, previous.items) },
@@ -272,15 +226,15 @@ export default function AmsPanel({ refreshKey, onSync, syncing, connected }) {
           display: flex;
           flex-direction: column;
           gap: 4px;
-          background: #fff;
-          border: 1px solid #E6E8EC;
+          background: var(--bg-surface);
+          border: 1px solid var(--border-default);
           border-radius: 10px;
           padding: 8px 12px;
           min-width: 180px;
         }
         .ams-field-label {
           font-size: 11px;
-          color: #8B919A;
+          color: var(--text-muted);
           font-weight: 500;
           display: inline-flex;
           align-items: center;
@@ -291,7 +245,7 @@ export default function AmsPanel({ refreshKey, onSync, syncing, connected }) {
           background: transparent;
           font-size: 13px;
           font-weight: 600;
-          color: #111827;
+          color: var(--text-primary);
           outline: none;
         }
         .ams-info {
@@ -299,12 +253,12 @@ export default function AmsPanel({ refreshKey, onSync, syncing, connected }) {
           display: inline-flex;
         }
         .ams-info-btn {
-          width: 15px;
-          height: 15px;
+          width: 16px;
+          height: 16px;
           border-radius: 50%;
-          border: 1px solid #C5CAD3;
-          background: #fff;
-          color: #8B919A;
+          border: 1px solid var(--border-default);
+          background: var(--bg-surface);
+          color: var(--text-muted);
           font-size: 10px;
           line-height: 1;
           cursor: help;
@@ -316,11 +270,11 @@ export default function AmsPanel({ refreshKey, onSync, syncing, connected }) {
           top: 22px;
           right: 0;
           width: 340px;
-          background: #fff;
-          border: 1px solid #E5E7EB;
+          background: var(--bg-surface);
+          border: 1px solid var(--border-default);
           border-radius: 10px;
           box-shadow: 0 8px 24px rgba(16,24,40,0.12);
-          padding: 12px 14px;
+          padding: 12px 16px;
           z-index: 20;
         }
         .ams-info:hover .ams-info-pop,
@@ -331,13 +285,13 @@ export default function AmsPanel({ refreshKey, onSync, syncing, connected }) {
           margin: 0 0 10px;
           font-size: 12px;
           line-height: 1.55;
-          color: #374151;
+          color: var(--text-secondary);
         }
         .ams-info-pop p:last-child { margin-bottom: 0; }
-        .ams-info-pop strong { color: #111827; display: block; margin-bottom: 2px; }
+        .ams-info-pop strong { color: var(--text-primary); display: block; margin-bottom: 2px; }
         .ams-dates {
           font-size: 12px;
-          color: #4B5563;
+          color: var(--text-secondary);
           font-weight: 500;
         }
         .ams-tabs {
@@ -351,7 +305,7 @@ export default function AmsPanel({ refreshKey, onSync, syncing, connected }) {
         .ams-tablist {
           display: flex;
           gap: 6px;
-          background: #EEF0F3;
+          background: var(--border-default);
           padding: 4px;
           border-radius: 10px;
           flex-wrap: wrap;
@@ -361,77 +315,39 @@ export default function AmsPanel({ refreshKey, onSync, syncing, connected }) {
           background: transparent;
           cursor: pointer;
           font-size: 13px;
-          padding: 7px 14px;
+          padding: 8px 16px;
           border-radius: 8px;
-          color: #6B7280;
+          color: var(--accent-primary);
           font-weight: 500;
         }
         .ams-tab.active {
-          background: #fff;
-          color: #EE4D2D;
-          font-weight: 700;
-          box-shadow: 0 1px 3px rgba(17,24,39,0.06);
+          background: var(--bg-surface);
+          color: var(--accent-primary);
+          font-weight: 600;
+          box-shadow: 0 1px 2px rgba(37,10,51,0.06);
         }
         .ams-grid {
           display: grid;
           grid-template-columns: repeat(4, minmax(0, 1fr));
-          gap: 14px;
-          margin-bottom: 18px;
-        }
-        .ams-card {
-          background: #fff;
-          border: 1px solid #EEF1F4;
-          border-radius: 14px;
-          padding: 16px 18px 14px;
-          box-shadow: 0 1px 2px rgba(16,24,40,0.04);
-          min-height: 118px;
-        }
-        .ams-card-label {
-          margin: 0 0 8px;
-          font-size: 13px;
-          color: #6B7280;
-          font-weight: 500;
-        }
-        .ams-card-value {
-          margin: 0;
-          font-size: 22px;
-          font-weight: 700;
-          color: #111827;
-          line-height: 1.25;
-          letter-spacing: -0.02em;
-          font-variant-numeric: tabular-nums;
-        }
-        .ams-card-foot {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          gap: 8px;
-          margin-top: 12px;
-          font-size: 12px;
-          color: #9CA3AF;
-        }
-        .ams-up { color: #16A34A; font-weight: 700; white-space: nowrap; }
-        .ams-down { color: #DC2626; font-weight: 700; white-space: nowrap; }
-        .ams-panel {
-          background: #fff;
-          border: 1px solid #EEF1F4;
-          border-radius: 14px;
-          padding: 18px 20px;
+          gap: 16px;
           margin-bottom: 16px;
-          box-shadow: 0 1px 2px rgba(16,24,40,0.04);
         }
-        @media (max-width: 1100px) {
+        .ams-panel {
+          padding: 16px 20px;
+          margin-bottom: 16px;
+        }
+        @media (max-width: 1279px) {
           .ams-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
-        @media (max-width: 640px) {
-          .ams-grid { grid-template-columns: 1fr; }
+        @media (max-width: 767px) {
+          .ams-grid { grid-template-columns: minmax(0, 1fr); }
         }
       `}</style>
 
       <div className="ams-head">
         <div>
-          <p style={{ margin: 0, fontSize: 24, fontWeight: 700, color: '#111827' }}>Metrik Utama</p>
-          <p style={{ margin: '4px 0 0', fontSize: 13, color: '#9CA3AF' }}>
+          <p style={{ margin: 0, fontSize: 'clamp(22px, 2vw, 28px)', fontWeight: 600, letterSpacing: '-0.02em', color: 'var(--text-primary)', lineHeight: 1.2 }}>Metrik utama</p>
+          <p style={{ margin: '4px 0 0', fontSize: 14, lineHeight: 1.5, color: 'var(--text-secondary)' }}>
             Performa Affiliate Marketing sesuai Seller Centre AMS
           </p>
         </div>
@@ -448,7 +364,7 @@ export default function AmsPanel({ refreshKey, onSync, syncing, connected }) {
                 </div>
               </div>
             </div>
-            <select value={orderType} onChange={(e) => setOrderType(e.target.value)}>
+            <select value={orderType} onChange={(e) => patch({ orderType: e.target.value })}>
               {ORDER_TYPES.map((item) => (
                 <option key={item.id} value={item.id}>{item.label}</option>
               ))}
@@ -460,15 +376,19 @@ export default function AmsPanel({ refreshKey, onSync, syncing, connected }) {
               value={period}
               onChange={(e) => {
                 const next = e.target.value
-                setPeriod(next)
-                if (next === 'custom') {
-                  setCustomStart((prev) => prev || data?.dateStart || '')
-                  setCustomEnd((prev) => prev || data?.dateEnd || customEnd || '')
-                }
-                if (next === 'month') {
-                  const month = (data?.dateStart || data?.last_report_date || '').slice(0, 7)
-                  setCustomStart((prev) => prev || (month ? `${month}-01` : ''))
-                }
+                const month = (data?.last_report_date || data?.dateStart || '').slice(0, 7)
+                patch((prev) => ({
+                  ...prev,
+                  period: next,
+                  customStart: next === 'custom'
+                    ? (prev.customStart || data?.dateStart || '')
+                    : next === 'month'
+                      ? (month ? `${month}-01` : prev.customStart)
+                      : prev.customStart,
+                  customEnd: next === 'custom'
+                    ? (prev.customEnd || data?.dateEnd || prev.customEnd || '')
+                    : prev.customEnd,
+                }))
               }}
             >
               {PERIODS.map((item) => (
@@ -489,8 +409,9 @@ export default function AmsPanel({ refreshKey, onSync, syncing, connected }) {
               <input
                 type="month"
                 value={(customStart || data?.dateStart || '').slice(0, 7)}
+                min={data?.archive_earliest || undefined}
                 max={(data?.last_report_date || '').slice(0, 7) || undefined}
-                onChange={(e) => setCustomStart(e.target.value ? `${e.target.value}-01` : '')}
+                onChange={(e) => patch({ customStart: e.target.value ? `${e.target.value}-01` : '' })}
               />
             </label>
           )}
@@ -498,14 +419,25 @@ export default function AmsPanel({ refreshKey, onSync, syncing, connected }) {
             <label className="ams-field">
               <span className="ams-field-label">Rentang tanggal</span>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <input type="date" value={customStart} max={customEnd || data?.last_report_date || undefined} onChange={(e) => setCustomStart(e.target.value)} />
-                <span style={{ color: '#9CA3AF' }}>-</span>
-                <input type="date" value={customEnd} min={customStart || undefined} max={data?.last_report_date || undefined} onChange={(e) => setCustomEnd(e.target.value)} />
+                <input type="date" value={customStart} max={customEnd || data?.last_report_date || undefined} onChange={(e) => patch({ customStart: e.target.value })} />
+                <span style={{ color: 'var(--accent-primary)' }}>-</span>
+                <input type="date" value={customEnd} min={customStart || undefined} max={data?.last_report_date || undefined} onChange={(e) => patch({ customEnd: e.target.value })} />
               </div>
             </label>
           )}
         </div>
       </div>
+
+      <p style={{
+        margin: '0 0 14px',
+        fontSize: 12,
+        color: 'var(--accent-primary)',
+        lineHeight: 1.45,
+      }}>
+        AMS API 3 bulan terakhir
+        {data?.source === 'archive' ? ' · arsip lokal' : ''}
+        {data?.source === 'archive-empty' ? ' · bulan ini tidak ada di arsip' : ''}
+      </p>
 
       <div className="ams-tabs">
         <div className="ams-tablist">
@@ -514,46 +446,36 @@ export default function AmsPanel({ refreshKey, onSync, syncing, connected }) {
               key={item.id}
               type="button"
               className={`ams-tab${channel === item.id ? ' active' : ''}`}
-              onClick={() => setChannel(item.id)}
+              onClick={() => patch({ channel: item.id })}
             >
               {item.label}
             </button>
           ))}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          {connected && (
-            <button type="button" onClick={onSync} disabled={syncing}
-              style={{
-                border: '1px solid #E5E7EB',
-                background: '#fff',
-                color: '#4B5563',
-                fontSize: 12,
-                fontWeight: 600,
-                borderRadius: 8,
-                padding: '6px 12px',
-                cursor: syncing ? 'default' : 'pointer',
-              }}>
-              {syncing ? 'Memperbarui...' : 'Perbarui'}
-            </button>
-          )}
-          <span style={{ fontSize: 12, color: '#9CA3AF' }}>
+          <span style={{ fontSize: 12, color: 'var(--accent-primary)' }}>
             Terakhir diperbarui: {fmtWibDateTime(data?.last_sync_at) || (data?.last_report_date ? `${fmtIdDate(data.last_report_date)} (GMT +07)` : '-')}
           </span>
         </div>
       </div>
 
       {error && (
-        <p style={{ color: '#DC2626', fontSize: 13, margin: '0 0 12px' }}>{error}</p>
+        <div className="widget-retry-row">
+          <p style={{ margin: 0, color: 'var(--status-negative)', fontSize: 13 }}>{error}</p>
+          <button type="button" className="widget-retry" onClick={() => setRetryTick((n) => n + 1)}>
+            Coba lagi
+          </button>
+        </div>
       )}
       {channel === 'MetaAds' && data && data.channel_supported === false && (
         <p style={{
           margin: '0 0 12px',
           padding: '10px 12px',
-          background: '#F8FAFC',
-          border: '1px solid #E5E7EB',
+          background: 'var(--bg-elevated)',
+          border: '1px solid var(--border-default)',
           borderRadius: 10,
           fontSize: 13,
-          color: '#4B5563',
+          color: 'var(--text-secondary)',
           lineHeight: 1.5,
         }}>
           Tab <b>Iklan Affiliate Meta</b> sudah mengikuti AMS Seller Centre.
@@ -563,58 +485,44 @@ export default function AmsPanel({ refreshKey, onSync, syncing, connected }) {
         </p>
       )}
 
-      {loading && !data ? (
-        <p style={{ color: '#9CA3AF', fontSize: 14 }}>Memuat metrik AMS...</p>
+      {loading && (!data || data.filterKey !== filterKey) ? (
+        <LoadingState label="Memuat metrik AMS..." />
       ) : (
         <>
-          <div className="ams-grid" style={{ opacity: loading ? 0.65 : 1 }}>
-            {cards.map((card) => (
-              <MetricCard
-                key={card.key}
-                label={card.label}
-                value={card.value}
-                hint={compareHint}
-                growth={card.growth}
-              />
-            ))}
+          <div style={{ opacity: loading ? 0.65 : 1 }}>
+            <KpiStage
+              days={compareDays}
+              lead={cards[0]}
+              items={cards.slice(1)}
+            />
           </div>
 
-          <div className="ams-panel">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-              <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#111827' }}>Penjualan Tren</p>
-              <span style={{ fontSize: 12, color: '#2F6FED' }}>● Penjualan (Rp)</span>
-            </div>
-            {chartData.length === 0 ? (
-              <p style={{ color: '#9CA3AF', fontSize: 13 }}>Belum ada tren penjualan untuk filter ini.</p>
-            ) : (
-              <ResponsiveContainer width="100%" height={280}>
-                <AreaChart data={chartData} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="amsSalesFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#2F6FED" stopOpacity={0.28} />
-                      <stop offset="100%" stopColor="#2F6FED" stopOpacity={0.02} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="4 4" stroke="#EEF1F4" vertical={false} />
-                  <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#9CA3AF' }} tickLine={false} axisLine={false} />
-                  <YAxis tickFormatter={fmtAxis} tick={{ fontSize: 11, fill: '#9CA3AF' }} tickLine={false} axisLine={false} width={58} />
-                  <Tooltip
-                    formatter={(v) => [fmtRp(v), 'Penjualan']}
-                    contentStyle={{ fontSize: 12, borderRadius: 8, border: '1px solid #E5E7EB' }}
-                  />
-                  <Area type="monotone" dataKey="sales" stroke="#2F6FED" strokeWidth={2.5} fill="url(#amsSalesFill)" />
-                </AreaChart>
-              </ResponsiveContainer>
+          <AmsTrendChart
+            data={chartData}
+            empty={chartData.length === 0}
+            legend={(
+              <ExportButtons
+                filename={`ams-rekap-${data?.dateStart || ''}-${data?.dateEnd || ''}`}
+                columns={[
+                  { key: 'tanggal', label: 'Tanggal' },
+                  { key: 'sales', label: 'Penjualan' },
+                ]}
+                rows={(data?.daily || []).map((row) => ({
+                  tanggal: row.tanggal,
+                  sales: Number(row.sales) || 0,
+                }))}
+                disabled={loading || !(data?.daily || []).length}
+              />
             )}
-          </div>
+          />
 
           {channel === 'AllChannel' && (
           <div className="ams-panel">
-            <p style={{ margin: '0 0 16px', fontSize: 15, fontWeight: 700, color: '#111827' }}>
+            <p style={{ margin: '0 0 16px', fontSize: 15, fontWeight: 600, color: 'var(--text-primary)' }}>
               Komposisi Platform
             </p>
             {composition.every((row) => !row.sales) ? (
-              <p style={{ margin: 0, color: '#9CA3AF', fontSize: 13 }}>
+              <p style={{ margin: 0, color: 'var(--accent-primary)', fontSize: 13 }}>
                 Komposisi channel belum tersedia untuk filter ini.
               </p>
             ) : (
@@ -624,28 +532,8 @@ export default function AmsPanel({ refreshKey, onSync, syncing, connected }) {
                 gap: 28,
                 flexWrap: 'wrap',
               }}>
-                <div style={{ position: 'relative', width: 260, height: 260, flex: '0 0 auto' }}>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={composition}
-                        dataKey="sales"
-                        nameKey="label"
-                        cx="50%"
-                        cy="50%"
-                        innerRadius={68}
-                        outerRadius={104}
-                        paddingAngle={2}
-                        stroke="#fff"
-                        strokeWidth={2}
-                      >
-                        {composition.map((row) => (
-                          <Cell key={row.id} fill={COMPOSITION_COLORS[row.id] || '#2F6FED'} />
-                        ))}
-                      </Pie>
-                      <Tooltip content={<CompositionTooltip />} />
-                    </PieChart>
-                  </ResponsiveContainer>
+                <div className="ams-composition-chart">
+                  <AmsCompositionPie composition={composition} colors={COMPOSITION_COLORS} />
                   <div style={{
                     position: 'absolute',
                     inset: 0,
@@ -657,11 +545,11 @@ export default function AmsPanel({ refreshKey, onSync, syncing, connected }) {
                     textAlign: 'center',
                     padding: 16,
                   }}>
-                    <span style={{ fontSize: 11, color: '#8B919A', fontWeight: 500 }}>Penjualan</span>
+                    <span style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 500 }}>Penjualan</span>
                     <span style={{
                       fontSize: 13,
-                      fontWeight: 700,
-                      color: '#111827',
+                      fontWeight: 600,
+                      color: 'var(--text-primary)',
                       fontVariantNumeric: 'tabular-nums',
                       lineHeight: 1.3,
                     }}>
@@ -669,26 +557,26 @@ export default function AmsPanel({ refreshKey, onSync, syncing, connected }) {
                     </span>
                   </div>
                 </div>
-                <div style={{ flex: 1, minWidth: 240, display: 'grid', gap: 12 }}>
+                <div className="ams-composition-legend" style={{ flex: 1, display: 'grid', gap: 12 }}>
                   {composition.map((row) => (
                     <div key={row.id} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                       <span style={{
                         width: 10,
                         height: 10,
                         borderRadius: '50%',
-                        background: COMPOSITION_COLORS[row.id] || '#2F6FED',
+                        background: COMPOSITION_COLORS[row.id] || 'var(--accent-hover)',
                         flexShrink: 0,
                       }} />
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: '#374151' }}>{row.label}</p>
-                        <p style={{ margin: 0, fontSize: 12, color: '#6B7280', fontVariantNumeric: 'tabular-nums' }}>
+                        <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)' }}>{row.label}</p>
+                        <p style={{ margin: 0, fontSize: 12, color: 'var(--accent-primary)', fontVariantNumeric: 'tabular-nums' }}>
                           {fmtRp(row.sales)}
                         </p>
                       </div>
                       <span style={{
                         fontSize: 13,
-                        fontWeight: 700,
-                        color: '#111827',
+                        fontWeight: 600,
+                        color: 'var(--text-primary)',
                         fontVariantNumeric: 'tabular-nums',
                       }}>
                         {fmtShare(row.share)}
@@ -702,9 +590,9 @@ export default function AmsPanel({ refreshKey, onSync, syncing, connected }) {
           )}
 
           <AmsAiPanel
-            title="Ringkasan AI — Metrik Utama AMS"
+            title="Analisis metrik AMS"
             subtitle={`Analisis dari kartu metrik ${data?.periodLabel || ''} · ${CHANNELS.find((c) => c.id === channel)?.label || channel}`}
-            emptyHint="laporan performa affiliate, komposisi channel, ROI, dan rekomendasi dari AI"
+            emptyHint="ringkasan, highlight, issue, dan next plan dari seluruh metrik affiliate"
             disabled={loading && !data}
             contextKey={`${period}-${channel}-${orderType}-${data?.dateStart || ''}-${data?.dateEnd || ''}`}
             sampleQuestions={[
@@ -748,11 +636,11 @@ Jawab pertanyaan user berdasarkan data di atas. Jika ditanya di luar data, katak
               }
               return `${base}
 
-Buat laporan singkat berisi:
-1. Ringkasan performa AMS
-2. Temuan penting (ROI, komisi vs penjualan, channel terkuat/lemah, pembeli baru)
-3. 3 rekomendasi konkret untuk tim affiliate
-Maksimal 4 paragraf.`
+${reportAnalysisFormat({
+  reportName: 'Affiliate Shopee',
+  highlight: 'Cakup penjualan, komisi, ROI, pembeli baru, dan komposisi channel bila ada.',
+  issue: 'Bandingkan channel atau metrik yang tidak seimbang. Jangan membulatkan angka menjadi JT atau RB.',
+})}`
             }}
           />
         </>

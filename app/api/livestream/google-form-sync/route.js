@@ -4,6 +4,7 @@ import {
 } from '../../../../lib/livestreamGoogleForm.js'
 
 export const dynamic = 'force-dynamic'
+export const maxDuration = 300
 
 export async function GET() {
   try {
@@ -25,7 +26,7 @@ export async function POST(request) {
     })
     return Response.json({
       ...result,
-      message: `${result.sessions} sesi host disinkronkan (${result.inserted} baru, ${result.updated} diperbarui)`,
+      message: `${result.sessions || 0} sesi dicek (${result.inserted || 0} baru, ${result.updated || 0} diperbarui, ${result.removed || 0} dihapus)`,
     }, {
       headers: { 'Cache-Control': 'no-store' },
     })

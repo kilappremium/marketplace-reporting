@@ -1,10 +1,10 @@
 'use client'
 
 import {
-  Area,
-  AreaChart,
   CartesianGrid,
   Cell,
+  Line,
+  LineChart,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -54,7 +54,7 @@ function CompositionTooltip({ active, payload }) {
       fontSize: 12,
       boxShadow: '0 8px 20px rgba(16,24,40,0.08)',
     }}>
-      <p style={{ margin: '0 0 4px', fontWeight: 700, color: 'var(--text-primary)' }}>{row.label}</p>
+      <p style={{ margin: '0 0 4px', fontWeight: 600, color: 'var(--text-primary)' }}>{row.label}</p>
       <p style={{ margin: 0, color: 'var(--text-secondary)' }}>{fmtRp(row.sales)} · {fmtShare(row.share)}</p>
     </div>
   )
@@ -67,16 +67,10 @@ export function AmsTrendChart({ data = [], legend, empty = false }) {
       legend={legend}
       empty={empty}
       emptyLabel="Belum ada tren penjualan untuk filter ini."
-      minHeight={280}
+      minHeight={320}
     >
-      <ResponsiveContainer width="100%" height={280}>
-        <AreaChart data={data} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
-          <defs>
-            <linearGradient id="amsSalesFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--chart-shopee)" stopOpacity={0.28} />
-              <stop offset="100%" stopColor="var(--chart-shopee)" stopOpacity={0.02} />
-            </linearGradient>
-          </defs>
+      <ResponsiveContainer width="100%" height={320}>
+        <LineChart data={data} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
           <CartesianGrid {...CHART_GRID} />
           <XAxis dataKey="label" tick={CHART_TICK} tickLine={false} axisLine={false} />
           <YAxis tickFormatter={fmtAxis} tick={CHART_TICK} tickLine={false} axisLine={false} width={58} />
@@ -85,16 +79,17 @@ export function AmsTrendChart({ data = [], legend, empty = false }) {
             formatter={(v) => [fmtRp(v), 'Penjualan']}
             contentStyle={CHART_TOOLTIP_STYLE}
           />
-          <Area
+          <Line
             animationDuration={200}
             animationEasing="ease-out"
             type="monotone"
             dataKey="sales"
             stroke="var(--chart-shopee)"
-            strokeWidth={2.5}
-            fill="url(#amsSalesFill)"
+            strokeWidth={2}
+            dot={false}
+            activeDot={{ r: 3, strokeWidth: 0 }}
           />
-        </AreaChart>
+        </LineChart>
       </ResponsiveContainer>
     </ChartCard>
   )

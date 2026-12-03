@@ -102,6 +102,7 @@ export default function LiveMetricsPanel({
   official = null,
   officialPrev = null,
   days = 0,
+  windows = null,
 }) {
   const metrics = useMemo(() => applyOfficialLive(computeLiveMetrics(rows), official), [rows, official])
   const prev = useMemo(() => applyOfficialLive(computeLiveMetrics(prevRows), officialPrev), [prevRows, officialPrev])
@@ -114,10 +115,11 @@ export default function LiveMetricsPanel({
   const shownStart = official?.dateStart || dateStart
   const shownEnd = official?.dateEnd || dateEnd
   const compareDays = Number(days) > 0 ? Number(days) : rangeDayCount(shownStart, shownEnd)
-  const liveWindows = useMemo(() => liveWindowsFromSessions(rows), [rows])
-  const windowsKey = platform === 'Shopee'
-    ? liveWindows.map((item) => `${item.start}-${item.end}`).join(',')
-    : ''
+  const derivedWindows = useMemo(() => liveWindowsFromSessions(rows), [rows])
+  const liveWindows = windows || derivedWindows
+  const scopedWindows = platform === 'Shopee' || !official
+  const windowsToSend = scopedWindows ? liveWindows : []
+  const windowsKey = windowsToSend.map((item) => `${item.start}-${item.end}`).join(',')
 
   const [products, setProducts] = useState([])
   const [skus, setSkus] = useState([])
@@ -125,7 +127,7 @@ export default function LiveMetricsPanel({
   const [productLoading, setProductLoading] = useState(false)
 
   useEffect(() => {
-    if (!shownStart || !shownEnd || (platform === 'Shopee' && !rows.length)) {
+    if (!shownStart || !shownEnd || ((platform === 'Shopee' || !official) && !rows.length)) {
       setProducts([])
       setSkus([])
       setProductMsg('')
@@ -144,7 +146,7 @@ export default function LiveMetricsPanel({
             platform,
             dateStart: shownStart,
             dateEnd: shownEnd,
-            windows: platform === 'Shopee' ? liveWindows : [],
+            windows: windowsToSend,
           }),
           signal: ac.signal,
         })
@@ -173,7 +175,7 @@ export default function LiveMetricsPanel({
       ignore = true
       ac.abort()
     }
-  }, [platform, shownStart, shownEnd, windowsKey, liveWindows])
+  }, [platform, shownStart, shownEnd, windowsKey, official])
 
   const cards = [
     {
@@ -295,9 +297,9 @@ export default function LiveMetricsPanel({
                     {platform === 'TikTok Shop' && (
                       <td style={{ padding: '10px 12px', textAlign: 'right' }}>{fmt(item.skuOrders || item.orders)}</td>
                     )}
-                    <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 700 }}>{fmtRp(Math.round(item.gmv))}</td>
+                    <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 600 }}>{fmtRp(Math.round(item.gmv))}</td>
                     {platform === 'TikTok Shop' && (
-                      <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 700 }}>
+                      <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 600 }}>
                         {item.takeRate == null ? '-' : fmtPct(item.takeRate)}
                       </td>
                     )}
@@ -309,7 +311,7 @@ export default function LiveMetricsPanel({
         )}
         {platform === 'TikTok Shop' && !productLoading && skus.length > 0 && (
           <div style={{ marginTop: 20 }}>
-            <p style={{ margin: '0 0 10px', fontSize: 13, fontWeight: 700, color: ui.ink }}>SKU Terlaris Di Live</p>
+            <p style={{ margin: '0 0 10px', fontSize: 13, fontWeight: 600, color: ui.ink }}>SKU terlaris di live</p>
             <div className="table-scroll">
               <table className="data-table">
                 <thead>
@@ -334,8 +336,8 @@ export default function LiveMetricsPanel({
                         <ProductPdpCell item={item} />
                       </td>
                       <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 600 }}>{fmt(item.qty)}</td>
-                      <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 700 }}>{fmtRp(Math.round(item.gmv))}</td>
-                      <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 700 }}>
+                      <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 600 }}>{fmtRp(Math.round(item.gmv))}</td>
+                      <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 600 }}>
                         {item.takeRate == null ? '-' : fmtPct(item.takeRate)}
                       </td>
                     </tr>

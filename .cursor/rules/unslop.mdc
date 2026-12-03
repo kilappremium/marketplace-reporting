@@ -1,0 +1,24 @@
+---
+description: When unslopping, polishing, or redesigning Kilap UI — keep Amethyst brand and never touch business logic.
+alwaysApply: false
+---
+
+# Unslop on Kilap Premium Reporting
+
+Skill source: `.cursor/skills/unslop` (Damir Sokolovsky, CC BY 4.0, https://github.com/heydamir/unslop).
+
+When the user asks to unslop, polish, clean up, or redesign a screen:
+
+1. Read `.cursor/skills/unslop/SKILL.md` and follow its audit → direction → wait → nine passes.
+2. Treat Kilap Amethyst as a **real brand**, not slop. Do not replace locked hex with graphite, zinc, violet-600, or `#7C3AED`.
+   - Ink / sidebar: `#250A33`
+   - Primary: `#6C2296`
+   - Accent: `#9838CE`
+   - Soft: `#D9AEF1`
+   - Canvas: `#F3E4FB`
+   - Surface: `#FFFFFF`
+3. Channel colors stay distinct (Shopee / TikTok / Website). Do not collapse them into one purple.
+4. Presentation layer only. Do not change KPI formulas, APIs, sync jobs, auth, routes, or database.
+5. Show the audit and direction, then stop for approval before editing (same as the skill). Execute only the requested pass.
+6. Dark Mode stays off as the product default.
+7. Do not install Playwright or ffmpeg unless the user asks for a snapshot or story video.

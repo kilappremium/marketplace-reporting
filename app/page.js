@@ -1,11 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import GrafikPenjualan from "@/components/GrafikPenjualan";
+import dynamic from "next/dynamic";
 import TabelData from "@/components/TabelData";
+import { ChartSkeleton } from "@/components/dashboard/chart-card";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 import { getSalesList } from "@/lib/dashboard/penjualan";
 import { supabase } from "@/lib/supabase";
+
+const GrafikPenjualan = dynamic(
+  () => import("@/components/GrafikPenjualan"),
+  { ssr: false, loading: () => <ChartSkeleton minHeight={320} /> },
+);
 
 const PAGE_SIZE = 25;
 
@@ -172,7 +178,7 @@ export default function PenjualanPage() {
       label: "Omzet",
       align: "right",
       render: (row) => formatRupiah(row.omzet),
-      className: "font-medium text-emerald-700",
+      className: "font-medium",
     },
     {
       key: "pesanan_masuk",
@@ -299,36 +305,36 @@ export default function PenjualanPage() {
   const hasFilters = Boolean(dateStart || dateEnd || channel || brand || officer);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="w-full min-w-0">
       <header className="mb-8">
-        <h1 className="text-3xl font-bold tracking-tight">Data Penjualan</h1>
-        <p className="mt-2 text-zinc-600">
+        <h1 className="text-3xl font-semibold tracking-tight">Data penjualan</h1>
+        <p className="mt-2 text-muted-foreground">
           Daftar performa penjualan harian dari semua marketplace.
         </p>
       </header>
 
       {/* Filters */}
-      <section className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
-        <span className="text-xs font-semibold text-zinc-500">Periode</span>
+      <section className="filter-toolbar mb-6">
+        <span className="filter-label">Periode</span>
         <input
           type="date"
           value={dateStart}
           onChange={onFilterChange(setDateStart)}
-          className="rounded-lg border border-zinc-200 px-3 py-1.5 text-sm text-zinc-800 outline-none"
+          className="rounded-[10px] border border-input bg-card px-3 py-1.5 text-sm text-foreground"
         />
-        <span className="text-zinc-300">—</span>
+        <span className="text-muted-foreground">—</span>
         <input
           type="date"
           value={dateEnd}
           onChange={onFilterChange(setDateEnd)}
-          className="rounded-lg border border-zinc-200 px-3 py-1.5 text-sm text-zinc-800 outline-none"
+          className="rounded-[10px] border border-input bg-card px-3 py-1.5 text-sm text-foreground"
         />
 
-        <span className="ml-2 text-xs font-semibold text-zinc-500">Channel</span>
+        <span className="filter-label">Channel</span>
         <select
           value={channel}
           onChange={onFilterChange(setChannel)}
-          className="rounded-lg border border-zinc-200 px-3 py-1.5 text-sm text-zinc-800 outline-none"
+          className="rounded-[10px] border border-input bg-card px-3 py-1.5 text-sm text-foreground"
         >
           <option value="">Semua</option>
           {channelOptions.map((c) => (
@@ -338,11 +344,11 @@ export default function PenjualanPage() {
           ))}
         </select>
 
-        <span className="text-xs font-semibold text-zinc-500">Brand</span>
+        <span className="filter-label">Brand</span>
         <select
           value={brand}
           onChange={onFilterChange(setBrand)}
-          className="rounded-lg border border-zinc-200 px-3 py-1.5 text-sm text-zinc-800 outline-none"
+          className="rounded-[10px] border border-input bg-card px-3 py-1.5 text-sm text-foreground"
         >
           <option value="">Semua</option>
           {brandOptions.map((b) => (
@@ -352,11 +358,11 @@ export default function PenjualanPage() {
           ))}
         </select>
 
-        <span className="text-xs font-semibold text-zinc-500">Officer</span>
+        <span className="filter-label">Officer</span>
         <select
           value={officer}
           onChange={onFilterChange(setOfficer)}
-          className="rounded-lg border border-zinc-200 px-3 py-1.5 text-sm text-zinc-800 outline-none"
+          className="rounded-[10px] border border-input bg-card px-3 py-1.5 text-sm text-foreground"
         >
           <option value="">Semua</option>
           {officerOptions.map((o) => (
@@ -377,7 +383,7 @@ export default function PenjualanPage() {
               setOfficer("");
               setPage(1);
             }}
-            className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-100"
+            className="filter-seg"
           >
             Reset
           </button>
@@ -385,7 +391,7 @@ export default function PenjualanPage() {
       </section>
 
       {error && (
-        <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="app-toast is-error" role="alert">
           Gagal memuat data: {error}
           <button
             type="button"
@@ -399,27 +405,27 @@ export default function PenjualanPage() {
 
       {/* Summary */}
       <section className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
-          <p className="text-sm font-medium text-zinc-500">Total Omzet</p>
-          <p className="mt-2 text-2xl font-bold text-emerald-600">
+        <div className="dash-kpi p-6">
+          <p className="kpi-tile-label">Total Omzet</p>
+          <p className="mt-2 text-2xl font-semibold text-foreground kpi-number">
             {loading ? "..." : formatRupiah(summary.total_omzet)}
           </p>
         </div>
-        <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
-          <p className="text-sm font-medium text-zinc-500">Total Pesanan</p>
-          <p className="mt-2 text-2xl font-bold text-blue-600">
+        <div className="dash-kpi p-6">
+          <p className="kpi-tile-label">Total Pesanan</p>
+          <p className="mt-2 text-2xl font-semibold text-foreground kpi-number">
             {loading ? "..." : fmtNum(summary.total_pesanan)}
           </p>
         </div>
-        <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
-          <p className="text-sm font-medium text-zinc-500">Average AOV</p>
-          <p className="mt-2 text-2xl font-bold text-zinc-900">
+        <div className="dash-kpi p-6">
+          <p className="kpi-tile-label">Average AOV</p>
+          <p className="mt-2 text-2xl font-semibold text-foreground kpi-number">
             {loading ? "..." : formatRupiah(summary.average_aov)}
           </p>
         </div>
-        <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
-          <p className="text-sm font-medium text-zinc-500">Average Cancel Rate</p>
-          <p className="mt-2 text-2xl font-bold text-zinc-900">
+        <div className="dash-kpi p-6">
+          <p className="kpi-tile-label">Average Cancel Rate</p>
+          <p className="mt-2 text-2xl font-semibold text-foreground kpi-number">
             {loading ? "..." : fmtPct(summary.average_cancel_rate)}
           </p>
         </div>
@@ -430,7 +436,7 @@ export default function PenjualanPage() {
       </div>
 
       <TabelData
-        title="Semua Data Penjualan"
+        title="Semua data penjualan"
         subtitle={
           loading
             ? "Memuat..."
@@ -445,8 +451,8 @@ export default function PenjualanPage() {
 
       {/* Pagination */}
       {!loading && total > 0 && (
-        <div className="mt-4 flex items-center justify-between gap-3">
-          <p className="text-sm text-zinc-500">
+        <div className="table-pagination mt-4">
+          <p>
             Menampilkan {(page - 1) * PAGE_SIZE + 1}–
             {Math.min(page * PAGE_SIZE, total)} dari {fmtNum(total)}
           </p>
@@ -455,18 +461,18 @@ export default function PenjualanPage() {
               type="button"
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-sm text-zinc-700 disabled:cursor-not-allowed disabled:opacity-40"
+              className="page-btn"
             >
               Sebelumnya
             </button>
-            <span className="text-sm text-zinc-600">
+            <span>
               {page} / {totalPages}
             </span>
             <button
               type="button"
               disabled={page >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-sm text-zinc-700 disabled:cursor-not-allowed disabled:opacity-40"
+              className="page-btn"
             >
               Berikutnya
             </button>

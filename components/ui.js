@@ -1,15 +1,10 @@
 'use client'
 import Link from 'next/link'
-import {
-  Ban, Eye, Megaphone, Minus, MousePointerClick, Package, Percent, Receipt,
-  Repeat, ShoppingBag, TrendingDown, TrendingUp, Users, Video, Wallet,
-} from 'lucide-react'
-import { useTiltHandlers } from './dashboard/tilt-surface'
 import { SubtleNumberDisplay } from './dashboard/subtle-number'
 import { IconBubble } from './icon-bubble'
 
 export const layout = {
-  sidebar: 240,
+  sidebar: 280,
   sidebarCollapsed: 64,
   topbar: 64,
 }
@@ -46,22 +41,21 @@ export const ui = {
     boxShadow: 'var(--glass-shadow)',
   },
   type: {
-    kicker: { margin: 0, fontSize: 'var(--type-caption)', fontWeight: 600, letterSpacing: '0.08em', color: 'var(--text-muted)', lineHeight: 1.3 },
+    kicker: { margin: 0, fontSize: 'var(--type-caption)', fontWeight: 500, letterSpacing: 0, color: 'var(--text-muted)', lineHeight: 1.3 },
     title: { margin: '4px 0 0', fontSize: 'var(--type-title)', fontWeight: 600, letterSpacing: '-0.02em', color: 'var(--text-primary)', lineHeight: 1.25 },
-    section: { margin: 0, fontSize: 'var(--type-section)', fontWeight: 600, letterSpacing: '-0.01em', color: 'var(--text-primary)', lineHeight: 1.3 },
+    section: { margin: 0, fontSize: 'var(--type-section)', fontWeight: 600, letterSpacing: 0, color: 'var(--text-primary)', lineHeight: 1.3 },
     widget: { margin: 0, fontSize: 'var(--type-widget)', fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1.35 },
     body: { margin: '4px 0 0', fontSize: 'var(--type-body)', lineHeight: 1.5, color: 'var(--text-secondary)' },
     caption: { margin: 0, fontSize: 'var(--type-caption)', lineHeight: 1.4, color: 'var(--text-muted)' },
-    kpi: { margin: 0, fontSize: 'var(--type-kpi)', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.15, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' },
+    kpi: { margin: 0, fontSize: 'var(--type-kpi)', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.15, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' },
   },
   field: {
     padding: '8px 12px',
-    borderRadius: 'var(--radius-pill)',
+    borderRadius: 'var(--radius-control)',
     border: '1px solid var(--border-default)',
     fontSize: 'var(--type-caption)',
     color: 'var(--text-primary)',
     background: 'var(--bg-surface)',
-    outline: 'none',
     width: 'auto',
   },
 }
@@ -77,7 +71,7 @@ export const CHANNEL_TONE = {
 export function pillStyle(active, color) {
   return {
     padding: '7px 12px',
-    borderRadius: 999,
+    borderRadius: 10,
     fontSize: 12,
     fontWeight: 600,
     cursor: 'pointer',
@@ -94,7 +88,7 @@ export function pillStyle(active, color) {
 export function primaryBtn(disabled) {
   return {
     padding: '8px 16px',
-    borderRadius: 999,
+    borderRadius: 10,
     fontSize: 13,
     fontWeight: 600,
     border: 'none',
@@ -111,7 +105,7 @@ export function primaryBtn(disabled) {
 export function ghostBtn(color = ui.accent) {
   return {
     padding: '8px 16px',
-    borderRadius: 999,
+    borderRadius: 10,
     fontSize: 13,
     fontWeight: 600,
     cursor: 'pointer',
@@ -129,9 +123,9 @@ export function ghostBtn(color = ui.accent) {
 export { IconBubble }
 
 export const GROWTH_TONE = {
-  up: { color: 'var(--status-positive)', background: 'var(--status-positive-bg)', Icon: TrendingUp },
-  down: { color: 'var(--status-negative)', background: 'var(--status-negative-bg)', Icon: TrendingDown },
-  flat: { color: 'var(--text-secondary)', background: 'var(--bg-subtle)', Icon: Minus },
+  up: { color: 'var(--status-positive)', background: 'transparent', sign: '+' },
+  down: { color: 'var(--status-negative)', background: 'transparent', sign: '−' },
+  flat: { color: 'var(--text-secondary)', background: 'transparent', sign: '' },
 }
 
 export function growthToneOf(value) {
@@ -149,54 +143,18 @@ export function GrowthBadge({ value, days, lowerIsBetter }) {
   if (value === undefined || value === null || Number.isNaN(Number(value))) return null
   const n = Number(value) || 0
   const tone = growthToneOf(lowerIsBetter ? -n : n)
-  const Icon = tone.Icon
   const dayCount = Number(days)
   const versus = dayCount > 0
     ? `vs ${dayCount.toLocaleString('id-ID')} hari sebelumnya`
-    : 'vs sblm'
+    : 'vs periode sebelumnya'
   return (
     <span
       className="trend-pill kpi-number"
-      style={{ background: tone.background, color: tone.color, width: 'fit-content', alignSelf: 'flex-start' }}
+      style={{ color: tone.color, width: 'fit-content', alignSelf: 'flex-start' }}
     >
-      <Icon size={12} color={tone.color} />
-      {Math.abs(n).toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%
+      {tone.sign}{Math.abs(n).toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%
       <span className="trend-pill-vs">{versus}</span>
     </span>
-  )
-}
-
-function iconForKpi(label, icon) {
-  if (icon) return icon
-  const text = String(label || '').toLowerCase()
-  if (text.includes('cancel') || text.includes('batal') || text.includes('expired') || text.includes('gagal')) return Ban
-  if (text.includes('visitor') || text.includes('pengunjung') || text.includes('dilihat')) return Eye
-  if (text.includes('ctr') || text.includes('klik')) return MousePointerClick
-  if (text.includes('session') || text.includes('sesi') || text.includes('customer') || text.includes('pembeli') || text.includes('affiliate')) return Users
-  if (text.includes('live') || text.includes('siaran')) return Video
-  if (text.includes('ads') || text.includes('iklan') || text.includes('roas') || text.includes('biaya')) return Megaphone
-  if (text.includes('repeat')) return Repeat
-  if (text.includes('produk')) return Package
-  if (text.includes('aov') || text.includes('pesanan') || text.includes('order') || text.includes('checkout') || text.includes('konversi')) return ShoppingBag
-  if (text.includes('rate') || text.includes('cvr') || text.includes('%') || text.includes('roi')) return Percent
-  if (text.includes('gmv') || text.includes('omzet') || text.includes('penjualan') || text.includes('komisi')) return Wallet
-  return Receipt
-}
-
-function TiltKpi({ className, children, style }) {
-  const tilt = useTiltHandlers()
-  return (
-    <article
-      ref={tilt.ref}
-      className={className}
-      style={style}
-      onPointerEnter={tilt.onPointerEnter}
-      onPointerMove={tilt.onPointerMove}
-      onPointerLeave={tilt.onPointerLeave}
-      onPointerCancel={tilt.onPointerCancel}
-    >
-      {children}
-    </article>
   )
 }
 
@@ -217,10 +175,9 @@ export function HeroStat({ label, value, growth, hint, lowerIsBetter, days, warn
   )
 }
 
-export function CompactStat({ label, value, growth, lowerIsBetter, days, warning, icon, color, href, action }) {
+export function CompactStat({ label, value, growth, lowerIsBetter, days, warning, icon: _icon, color: _color, href, action }) {
   const inner = (
     <>
-      {icon ? <IconBubble icon={icon} color={warning ? 'var(--status-negative)' : (color || 'var(--accent-primary)')} size={36} /> : null}
       <p className="kpi-tile-label" title={label}>{label}</p>
       <p className={`kpi-tile-value${warning ? ' is-warning' : ''}`} title={value == null ? undefined : String(value)}>
         <SubtleNumberDisplay value={value} />
@@ -255,7 +212,6 @@ export function KpiStage({ lead, items = [], days, hint }) {
       {tiles.map((item) => (
         <MetricCard
           key={item.label}
-          icon={iconForKpi(item.label, item.icon)}
           label={item.label}
           value={item.value}
           growth={item.growth}
@@ -271,10 +227,9 @@ export function KpiStage({ lead, items = [], days, hint }) {
   )
 }
 
-export function StatCard({ icon, label, value, growth, color, hint, lowerIsBetter, days }) {
+export function StatCard({ label, value, growth, hint, lowerIsBetter, days }) {
   return (
     <div className="dash-kpi kpi-tile">
-      <IconBubble icon={icon} color={color || 'var(--accent-primary)'} size={36} />
       <p className="kpi-tile-label">{label}</p>
       <p className="kpi-tile-value"><SubtleNumberDisplay value={value} /></p>
       <GrowthBadge value={growth} lowerIsBetter={lowerIsBetter} days={days} />
@@ -283,21 +238,19 @@ export function StatCard({ icon, label, value, growth, color, hint, lowerIsBette
   )
 }
 
-export function MetricCard({ icon, label, value, growth, sub, warning, lowerIsBetter, color, dense, balanced, days, href }) {
-  const Glyph = iconForKpi(label, icon)
+export function MetricCard({ icon: _icon, label, value, growth, sub, warning, lowerIsBetter, color: _color, dense, balanced, days, href }) {
   const inner = (
-    <TiltKpi
-      className={`dash-kpi kpi-tile is-tilt${warning ? ' is-warning' : ''}${dense ? ' is-dense' : ''}`}
+    <article
+      className={`dash-kpi kpi-tile${warning ? ' is-warning' : ''}${dense ? ' is-dense' : ''}`}
       style={dense ? { padding: '14px 16px', minHeight: 112 } : undefined}
     >
-      <IconBubble icon={Glyph} color={warning ? 'var(--status-negative)' : (color || 'var(--accent-primary)')} size={dense ? 28 : 36} />
       <p className="kpi-tile-label" style={balanced ? { minHeight: '2.6em' } : undefined} title={label}>{label}</p>
       <p className={`kpi-tile-value${warning ? ' is-warning' : ''}`} title={value == null ? undefined : String(value)}>
         <SubtleNumberDisplay value={value} />
       </p>
       <GrowthBadge value={growth} lowerIsBetter={lowerIsBetter} days={days} />
       {sub ? <p className="kpi-tile-sub">{sub}</p> : null}
-    </TiltKpi>
+    </article>
   )
   if (href) {
     return (
@@ -385,8 +338,7 @@ export const tableHead = {
   color: 'var(--text-muted)',
   fontWeight: 600,
   fontSize: 11,
-  letterSpacing: '0.06em',
-  textTransform: 'uppercase',
+  letterSpacing: 0,
   whiteSpace: 'nowrap',
   borderBottom: '1px solid var(--border-subtle)',
   background: 'var(--bg-subtle)',

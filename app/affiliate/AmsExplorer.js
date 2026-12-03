@@ -1,9 +1,17 @@
 'use client'
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import AmsAiPanel from './AmsAiPanel'
+import { reportAnalysisFormat } from '../../lib/ai/reportFormat'
 import AmsNav from './AmsNav'
+import ContentDetailModal from './ContentDetailModal'
 import { cachedFetchJson, peekQuery } from '../../lib/clientQueryCache'
 import { shopeeVideoWatchUrl } from '../../lib/shopeeVideo'
+import { useAmsFilters } from './useAmsFilters'
+import { MetricCard } from '../../components/ui'
+import { ExportMenu } from '../../components/ExportButtons'
+import { SearchField, SortMark, PaginationBar, TableScroll } from '../../components/dashboard/data-table'
+import { FilterToolbar, FilterToolbarRow } from '../../components/dashboard/filter-toolbar'
+import { Eye, Heart, MessageCircle, Package, ShoppingBag, Wallet } from 'lucide-react'
 
 const ORDER_TYPES = [
   { id: 'ConfirmedOrder', label: 'Pesanan Dikonfirmasi' },
@@ -21,7 +29,31 @@ const ALL_CHANNELS = [
 const CONTENT_CHANNELS = [
   { id: 'ShopeeVideo', label: 'Shopee Video' },
   { id: 'LiveStreaming', label: 'Shopee Live' },
+  { id: 'Facebook', label: 'Facebook' },
+  { id: 'Instagram', label: 'Instagram' },
 ]
+
+function isSocialContent(channel) {
+  return channel === 'Instagram' || channel === 'Facebook'
+}
+
+const PAGE_SIZE = 20
+
+function visiblePages(current, last) {
+  if (last < 1) return []
+  if (last <= 10) return Array.from({ length: last }, (_, i) => i + 1)
+  const keep = new Set([1, 2, last - 1, last, current - 1, current, current + 1])
+  const nums = [...keep].filter((n) => n >= 1 && n <= last).sort((a, b) => a - b)
+  const items = []
+  for (const n of nums) {
+    if (items.length) {
+      const prev = items[items.length - 1]
+      if (typeof prev === 'number' && n - prev > 1) items.push('…')
+    }
+    items.push(n)
+  }
+  return items
+}
 
 const PERIODS = [
   { id: 'today', label: 'Hari Ini' },
@@ -108,7 +140,7 @@ function affiliateProfileUrl(row) {
 }
 
 function avatarColor(name) {
-  const colors = ['#EE4D2D', '#2F6FED', '#16A34A', '#D97706', '#7C3AED', '#0F766E']
+  const colors = ['var(--accent-primary)', 'var(--accent-hover)', 'var(--status-positive)', '#D99A2B', 'var(--accent-hover)', 'var(--status-positive)']
   const value = String(name || '')
   let hash = 0
   for (let i = 0; i < value.length; i += 1) hash = (hash + value.charCodeAt(i)) % colors.length
@@ -117,8 +149,9 @@ function avatarColor(name) {
 
 function VideoThumb({ row }) {
   const live = row.channel === 'LiveStreaming'
+  const social = isSocialContent(row.channel)
   const coverSrc = contentCoverUrl(row)
-  const [failed, setFailed] = useState(live || !coverSrc)
+  const [failed, setFailed] = useState(live || social || !coverSrc)
   const wrap = {
     width: 48,
     height: 72,
@@ -126,8 +159,8 @@ function VideoThumb({ row }) {
     overflow: 'hidden',
     position: 'relative',
     flexShrink: 0,
-    background: live ? '#FEE2E2' : '#FFF1EC',
-    border: `1px solid ${live ? '#FECACA' : '#FFD8C8'}`,
+    background: live ? 'var(--status-negative-bg)' : '#FFF1EC',
+    border: `1px solid ${live ? '#F5D0D4' : '#FFD8C8'}`,
   }
 
   if (failed) {
@@ -137,10 +170,10 @@ function VideoThumb({ row }) {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        color: '#EE4D2D',
+        color: 'var(--text-muted)',
         fontSize: 14,
       }}>
-        {live ? '●' : '▶'}
+        {row.channel === 'Instagram' ? 'IG' : row.channel === 'Facebook' ? 'f' : live ? '●' : '▶'}
       </div>
     )
   }
@@ -161,7 +194,7 @@ function VideoThumb({ row }) {
         alignItems: 'center',
         justifyContent: 'center',
         background: 'linear-gradient(180deg, transparent 45%, rgba(0,0,0,.38))',
-        color: '#fff',
+        color: 'var(--primary-foreground)',
         fontSize: 11,
         pointerEvents: 'none',
         textShadow: '0 1px 2px rgba(0,0,0,.45)',
@@ -172,10 +205,19 @@ function VideoThumb({ row }) {
   )
 }
 
+function contentBadge(channel) {
+  if (channel === 'LiveStreaming') return { bg: 'var(--status-negative-bg)', color: 'var(--status-negative)', label: 'Shopee Live' }
+  if (channel === 'Instagram') return { bg: '#FDF2F8', color: '#BE185D', label: 'Instagram' }
+  if (channel === 'Facebook') return { bg: '#EFF6FF', color: '#1D4ED8', label: 'Facebook' }
+  return { bg: '#FFF7ED', color: 'var(--text-secondary)', label: 'Shopee Video' }
+}
+
 function renderContentCell(row) {
   const live = row.channel === 'LiveStreaming'
   const url = contentWatchUrl(row)
   const thumb = <VideoThumb row={row} />
+  const badge = contentBadge(row.channel)
+  const posted = fmtAmsDateTime(row.post_time)
   return (
     <div style={{ display: 'flex', gap: 10, minWidth: 260, alignItems: 'flex-start' }}>
       {url ? (
@@ -191,7 +233,7 @@ function renderContentCell(row) {
         </a>
       ) : thumb}
       <div>
-        <div style={{ fontWeight: 600, lineHeight: 1.35, color: '#111827' }}>
+        <div style={{ fontWeight: 600, lineHeight: 1.35, color: 'var(--text-primary)' }}>
           {row.content_title || '-'}
         </div>
         <div style={{
@@ -199,17 +241,17 @@ function renderContentCell(row) {
           display: 'inline-flex',
           alignItems: 'center',
           gap: 4,
-          background: live ? '#FEF2F2' : '#FFF7ED',
-          color: live ? '#B91C1C' : '#C2410C',
-          borderRadius: 999,
+          background: badge.bg,
+          color: badge.color,
+          borderRadius: 8,
           padding: '2px 8px',
           fontSize: 11,
           fontWeight: 600,
         }}>
-          {live ? 'Shopee Live' : 'Shopee Video'}
+          {badge.label}
         </div>
-        <div style={{ marginTop: 4, fontSize: 11, color: '#9CA3AF' }}>
-          {live ? 'Dimulai pada' : 'Diposting pada'}: {fmtAmsDateTime(row.post_time)}
+        <div style={{ marginTop: 4, fontSize: 11, color: 'var(--text-muted)' }}>
+          {live ? 'Dimulai pada' : 'Diposting pada'}: {posted === '-' ? (row.posted_at || '-') : posted}
         </div>
       </div>
     </div>
@@ -220,58 +262,102 @@ function renderAffiliateInfo(row) {
   const name = row.affiliate_name || '-'
   const user = row.affiliate_username || ''
   const profile = affiliateProfileUrl(row)
-  const body = (
+  const nameNode = (
+    <div style={{ fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1.3 }}>{name}</div>
+  )
+  return (
     <div style={{ display: 'flex', gap: 10, alignItems: 'center', minWidth: 160 }}>
       <div style={{
         width: 36,
         height: 36,
         borderRadius: '50%',
         background: avatarColor(name),
-        color: '#fff',
+        color: 'var(--primary-foreground)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         fontSize: 14,
-        fontWeight: 700,
+        fontWeight: 600,
         flexShrink: 0,
       }}>
         {String(name).charAt(0).toUpperCase()}
       </div>
       <div>
-        <div style={{ fontWeight: 600, color: '#111827', lineHeight: 1.3 }}>{name}</div>
+        {profile ? (
+          <a href={profile} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()} style={{ textDecoration: 'none' }}>
+            {nameNode}
+          </a>
+        ) : nameNode}
         {user ? (
-          <div style={{ fontSize: 12, color: '#6B7280', marginTop: 2 }}>{user}</div>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>{user}</div>
+        ) : null}
+        {Number(row.ams_social_sales) > 0 ? (
+          <div style={{ fontSize: 11, color: 'var(--status-positive)', marginTop: 3 }}>
+            AMS Media Sosial kreator: {fmtRp(row.ams_social_sales)}
+            {Number(row.ams_social_orders) ? ` · ${fmtNum(row.ams_social_orders)} pesanan` : ''}
+          </div>
+        ) : null}
+        {row._onDetail ? (
+          <button
+            type="button"
+            onClick={(event) => {
+              event.preventDefault()
+              event.stopPropagation()
+              row._onDetail()
+            }}
+            style={{
+              marginTop: 6,
+              border: 'none',
+              background: 'none',
+              padding: 0,
+              color: 'var(--accent-hover)',
+              fontSize: 12,
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
+          >
+            Lihat Rincian
+          </button>
         ) : null}
       </div>
     </div>
   )
-  if (!profile) return body
-  return (
-    <a href={profile} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
-      {body}
-    </a>
-  )
+}
+
+const actionLink = {
+  color: 'var(--accent-hover)',
+  fontWeight: 600,
+  fontSize: 13,
+  textDecoration: 'none',
+  whiteSpace: 'nowrap',
+  background: 'none',
+  border: 'none',
+  padding: 0,
+  cursor: 'pointer',
+  fontFamily: 'inherit',
+  textAlign: 'left',
 }
 
 function renderContentAction(row) {
   const url = contentWatchUrl(row)
-  if (!url) return '-'
+  const profile = affiliateProfileUrl(row)
   return (
-    <a
-      href={url}
-      target="_blank"
-      rel="noreferrer"
+    <div
+      style={{ display: 'flex', flexDirection: 'column', gap: 5, alignItems: 'flex-start' }}
       onClick={(event) => event.stopPropagation()}
-      style={{
-        color: '#2F6FED',
-        fontWeight: 600,
-        fontSize: 13,
-        textDecoration: 'none',
-        whiteSpace: 'nowrap',
-      }}
     >
-      {row.channel === 'LiveStreaming' ? 'Lihat Live' : 'Lihat Video'}
-    </a>
+      {profile ? (
+        <a href={profile} target="_blank" rel="noreferrer" style={actionLink}>Kerja Sama</a>
+      ) : null}
+      {row._onDetail ? (
+        <button type="button" onClick={row._onDetail} style={actionLink}>Lihat Rincian</button>
+      ) : null}
+      {url ? (
+        <a href={url} target="_blank" rel="noreferrer" style={actionLink}>
+          {row.channel === 'LiveStreaming' ? 'Lihat Live' : isSocialContent(row.channel) ? 'Lihat Iklan' : 'Lihat Video'}
+        </a>
+      ) : null}
+    </div>
   )
 }
 
@@ -305,9 +391,9 @@ function sortRows(rows, sortKey, dir) {
 
 const CONFIG = {
   product: {
-    title: 'Performa Produk',
+    title: 'Performa produk',
     hint: 'Cari nama produk atau Item ID. Klik judul kolom untuk mengurutkan.',
-    placeholder: 'Cari produk atau Item ID…',
+    placeholder: 'Cari produk atau Item ID',
     channels: ALL_CHANNELS,
     defaultChannel: 'AllChannel',
     showOrderType: true,
@@ -325,9 +411,9 @@ const CONFIG = {
     ],
   },
   affiliate: {
-    title: 'Performa Affiliate',
+    title: 'Performa affiliate',
     hint: 'Cari nama, username, atau Affiliate ID. Klik judul kolom untuk mengurutkan.',
-    placeholder: 'Cari nama, username, atau Affiliate ID…',
+    placeholder: 'Cari nama, username, atau Affiliate ID',
     channels: ALL_CHANNELS,
     defaultChannel: 'AllChannel',
     showOrderType: true,
@@ -346,9 +432,9 @@ const CONFIG = {
     ],
   },
   content: {
-    title: 'Performa Konten',
-    hint: 'Lihat Video membuka Shopee Video atau Shopee Live. Facebook dan Instagram tidak tersedia di API konten.',
-    placeholder: 'Cari judul, affiliate, atau ID…',
+    title: 'Performa konten',
+    hint: 'Shopee Video dan Live dari API AMS. Instagram/Facebook: copy tabel AMS, tempel di kotak, tanpa tombol export.',
+    placeholder: 'Cari judul, affiliate, atau ID',
     channels: CONTENT_CHANNELS,
     defaultChannel: 'ShopeeVideo',
     showOrderType: true,
@@ -366,9 +452,9 @@ const CONFIG = {
     ],
   },
   commission: {
-    title: 'Performa Komisi',
+    title: 'Performa komisi',
     hint: 'Cari nomor pesanan, nama produk, atau Item ID. Klik baris untuk melihat rincian item.',
-    placeholder: 'Cari nomor pesanan, produk, atau Item ID…',
+    placeholder: 'Cari nomor pesanan, produk, atau Item ID',
     channels: [],
     defaultChannel: 'AllChannel',
     showOrderType: false,
@@ -406,17 +492,16 @@ function ProductThumb({ url, alt }) {
   const [failed, setFailed] = useState(!url)
   if (failed) {
     return (
-      <div style={{
+      <div className="product-thumb" style={{
         width: 48,
         height: 48,
         borderRadius: 8,
-        background: '#F3E8E1',
-        color: '#C4B5A8',
+        color: 'var(--text-muted)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         fontSize: 11,
-        fontWeight: 700,
+        fontWeight: 600,
         flexShrink: 0,
       }}>
         —
@@ -429,14 +514,13 @@ function ProductThumb({ url, alt }) {
       alt={alt || ''}
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
+      className="product-thumb"
       style={{
         width: 48,
         height: 48,
         borderRadius: 8,
         objectFit: 'cover',
-        background: '#F3E8E1',
         flexShrink: 0,
-        border: '1px solid #F0E4DC',
       }}
     />
   )
@@ -505,11 +589,14 @@ function cellValue(row, col) {
 
 export default function AmsExplorer({ type }) {
   const config = CONFIG[type]
-  const [period, setPeriod] = useState('7d')
-  const [channel, setChannel] = useState(config.defaultChannel)
-  const [orderType, setOrderType] = useState('ConfirmedOrder')
-  const [customStart, setCustomStart] = useState('')
-  const [customEnd, setCustomEnd] = useState('')
+  const {
+    period, channel, orderType, customStart, customEnd, patch, hydrated, query: filterQuery,
+  } = useAmsFilters({ page: type })
+  const setPeriod = (value) => patch({ period: value })
+  const setChannel = (value) => patch({ channel: value })
+  const setOrderType = (value) => patch({ orderType: value })
+  const setCustomStart = (value) => patch({ customStart: value })
+  const setCustomEnd = (value) => patch({ customEnd: value })
   const [query, setQuery] = useState('')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
@@ -521,6 +608,12 @@ export default function AmsExplorer({ type }) {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [uploading, setUploading] = useState(false)
+  const [importMsg, setImportMsg] = useState('')
+  const [reloadTick, setReloadTick] = useState(0)
+  const [pasteText, setPasteText] = useState('')
+  const [detailIndex, setDetailIndex] = useState(-1)
+  const fileRef = useRef(null)
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -535,12 +628,34 @@ export default function AmsExplorer({ type }) {
 
   useEffect(() => {
     setPage(1)
+    setDetailIndex(-1)
   }, [period, channel, orderType, customStart, customEnd, verifiedStatus, orderStatus])
 
   useEffect(() => {
+    if (type !== 'content' || !isSocialContent(channel)) return
+    if (!['month', 'custom'].includes(period)) {
+      const months = data?.months_available || []
+      const last = months[months.length - 1]
+      setPeriod('month')
+      if (last) setCustomStart(`${last}-01`)
+      return
+    }
+    if (period !== 'month') return
+    const months = data?.months_available || []
+    if (!months.length || (data?.total_count || 0) > 0) return
+    const last = months[months.length - 1]
+    setCustomStart(`${last}-01`)
+  }, [type, channel, period, data])
+
+  useEffect(() => {
+    if (!hydrated) return
     let cancelled = false
     async function load() {
       if (period === 'custom' && (!customStart || !customEnd)) {
+        setLoading(false)
+        return
+      }
+      if (period === 'month' && !customStart) {
         setLoading(false)
         return
       }
@@ -562,16 +677,20 @@ export default function AmsExplorer({ type }) {
       if (search) params.set('search', search)
       if (verifiedStatus) params.set('verifiedStatus', verifiedStatus)
       if (orderStatus) params.set('orderStatus', orderStatus)
-      const url = `/api/shopee-ams-list?${params.toString()}`
-      const cached = peekQuery(`fetch:${url}`)
+      const social = type === 'content' && isSocialContent(channel)
+      const url = social
+        ? `/api/ams-social-content?${params.toString()}`
+        : `/api/shopee-ams-list?${params.toString()}`
+      const cached = social ? null : peekQuery(`fetch:${url}`)
       if (cached) {
         setData(cached)
         setLoading(false)
       } else {
+        setData(null)
         setLoading(true)
       }
       try {
-        const json = await cachedFetchJson(url, { ttl: 90_000 })
+        const json = await cachedFetchJson(url, { ttl: social ? 0 : 90_000 })
         if (cancelled) return
         if (json.error) throw new Error(json.error)
         setData(json)
@@ -585,12 +704,72 @@ export default function AmsExplorer({ type }) {
     }
     load()
     return () => { cancelled = true }
-  }, [type, period, channel, orderType, customStart, customEnd, page, search, verifiedStatus, orderStatus])
+  }, [type, period, channel, orderType, customStart, customEnd, page, search, verifiedStatus, orderStatus, reloadTick, hydrated])
 
   const rows = useMemo(
     () => sortRows(normalizeRows(type, data?.list || []), sortKey, sortDir),
     [data, type, sortKey, sortDir],
   )
+
+  async function uploadSocialExcel(file) {
+    if (!file) return
+    setUploading(true)
+    setImportMsg('')
+    setError('')
+    try {
+      const body = new FormData()
+      body.append('file', file)
+      body.append('channel', channel)
+      const res = await fetch('/api/ams-social-content', { method: 'POST', body })
+      const json = await res.json()
+      if (json.error) throw new Error(json.error)
+      const extra = json.content_count
+        ? ` AMS ${json.months?.[0] || ''} punya ${json.content_count} konten — tempel halaman berikutnya kalau masih kurang.`
+        : ''
+      setImportMsg(`Berhasil masuk ${json.imported} konten ${channel}.${extra}`)
+      if (json.months?.[0]) {
+        setPeriod('month')
+        setCustomStart(`${json.months[0]}-01`)
+      }
+      setReloadTick((n) => n + 1)
+    } catch (err) {
+      setImportMsg(err.message || 'Gagal unggah Excel.')
+    }
+    setUploading(false)
+    if (fileRef.current) fileRef.current.value = ''
+  }
+
+  async function pasteSocialTable() {
+    const text = pasteText.trim()
+    if (!text) {
+      setImportMsg('Tempel tabel AMS dulu, lalu klik Masukkan.')
+      return
+    }
+    setUploading(true)
+    setImportMsg('')
+    setError('')
+    try {
+      const body = new FormData()
+      body.append('paste', text)
+      body.append('channel', channel)
+      const res = await fetch('/api/ams-social-content', { method: 'POST', body })
+      const json = await res.json()
+      if (json.error) throw new Error(json.error)
+      const extra = json.content_count
+        ? ` AMS ${json.months?.[0] || ''} punya ${json.content_count} konten — tempel halaman berikutnya kalau masih kurang.`
+        : ''
+      setImportMsg(`Berhasil masuk ${json.imported} konten ${channel}.${extra}`)
+      setPasteText('')
+      if (json.months?.[0]) {
+        setPeriod('month')
+        setCustomStart(`${json.months[0]}-01`)
+      }
+      setReloadTick((n) => n + 1)
+    } catch (err) {
+      setImportMsg(err.message || 'Gagal membaca tempelan AMS.')
+    }
+    setUploading(false)
+  }
 
   function toggleSort(key) {
     if (sortKey === key) setSortDir((dir) => (dir === 'desc' ? 'asc' : 'desc'))
@@ -601,61 +780,48 @@ export default function AmsExplorer({ type }) {
   }
 
   const total = Number(data?.total_count) || 0
-  const from = total === 0 ? 0 : (page - 1) * 20 + 1
-  const to = Math.min(page * 20, total)
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  const from = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1
+  const to = Math.min(page * PAGE_SIZE, total)
+  const pages = total ? visiblePages(page, pageCount) : []
+  const social = type === 'content' && isSocialContent(channel)
+
+  function exportHref(format) {
+    const params = new URLSearchParams({
+      type,
+      period,
+      channel,
+      orderType,
+      export: format,
+    })
+    if (period === 'month' && customStart) params.set('dateStart', `${customStart.slice(0, 7)}-01`)
+    if (period === 'custom' && customStart && customEnd) {
+      const start = customStart <= customEnd ? customStart : customEnd
+      const end = customStart <= customEnd ? customEnd : customStart
+      params.set('dateStart', start)
+      params.set('dateEnd', end)
+    }
+    if (search) params.set('search', search)
+    if (verifiedStatus) params.set('verifiedStatus', verifiedStatus)
+    if (orderStatus) params.set('orderStatus', orderStatus)
+    return social
+      ? `/api/ams-social-content?${params.toString()}`
+      : `/api/shopee-ams-list?${params.toString()}`
+  }
 
   return (
-    <div style={{
-      maxWidth: 1280,
-      margin: '0 auto',
-      padding: '4px 4px 40px',
-      fontFamily: 'sans-serif',
-    }}>
-      <AmsNav />
+    <div className="ds-page" style={{ width: '100%' }}>
+      <AmsNav query={filterQuery} />
 
-      <div style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        gap: 16,
-        flexWrap: 'wrap',
-        marginBottom: 14,
-        alignItems: 'flex-end',
-      }}>
-        <div>
-          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: '#111827' }}>{config.title}</h1>
-          <p style={{ margin: '6px 0 0', fontSize: 13, color: '#6B7280' }}>{config.hint}</p>
-        </div>
-        {data?.dateStart && (
-          <div style={{
-            fontSize: 12,
-            color: '#6B7280',
-            background: '#fff',
-            border: '1px solid #F0E4DC',
-            borderRadius: 10,
-            padding: '8px 12px',
-          }}>
-            {fmtDate(data.dateStart)} — {fmtDate(data.dateEnd)}
-            {total ? ` · ${total.toLocaleString('id-ID')} data` : ''}
-          </div>
-        )}
-      </div>
-
-      <div style={{
-        display: 'flex',
-        gap: 10,
-        flexWrap: 'wrap',
-        marginBottom: 12,
-        alignItems: 'stretch',
-      }}>
-        <label style={fieldStyle({ flex: '1 1 280px', minWidth: 240 })}>
-          <span style={labelStyle}>Cari</span>
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={config.placeholder}
-            style={inputStyle}
-          />
-        </label>
+      <FilterToolbar stacked>
+        <FilterToolbarRow>
+        <div className="filter-toolbar-zone">
+        <SearchField
+          value={query}
+          placeholder={config.placeholder}
+          onChange={(e) => setQuery(e.target.value)}
+          onClear={() => setQuery('')}
+        />
         <label style={fieldStyle()}>
           <span style={labelStyle}>Periode</span>
           <select
@@ -668,23 +834,27 @@ export default function AmsExplorer({ type }) {
                 setCustomEnd((prev) => prev || data?.dateEnd || customEnd || '')
               }
               if (next === 'month') {
-                const month = (data?.dateStart || data?.last_report_date || '').slice(0, 7)
-                setCustomStart((prev) => prev || (month ? `${month}-01` : ''))
+                const month = (data?.last_report_date || data?.dateStart || '').slice(0, 7)
+                setCustomStart(month ? `${month}-01` : '')
               }
             }}
             style={inputStyle}
           >
-            {PERIODS.map((item) => (
+            {(type === 'content' && isSocialContent(channel)
+              ? PERIODS.filter((item) => item.id === 'month' || item.id === 'custom')
+              : PERIODS
+            ).map((item) => (
               <option key={item.id} value={item.id}>{item.label}</option>
             ))}
           </select>
         </label>
-        {period === 'month' && (
+        {period === 'month' && !(type === 'content' && isSocialContent(channel) && (data?.months_available || []).length) && (
           <label style={fieldStyle()}>
             <span style={labelStyle}>Bulan</span>
             <input
               type="month"
               value={(customStart || data?.dateStart || '').slice(0, 7)}
+              min={data?.archive_earliest || undefined}
               max={(data?.last_report_date || '').slice(0, 7) || undefined}
               onChange={(e) => setCustomStart(e.target.value ? `${e.target.value}-01` : '')}
               style={inputStyle}
@@ -749,80 +919,218 @@ export default function AmsExplorer({ type }) {
             </label>
           </>
         )}
-      </div>
-
-      {config.channels.length > 0 && (
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
-          {config.channels.map((item) => {
-            const active = channel === item.id
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setChannel(item.id)}
-                style={{
-                  border: active ? '1px solid #EE4D2D' : '1px solid #E5E7EB',
-                  background: active ? '#FFF4F0' : '#fff',
-                  color: active ? '#EE4D2D' : '#4B5563',
-                  borderRadius: 20,
-                  padding: '7px 14px',
-                  fontSize: 12,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-              >
-                {item.label}
-              </button>
-            )
-          })}
         </div>
-      )}
+          <div className="filter-toolbar-actions">
+            {data?.dateStart ? (
+              <span className="filter-toolbar-meta">
+                {fmtDate(data.dateStart)} — {fmtDate(data.dateEnd)}
+                {total ? ` · ${total.toLocaleString('id-ID')} data` : ''}
+                {data?.source === 'archive' ? ' · arsip lokal' : ''}
+              </span>
+            ) : null}
+            <ExportMenu excelHref={exportHref('xlsx')} csvHref={exportHref('csv')} />
+          </div>
+        </FilterToolbarRow>
+        {config.channels.length > 0 ? (
+          <FilterToolbarRow>
+            <div className="channel-seg" role="group" aria-label="Channel AMS">
+              {config.channels.map((item) => {
+                const active = channel === item.id
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`filter-seg${active ? ' is-active' : ''}`}
+                    aria-pressed={active}
+                    onClick={() => setChannel(item.id)}
+                  >
+                    {item.label}
+                  </button>
+                )
+              })}
+            </div>
+          </FilterToolbarRow>
+        ) : null}
+      </FilterToolbar>
+      <p style={{
+        margin: '0 0 12px',
+        padding: '10px 12px',
+        background: 'var(--accent-soft)',
+        border: '1px solid var(--border-default)',
+        borderRadius: 10,
+        fontSize: 13,
+        color: 'var(--text-primary)',
+        lineHeight: 1.55,
+      }}>
+        Shopee API hanya 3 bulan. Export Excel di halaman ini mengambil arsip lokal kalau bulan itu sudah lewat.
+        {data?.source === 'archive' ? ' Data di bawah dari arsip.' : ''}
+        {data?.source === 'archive-empty'
+          ? ' Bulan ini belum terarsip, jadi daftar tidak bisa ditarik ulang dari Shopee.'
+          : ''}
+      </p>
       {channel === 'MetaAds' && type !== 'content' && (
-        <p style={{ margin: '-4px 0 12px', fontSize: 12, color: '#6B7280', lineHeight: 1.45 }}>
+        <p style={{ margin: '-4px 0 12px', fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.45 }}>
           Filter <b>Iklan Affiliate Meta</b> mengikuti tab AMS Seller Centre.
           Open API saat ini belum mengirim daftar produk/affiliate khusus channel ini, jadi tabel bisa kosong.
         </p>
       )}
       {type === 'content' && (
-        <p style={{ margin: '-4px 0 12px', fontSize: 12, color: '#6B7280', lineHeight: 1.45 }}>
-          Shopee Video menampilkan thumbnail dan bisa dibuka lewat <b>Lihat Video</b>.
-          Shopee Live dibuka lewat <b>Lihat Live</b>.
-          Postingan Facebook/Instagram tampil di Seller Centre, tapi Open API AMS tidak mengirim daftar konten itu.
-          Penjualan dari media sosial tetap ada di <b>Metrik Utama → Media Sosial</b> dan channel pesanan di <b>Performa Komisi</b>.
+        <p style={{ margin: '-4px 0 12px', fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.45 }}>
+          Shopee Video/Live dari API AMS.
+          Instagram/Facebook: AMS tidak punya tombol export. Di Seller Centre buka
+          Performa konten → tab ini → blok tabel (termasuk “Diposting pada”) → <kbd className="keycap">Ctrl+C</kbd>
+          → tempel di kotak bawah. Bisa diulang tiap halaman.
         </p>
       )}
+      {type === 'content' && isSocialContent(channel) && (
+        <div style={{ margin: '-4px 0 12px' }}>
+        <div style={{
+          display: 'flex',
+          gap: 8,
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          marginBottom: 8,
+        }}>
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".xlsx,.xls,.csv"
+            hidden
+            onChange={(e) => uploadSocialExcel(e.target.files?.[0])}
+          />
+          <button
+            type="button"
+            disabled={uploading}
+            onClick={() => fileRef.current?.click()}
+            style={{
+              border: 'none',
+              background: 'var(--accent-primary)',
+              color: 'var(--primary-foreground)',
+              borderRadius: 8,
+              padding: '8px 14px',
+              fontSize: 12,
+              fontWeight: 600,
+              cursor: uploading ? 'default' : 'pointer',
+            }}
+          >
+            {uploading ? 'Mengunggah…' : `Unggah Excel ${channel}`}
+          </button>
+          <a
+            href="/api/ams-social-content?template=1"
+            style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 600 }}
+          >
+            Unduh template
+          </a>
+          {importMsg ? <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{importMsg}</span> : null}
+          {data?.ams_content_count > 0 && (data?.ams_imported || 0) < data.ams_content_count ? (
+            <span style={{ fontSize: 12, color: 'var(--text-primary)' }}>
+              {data.ams_imported}/{data.ams_content_count} konten AMS sudah masuk. Tempel halaman berikutnya.
+            </span>
+          ) : null}
+          {(data?.months_available || []).length > 0 && (
+            <span style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Periode tracker:</span>
+              {data.months_available.map((month) => (
+                <button
+                  key={month}
+                  type="button"
+                  onClick={() => {
+                    setPeriod('month')
+                    setCustomStart(`${month}-01`)
+                    setPage(1)
+                  }}
+                  style={{
+                    border: customStart?.slice(0, 7) === month && period === 'month' ? '1px solid var(--accent-primary)' : '1px solid var(--border-default)',
+                    background: customStart?.slice(0, 7) === month && period === 'month' ? 'var(--accent-soft)' : 'var(--bg-surface)',
+                    color: 'var(--text-primary)',
+                    borderRadius: 10,
+                    padding: '4px 10px',
+                    fontSize: 11,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {month}
+                </button>
+              ))}
+            </span>
+          )}
+        </div>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+          <textarea
+            value={pasteText}
+            onChange={(e) => setPasteText(e.target.value)}
+            placeholder={`Tempel copy dari AMS ${channel} di sini (Ctrl+V). Sertakan teks “Diposting pada”.`}
+            rows={4}
+            style={{
+              flex: 1,
+              minHeight: 88,
+              border: '1px solid var(--border-default)',
+              borderRadius: 10,
+              padding: '10px 12px',
+              fontSize: 12,
+              fontFamily: 'inherit',
+              resize: 'vertical',
+              color: 'var(--text-primary)',
+            }}
+          />
+          <button
+            type="button"
+            disabled={uploading}
+            onClick={pasteSocialTable}
+            style={{
+              border: 'none',
+              background: 'var(--accent-primary)',
+              color: 'var(--primary-foreground)',
+              borderRadius: 8,
+              padding: '10px 14px',
+              fontSize: 12,
+              fontWeight: 600,
+              cursor: uploading ? 'default' : 'pointer',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {uploading ? 'Memasukkan…' : 'Masukkan'}
+          </button>
+        </div>
+        </div>
+      )}
+      {type === 'content' && data?.totals && (
+        <div className="tilt-grid kpi-grid" style={{ marginBottom: 12 }}>
+          <MetricCard icon={Eye} color="var(--accent-hover)" label="Dilihat" value={fmtNum(data.totals.views)} />
+          <MetricCard icon={Heart} color="var(--text-secondary)" label="Suka" value={fmtNum(data.totals.likes)} />
+          <MetricCard icon={MessageCircle} color="var(--accent-hover)" label="Komentar" value={fmtNum(data.totals.comments)} />
+          <MetricCard icon={Wallet} color="var(--accent-primary)" label="Penjualan" value={fmtRp(data.totals.sales)} />
+          <MetricCard icon={ShoppingBag} color="var(--status-positive)" label="Pesanan" value={fmtNum(data.totals.orders)} />
+          <MetricCard icon={Package} color="var(--accent-primary)" label="Produk Terjual" value={fmtNum(data.totals.items_sold)} />
+        </div>
+      )}
 
-      <div style={{
-        background: '#fff',
-        border: '1px solid #F0E4DC',
-        borderRadius: 14,
-        overflow: 'hidden',
-      }}>
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 980 }}>
+      <div className="glass-box" style={{ overflow: 'hidden' }}>
+        <TableScroll>
+          <table className="data-table" style={{ minWidth: 980 }}>
             <thead>
               <tr>
                 {config.columns.map((col) => (
                   <th
                     key={col.key}
                     onClick={() => toggleSort(col.key)}
+                    className={[
+                      col.align === 'right' ? 'is-num' : '',
+                      col.sticky ? 'is-sticky' : '',
+                    ].filter(Boolean).join(' ') || undefined}
                     style={{
                       textAlign: col.align || 'left',
-                      fontSize: 11,
-                      fontWeight: 700,
-                      color: '#6B7280',
-                      padding: '12px 14px',
-                      borderBottom: '1px solid #F3E8E1',
-                      background: '#FFF8F5',
                       cursor: 'pointer',
-                      whiteSpace: 'nowrap',
                       position: col.sticky ? 'sticky' : undefined,
                       left: col.sticky ? 0 : undefined,
                       zIndex: col.sticky ? 2 : 1,
                     }}
                   >
-                    {col.label}
-                    {sortKey === col.key ? (sortDir === 'desc' ? ' ↓' : ' ↑') : ''}
+                    <span className="th-sort">
+                      {col.label}
+                      <SortMark active={sortKey === col.key} dir={sortDir} />
+                    </span>
                   </th>
                 ))}
               </tr>
@@ -835,25 +1143,35 @@ export default function AmsExplorer({ type }) {
               )}
               {!loading && error && (
                 <tr>
-                  <td colSpan={config.columns.length} style={{ ...emptyCell, color: '#991B1B' }}>{error}</td>
+                  <td colSpan={config.columns.length} style={{ ...emptyCell, color: 'var(--status-negative)' }}>
+                    <div className="widget-retry-row" style={{ justifyContent: 'center' }}>
+                      <span>{error}</span>
+                      <button type="button" className="widget-retry" onClick={() => setReloadTick((n) => n + 1)}>
+                        Coba lagi
+                      </button>
+                    </div>
+                  </td>
                 </tr>
               )}
               {!loading && !error && rows.length === 0 && (
                 <tr>
                   <td colSpan={config.columns.length} style={emptyCell}>
-                    Tidak ada data untuk filter ini. Coba ubah periode, channel, atau kata kunci.
+                    {type === 'content' && isSocialContent(channel)
+                      ? `Belum ada data ${channel} di filter ini. Copy tabel AMS, tempel di kotak atas, lalu Masukkan.`
+                      : 'Tidak ada data untuk filter ini. Coba ubah periode, channel, atau kata kunci.'}
                   </td>
                 </tr>
               )}
               {!loading && !error && rows.map((row, idx) => {
-                const id = String(row.item_id || row.affiliate_id || row.content_id || row.order_sn || idx)
+                const id = String(row.id || row.content_id || row.item_id || row.affiliate_id || row.order_sn || idx)
                 const opened = openRow === id
+                const view = type === 'content' ? { ...row, _onDetail: () => setDetailIndex(idx) } : row
                 return (
                   <Fragment key={id}>
                     <tr
                       onClick={() => type === 'commission' && setOpenRow(opened ? '' : id)}
                       style={{
-                        background: idx % 2 ? '#FFFBFA' : '#fff',
+                        background: idx % 2 ? 'var(--bg-elevated)' : 'var(--bg-surface)',
                         cursor: type === 'commission' ? 'pointer' : 'default',
                       }}
                     >
@@ -863,33 +1181,33 @@ export default function AmsExplorer({ type }) {
                           style={{
                             padding: '12px 14px',
                             fontSize: 13,
-                            color: '#111827',
+                            color: 'var(--text-primary)',
                             textAlign: col.align || 'left',
                             borderBottom: '1px solid #F6EEE9',
                             whiteSpace: col.sticky || col.wrap ? 'normal' : 'nowrap',
                             maxWidth: col.sticky ? 380 : undefined,
                             position: col.sticky ? 'sticky' : undefined,
                             left: col.sticky ? 0 : undefined,
-                            background: idx % 2 ? '#FFFBFA' : '#fff',
+                            background: idx % 2 ? 'var(--bg-elevated)' : 'var(--bg-surface)',
                             fontWeight: col.sticky ? 600 : 400,
                           }}
                         >
-                          {cellValue(row, col)}
+                          {cellValue(view, col)}
                         </td>
                       ))}
                     </tr>
                     {type === 'commission' && opened && (
                       <tr>
-                        <td colSpan={config.columns.length} style={{ padding: 0, background: '#F8FAFC' }}>
+                        <td colSpan={config.columns.length} style={{ padding: 0, background: 'var(--bg-elevated)' }}>
                           <div style={{ padding: '12px 16px 16px' }}>
                             {(row._items || []).length === 0 ? (
-                              <p style={{ margin: 0, fontSize: 12, color: '#6B7280' }}>Tidak ada rincian item.</p>
+                              <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)' }}>Tidak ada rincian item.</p>
                             ) : (
                               <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                                 <thead>
                                   <tr>
                                     {['Produk', 'Qty', 'Nilai', 'Komisi', 'Rate Affiliate', 'Fee Seller'].map((h) => (
-                                      <th key={h} style={{ textAlign: 'left', fontSize: 11, color: '#6B7280', padding: '6px 8px' }}>{h}</th>
+                                      <th key={h} style={{ textAlign: 'left', fontSize: 11, color: 'var(--text-muted)', padding: '6px 8px' }}>{h}</th>
                                     ))}
                                   </tr>
                                 </thead>
@@ -916,36 +1234,42 @@ export default function AmsExplorer({ type }) {
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
 
-        <div style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: 12,
-          flexWrap: 'wrap',
-          padding: '12px 16px',
-          borderTop: '1px solid #F3E8E1',
-        }}>
-          <span style={{ fontSize: 12, color: '#6B7280' }}>
+        <PaginationBar>
+          <span>
             {loading ? 'Memuat…' : total ? `Menampilkan ${from.toLocaleString('id-ID')}–${to.toLocaleString('id-ID')} dari ${total.toLocaleString('id-ID')}` : 'Tidak ada baris'}
           </span>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button type="button" disabled={page <= 1 || loading} onClick={() => setPage((n) => Math.max(1, n - 1))} style={pageBtn}>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+            <button type="button" className="page-btn" disabled={page <= 1 || loading} onClick={() => setPage((n) => Math.max(1, n - 1))}>
               Sebelumnya
             </button>
-            <span style={{ fontSize: 12, color: '#4B5563', padding: '8px 4px' }}>Halaman {page}</span>
-            <button type="button" disabled={!data?.has_more || loading} onClick={() => setPage((n) => n + 1)} style={pageBtn}>
+            {pages.map((item, idx) => (
+              item === '…' ? (
+                <span key={`e-${idx}`} style={{ fontSize: 12, color: 'var(--text-muted)', padding: '0 2px' }}>…</span>
+              ) : (
+                <button
+                  key={item}
+                  type="button"
+                  className={`page-btn${item === page ? ' is-active' : ''}`}
+                  disabled={loading}
+                  onClick={() => setPage(item)}
+                >
+                  {item}
+                </button>
+              )
+            ))}
+            <button type="button" className="page-btn" disabled={page >= pageCount || !data?.has_more || loading} onClick={() => setPage((n) => Math.min(pageCount, n + 1))}>
               Berikutnya
             </button>
           </div>
-        </div>
+        </PaginationBar>
       </div>
 
       <AmsAiPanel
-        title={`Ringkasan AI — ${config.title}`}
+        title={`Analisis ${config.title}`}
         subtitle={`${data?.periodLabel || ''} · ${fmtDate(data?.dateStart)} – ${fmtDate(data?.dateEnd)} · ${total.toLocaleString('id-ID')} data`}
-        emptyHint={`laporan ${config.title.toLowerCase()}, temuan dari tabel, dan rekomendasi dari AI`}
+        emptyHint={`ringkasan, highlight, issue, dan next plan dari ${config.title.toLowerCase()}`}
         disabled={loading || !rows.length}
         contextKey={`${type}-${period}-${channel}-${orderType}-${page}-${search}-${verifiedStatus}-${orderStatus}-${data?.dateStart || ''}`}
         sampleQuestions={explorerQuestions(type)}
@@ -973,13 +1297,22 @@ Jawab pertanyaan user berdasarkan data di atas. Jika ditanya di luar data halama
           }
           return `${base}
 
-Buat laporan singkat berisi:
-1. Ringkasan performa
-2. Temuan dari baris teratas/terlemah
-3. 3 rekomendasi konkret
-Maksimal 4 paragraf.`
+${reportAnalysisFormat({
+  reportName: config.title,
+  highlight: 'Cakup baris terkuat dan terlemah pada tabel ini, plus total periode.',
+  issue: 'Temuan harus berasal dari baris yang tampil. Jangan menyimpulkan data di luar halaman ini.',
+  note: 'Ini membaca data halaman yang sedang tampil, bukan seluruh arsip.',
+})}`
         }}
       />
+      {type === 'content' && detailIndex >= 0 ? (
+        <ContentDetailModal
+          rows={rows}
+          index={detailIndex}
+          onClose={() => setDetailIndex(-1)}
+          onIndex={setDetailIndex}
+        />
+      ) : null}
     </div>
   )
 }
@@ -987,48 +1320,26 @@ Maksimal 4 paragraf.`
 const emptyCell = {
   padding: '48px 16px',
   textAlign: 'center',
-  color: '#6B7280',
+  color: 'var(--text-muted)',
   fontSize: 13,
 }
 
 const detailCell = {
   padding: '6px 8px',
   fontSize: 12,
-  color: '#111827',
-}
-
-const pageBtn = {
-  border: '1px solid #E5E7EB',
-  background: '#fff',
-  borderRadius: 8,
-  padding: '7px 12px',
-  fontSize: 12,
-  fontWeight: 600,
-  color: '#374151',
-  cursor: 'pointer',
+  color: 'var(--text-primary)',
 }
 
 function fieldStyle(extra = {}) {
   return {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 4,
-    background: '#fff',
-    border: '1px solid #E6E8EC',
-    borderRadius: 10,
-    padding: '8px 12px',
-    minWidth: 170,
+    display: 'inline-flex',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    minWidth: 0,
     ...extra,
   }
 }
 
-const labelStyle = { fontSize: 11, color: '#8B919A', fontWeight: 500 }
-const inputStyle = {
-  border: 'none',
-  background: 'transparent',
-  fontSize: 13,
-  fontWeight: 600,
-  color: '#111827',
-  outline: 'none',
-  width: '100%',
-}
+const labelStyle = { fontSize: 11, color: 'var(--text-muted)', fontWeight: 600 }
+const inputStyle = {}

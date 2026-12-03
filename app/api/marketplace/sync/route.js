@@ -1,5 +1,8 @@
 import { getProvider } from '../../../../lib/marketplace/service.js'
 
+export const dynamic = 'force-dynamic'
+export const maxDuration = 300
+
 /**
  * Shared sync runner used by POST and GET.
  * @param {{ provider?: string, connectionId?: string, dateStart?: string, dateEnd?: string }}

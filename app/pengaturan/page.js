@@ -1,30 +1,31 @@
 'use client'
 import { useState, useEffect } from 'react'
+import { Info, Lock, Save, ShoppingCart, Store, Target, TriangleAlert } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
+import AdminSitePanel from '../../components/admin-site-panel'
 
 const SECTION_STYLE = {
-  background: '#fff',
-  border: '1px solid #FFE0CC',
-  borderRadius: 12,
-  padding: '20px 24px',
-  marginBottom: 20,
-  boxShadow: '0 1px 4px rgba(255,100,0,0.06)',
+  padding: 24,
+  marginBottom: 0,
 }
 
 const LABEL_STYLE = {
-  fontSize: 12, fontWeight: 600, color: '#374151',
+  fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)',
   display: 'block', marginBottom: 6,
 }
 
 const INPUT_STYLE = {
-  width: '100%', padding: '8px 12px', borderRadius: 8,
-  border: '1px solid #FFD4B8', fontSize: 13,
-  color: '#1A1A1A', background: '#fff',
+  width: '100%', padding: '8px 12px', borderRadius: 12,
+  border: '1px solid var(--border-default)', fontSize: 14,
+  color: 'var(--text-primary)', background: 'var(--bg-surface)',
   boxSizing: 'border-box', outline: 'none',
 }
 
-const SECTION_TITLE = ({ children }) => (
-  <p style={{ margin: '0 0 16px', fontSize: 14, fontWeight: 700, color: '#1A1A1A', borderBottom: '1px solid #FFF3ED', paddingBottom: 10 }}>{children}</p>
+const SECTION_TITLE = ({ icon: Icon, children }) => (
+  <h2 className="widget-title" style={{ margin: '0 0 20px', paddingBottom: 10, borderBottom: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', gap: 8 }}>
+    {Icon ? <Icon size={16} strokeWidth={2.2} /> : null}
+    {children}
+  </h2>
 )
 
 export default function PengaturanPage() {
@@ -116,54 +117,47 @@ export default function PengaturanPage() {
     }
     localStorage.setItem('kilap_settings', JSON.stringify(settings))
     setSaving(false)
-    showNotif('Pengaturan berhasil disimpan!')
+    showNotif('Pengaturan disimpan')
   }
 
   async function handleGantiPassword() {
-    if (!pwBaru || !pwUlang) { showNotif('Password baru wajib diisi!', 'error'); return }
-    if (pwBaru !== pwUlang) { showNotif('Konfirmasi password tidak cocok!', 'error'); return }
-    if (pwBaru.length < 6) { showNotif('Password minimal 6 karakter!', 'error'); return }
+    if (!pwBaru || !pwUlang) { showNotif('Password baru wajib diisi', 'error'); return }
+    if (pwBaru !== pwUlang) { showNotif('Konfirmasi password tidak cocok', 'error'); return }
+    if (pwBaru.length < 6) { showNotif('Password minimal 6 karakter', 'error'); return }
     setSaving(true)
     const { error } = await supabase.auth.updateUser({ password: pwBaru })
     setSaving(false)
     if (error) { showNotif('Gagal ganti password: ' + error.message, 'error'); return }
     setPwLama(''); setPwBaru(''); setPwUlang('')
-    showNotif('Password berhasil diperbarui!')
+    showNotif('Password diperbarui')
   }
 
   const Toggle = ({ value, onChange, label }) => (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 0', borderBottom: '1px solid #FFF3ED' }}>
-      <span style={{ fontSize: 13, color: '#374151' }}>{label}</span>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 0', borderBottom: '1px solid var(--border-subtle)' }}>
+      <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{label}</span>
       <div onClick={() => onChange(!value)}
-        style={{ width: 40, height: 22, borderRadius: 11, background: value ? 'linear-gradient(135deg,#FF6B35,#FF8C00)' : '#E5E7EB', cursor: 'pointer', position: 'relative', transition: 'background 0.2s', flexShrink: 0 }}>
-        <div style={{ width: 18, height: 18, borderRadius: '50%', background: '#fff', position: 'absolute', top: 2, left: value ? 20 : 2, transition: 'left 0.2s', boxShadow: '0 1px 3px rgba(0,0,0,0.2)' }} />
+        style={{ width: 40, height: 22, borderRadius: 11, background: value ? 'var(--accent-primary)' : 'var(--border-default)', cursor: 'pointer', position: 'relative', transition: 'background 0.2s', flexShrink: 0 }}>
+        <div style={{ width: 18, height: 18, borderRadius: '50%', background: 'var(--bg-surface)', position: 'absolute', top: 2, left: value ? 20 : 2, transition: 'left 0.2s', boxShadow: '0 1px 3px rgba(0,0,0,0.2)' }} />
       </div>
     </div>
   )
 
   return (
-    <div style={{ maxWidth: 800, margin: '0 auto', padding: '24px 16px', fontFamily: 'sans-serif' }}>
-
-      {/* Header */}
-      <div style={{ marginBottom: 24 }}>
-        <p style={{ margin: 0, fontSize: 22, fontWeight: 700, color: '#1A1A1A' }}>Pengaturan</p>
-        <p style={{ margin: 0, fontSize: 13, color: '#999' }}>Kelola profil, target KPI, dan preferensi aplikasi</p>
-      </div>
+    <div className="ds-page">
 
       {/* Notifikasi */}
       {notif && (
-        <div style={{ padding: '12px 16px', borderRadius: 8, marginBottom: 16, fontSize: 13,
-          background: notif.startsWith('ok:') ? '#DCFCE7' : '#FEE2E2',
-          color: notif.startsWith('ok:') ? '#166534' : '#991B1B',
-          border: `1px solid ${notif.startsWith('ok:') ? '#BBF7D0' : '#FECACA'}` }}>
+        <div className={`app-toast ${notif.startsWith('ok:') ? 'is-ok' : 'is-error'}`} role="status">
           {notif.replace(/^(ok|error):/, '')}
         </div>
       )}
 
+      <AdminSitePanel />
+
       {/* ── 1. PROFIL TOKO ── */}
-      <div style={SECTION_STYLE}>
-        <SECTION_TITLE>👤 Profil Toko</SECTION_TITLE>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px,1fr))', gap: 14 }}>
+      <div className="widget-card" style={SECTION_STYLE}>
+        <SECTION_TITLE icon={Store}>Profil Toko</SECTION_TITLE>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 14 }}>
           <div>
             <label style={LABEL_STYLE}>Nama Toko / Brand</label>
             <input value={namaToko} onChange={e => setNamaToko(e.target.value)} style={INPUT_STYLE} placeholder="cth: Kilap Premium" />
@@ -174,16 +168,16 @@ export default function PengaturanPage() {
           </div>
           <div>
             <label style={LABEL_STYLE}>Email Akun</label>
-            <input value={emailPIC} readOnly style={{ ...INPUT_STYLE, background: '#FFF8F5', color: '#999' }} />
+            <input value={emailPIC} readOnly style={{ ...INPUT_STYLE, background: 'var(--bg-elevated)', color: 'var(--text-muted)' }} />
           </div>
         </div>
       </div>
 
       {/* ── 2. TARGET KPI ── */}
-      <div style={SECTION_STYLE}>
-        <SECTION_TITLE>🎯 Target KPI Bulanan</SECTION_TITLE>
-        <p style={{ margin: '-8px 0 14px', fontSize: 12, color: '#999' }}>Digunakan sebagai acuan performa di dashboard</p>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px,1fr))', gap: 14 }}>
+      <div className="widget-card" style={SECTION_STYLE}>
+        <SECTION_TITLE icon={Target}>Target KPI Bulanan</SECTION_TITLE>
+        <p style={{ margin: '-8px 0 14px', fontSize: 12, color: 'var(--text-muted)' }}>Digunakan sebagai acuan performa di dashboard</p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: 14 }}>
           <div>
             <label style={LABEL_STYLE}>Target GMV (Rp)</label>
             <input type="number" value={targetGmv} onChange={e => setTargetGmv(e.target.value)} style={INPUT_STYLE} placeholder="cth: 500000000" />
@@ -216,10 +210,10 @@ export default function PengaturanPage() {
       </div>
 
       {/* ── 3. THRESHOLD ANOMALI ── */}
-      <div style={SECTION_STYLE}>
-        <SECTION_TITLE>⚠️ Threshold Deteksi Anomali</SECTION_TITLE>
-        <p style={{ margin: '-8px 0 14px', fontSize: 12, color: '#999' }}>Sistem akan memunculkan peringatan jika melewati batas ini</p>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px,1fr))', gap: 14 }}>
+      <div className="widget-card" style={SECTION_STYLE}>
+        <SECTION_TITLE icon={TriangleAlert}>Threshold Deteksi Anomali</SECTION_TITLE>
+        <p style={{ margin: '-8px 0 14px', fontSize: 12, color: 'var(--text-muted)' }}>Sistem akan memunculkan peringatan jika melewati batas ini</p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 14 }}>
           <div>
             <label style={LABEL_STYLE}>GMV turun lebih dari (%)</label>
             <input type="number" value={thresholdGmvDrop} onChange={e => setThresholdGmvDrop(e.target.value)} style={INPUT_STYLE} />
@@ -244,21 +238,20 @@ export default function PengaturanPage() {
       </div>
 
       {/* ── 4. PLATFORM AKTIF ── */}
-      <div style={SECTION_STYLE}>
-        <SECTION_TITLE>🛒 Platform Marketplace Aktif</SECTION_TITLE>
-        <p style={{ margin: '-8px 0 14px', fontSize: 12, color: '#999' }}>Pilih platform yang digunakan untuk berjualan</p>
+      <div className="widget-card" style={SECTION_STYLE}>
+        <SECTION_TITLE icon={ShoppingCart}>Platform Marketplace Aktif</SECTION_TITLE>
+        <p style={{ margin: '-8px 0 14px', fontSize: 12, color: 'var(--text-muted)' }}>Pilih platform yang digunakan untuk berjualan</p>
         <Toggle value={platformShopee}   onChange={setPlatformShopee}   label="Shopee" />
         <Toggle value={platformTiktok}   onChange={setPlatformTiktok}   label="TikTok Shop" />
         <Toggle value={platformMeta}     onChange={setPlatformMeta}     label="Meta (Facebook/Instagram)" />
         <Toggle value={platformTokopedia} onChange={setPlatformTokopedia} label="Tokopedia" />
-        <Toggle value={platformLazada}   onChange={setPlatformLazada}   label="Lazada" />
         <Toggle value={platformShopify}  onChange={setPlatformShopify}  label="Shopify" />
       </div>
 
       {/* ── 5. GANTI PASSWORD ── */}
-      <div style={SECTION_STYLE}>
-        <SECTION_TITLE>🔒 Keamanan Akun</SECTION_TITLE>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px,1fr))', gap: 14, marginBottom: 16 }}>
+      <div className="widget-card" style={SECTION_STYLE}>
+        <SECTION_TITLE icon={Lock}>Keamanan Akun</SECTION_TITLE>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 14, marginBottom: 16 }}>
           <div>
             <label style={LABEL_STYLE}>Password Baru</label>
             <input type="password" value={pwBaru} onChange={e => setPwBaru(e.target.value)} style={INPUT_STYLE} placeholder="Min. 6 karakter" />
@@ -269,15 +262,15 @@ export default function PengaturanPage() {
           </div>
         </div>
         <button onClick={handleGantiPassword} disabled={saving}
-          style={{ padding: '8px 20px', borderRadius: 8, border: '1.5px solid #FF8C00', background: '#FFF3ED', color: '#FF6B35', cursor: 'pointer', fontSize: 13, fontWeight: 600 }}>
+          style={{ padding: '8px 20px', borderRadius: 8, border: '1px solid var(--accent-ring)', background: 'var(--accent-gradient-soft)', color: 'var(--accent-primary)', cursor: 'pointer', fontSize: 13, fontWeight: 600 }}>
           Perbarui Password
         </button>
       </div>
 
       {/* ── 6. INFO APLIKASI ── */}
-      <div style={SECTION_STYLE}>
-        <SECTION_TITLE>ℹ️ Informasi Aplikasi</SECTION_TITLE>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px,1fr))', gap: 10 }}>
+      <div className="widget-card" style={SECTION_STYLE}>
+        <SECTION_TITLE icon={Info}>Informasi Aplikasi</SECTION_TITLE>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 10 }}>
           {[
             { label: 'Nama Aplikasi', value: 'Kilap Marketplace Reporting' },
             { label: 'Versi', value: '1.0.0' },
@@ -285,9 +278,9 @@ export default function PengaturanPage() {
             { label: 'Hosting', value: 'Vercel' },
             { label: 'Tabel Data', value: 'ads_shopee, ads_tiktok, ads_meta, affiliate_monthly, affiliate_weekly, affiliate_paid, livestream, penjualan_harian' },
           ].map(item => (
-            <div key={item.label} style={{ padding: '10px 14px', background: '#FFF8F5', borderRadius: 8, border: '1px solid #FFE0CC' }}>
-              <p style={{ margin: '0 0 2px', fontSize: 11, color: '#999', fontWeight: 500 }}>{item.label}</p>
-              <p style={{ margin: 0, fontSize: 12, color: '#1A1A1A', fontWeight: 600 }}>{item.value}</p>
+            <div key={item.label} style={{ padding: '10px 14px', background: 'var(--bg-elevated)', borderRadius: 8, border: '1px solid var(--border-subtle)' }}>
+              <p style={{ margin: '0 0 2px', fontSize: 11, color: 'var(--text-muted)', fontWeight: 500 }}>{item.label}</p>
+              <p style={{ margin: 0, fontSize: 12, color: 'var(--text-primary)', fontWeight: 600 }}>{item.value}</p>
             </div>
           ))}
         </div>
@@ -296,8 +289,12 @@ export default function PengaturanPage() {
       {/* Tombol Simpan */}
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 8 }}>
         <button onClick={handleSimpanPengaturan} disabled={saving}
-          style={{ padding: '10px 28px', borderRadius: 8, border: 'none', background: 'linear-gradient(135deg,#FF6B35,#FF8C00)', color: '#fff', cursor: 'pointer', fontSize: 14, fontWeight: 600 }}>
-          {saving ? 'Menyimpan...' : '💾 Simpan Pengaturan'}
+          style={{ padding: '10px 28px', borderRadius: 8, border: 'none', background: 'var(--accent-primary)', color: 'var(--primary-foreground)', cursor: 'pointer', fontSize: 14, fontWeight: 600, display: 'inline-flex', alignItems: 'center' }}>
+          {saving ? 'Menyimpan...' : (
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <Save size={15} strokeWidth={2.2} /> Simpan Pengaturan
+            </span>
+          )}
         </button>
       </div>
     </div>

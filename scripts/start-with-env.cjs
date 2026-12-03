@@ -30,7 +30,7 @@ applyEnv('.env')
 applyEnv('.env.production')
 
 const nextBin = path.join(__dirname, '..', 'node_modules', 'next', 'dist', 'bin', 'next')
-const child = spawn(process.execPath, [nextBin, 'start'], {
+const child = spawn(process.execPath, ['--max-http-header-size=65536', nextBin, 'start'], {
   stdio: 'inherit',
   env: process.env,
 })

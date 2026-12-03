@@ -34,7 +34,7 @@ export function DateField({ id, label, className, ...props }) {
       <Input
         id={id}
         type="date"
-        className={cn('h-[38px] w-[138px] rounded-[var(--radius-md)] bg-card text-xs', className)}
+        className={cn('h-9 w-[136px] rounded-[var(--radius-md)] bg-card text-xs', className)}
         {...props}
       />
     </div>
@@ -62,7 +62,7 @@ export function FilterSelect({ id, label, children, ...props }) {
       </Label>
       <select
         id={id}
-        className="h-[38px] rounded-[var(--radius-md)] border border-input bg-card px-3 text-xs text-foreground"
+        className="h-9 rounded-[var(--radius-md)] border border-input bg-card px-3 text-xs text-foreground"
         {...props}
       >
         {children}
@@ -104,7 +104,7 @@ export function DashSkeleton() {
         <Skeleton className="min-h-[176px] rounded-[var(--radius-card)]" />
       </div>
       <div className="report-bento">
-        <Skeleton className="min-h-[280px] rounded-[var(--radius-card)]" />
+        <Skeleton className="min-h-[320px] rounded-[var(--radius-card)]" />
         <div className="bento-side">
           <Skeleton className="min-h-[132px] rounded-[var(--radius-card)]" />
           <Skeleton className="min-h-[132px] rounded-[var(--radius-card)]" />
