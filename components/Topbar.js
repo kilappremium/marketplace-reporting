@@ -7,6 +7,7 @@ const PAGE_TITLES = {
   '/affiliate': { title: 'Affiliate Reporting', sub: 'Monthly · Weekly · Paid Partnership' },
   '/livestream': { title: 'Livestream Reporting', sub: 'Performa sesi live per platform' },
   '/input': { title: 'Input Data', sub: 'Tambah data baru ke sistem' },
+  '/tracking': { title: 'Tracking Pesanan', sub: 'Lacak resi Mengantar & input pesanan otomatis' },
 }
 
 export default function Topbar() {
