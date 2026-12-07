@@ -29,6 +29,13 @@ const MENU = [
     ]
   },
   {
+    group: 'Operasional',
+    items: [
+      { label: 'Tracking Pesanan', href: '/tracking', icon: '◎' },
+      { label: 'Input Data', href: '/input', icon: '+' },
+    ]
+  },
+  {
     group: 'Lainnya',
     items: [
       { label: 'Pengaturan', href: '/pengaturan', icon: '⚙' },

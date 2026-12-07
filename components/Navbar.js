@@ -8,6 +8,7 @@ const navItems = [
   { href: "/ads", label: "Performance Marketing" },
   { href: "/affiliate", label: "Affiliate" },
   { href: "/livestream", label: "Livestream" },
+  { href: "/tracking", label: "Tracking Pesanan" },
   { href: "/input", label: "Input Data" },
 ];
 

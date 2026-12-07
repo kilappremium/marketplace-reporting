@@ -139,8 +139,43 @@ export default function InputPage() {
   const [loading, setLoading] = useState(false);
   const [successMessage, setSuccessMessage] = useState(null);
   const [error, setError] = useState(null);
+  const [mengantarCount, setMengantarCount] = useState(0);
+  const [mengantarImporting, setMengantarImporting] = useState(false);
+  const [mengantarMsg, setMengantarMsg] = useState("");
 
   const activeConfig = tabs.find((tab) => tab.id === activeTab);
+
+  useEffect(() => {
+    fetch("/api/mengantar/orders")
+      .then((res) => res.json())
+      .then((json) => setMengantarCount((json.orders || []).length))
+      .catch(() => {});
+  }, [successMessage]);
+
+  async function importFromMengantar() {
+    setMengantarImporting(true);
+    setMengantarMsg("");
+    try {
+      const res = await fetch("/api/mengantar/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ auto: true, size: 50 }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Gagal impor.");
+      setMengantarCount((json.orders || []).length);
+      setMengantarMsg(
+        `Impor Mengantar: ${json.created} baru, ${json.updated} diperbarui` +
+          (json.penjualan_inserted
+            ? `, ${json.penjualan_inserted} masuk ke tabel penjualan.`
+            : "."),
+      );
+    } catch (err) {
+      setMengantarMsg(`Gagal impor Mengantar: ${err.message}`);
+    } finally {
+      setMengantarImporting(false);
+    }
+  }
 
   useEffect(() => {
     if (!successMessage) return undefined;
@@ -217,6 +252,59 @@ export default function InputPage() {
           Pilih tab, isi form sesuai kolom tabel, lalu simpan ke Supabase.
         </p>
       </header>
+
+      <div style={{
+        marginBottom: 24, padding: 16, borderRadius: 12,
+        background: "#FFF8F5", border: "1px solid #FFE0CC",
+        boxShadow: "0 1px 4px rgba(255,100,0,0.06)",
+      }}>
+        <div style={{
+          display: "flex", flexWrap: "wrap", gap: 12,
+          alignItems: "center", justifyContent: "space-between",
+        }}>
+          <div style={{ flex: "1 1 240px" }}>
+            <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: "#1A1A1A" }}>
+              Input otomatis dari Mengantar
+            </p>
+            <p style={{ margin: "4px 0 0", fontSize: 13, color: "#9A3412" }}>
+              {mengantarCount} pesanan tracking tersimpan. Tarik kiriman dari
+              Tracking Search, lalu masukkan ke tabel penjualan.
+            </p>
+            {mengantarMsg && (
+              <p style={{ margin: "6px 0 0", fontSize: 13, color: "#166534" }}>
+                {mengantarMsg}
+              </p>
+            )}
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            <a
+              href="/tracking"
+              style={{
+                padding: "8px 14px", borderRadius: 8, fontSize: 13, fontWeight: 600,
+                textDecoration: "none", border: "1px solid #FFB899",
+                background: "#fff", color: "#FF6B35",
+              }}
+            >
+              Buka Tracking
+            </a>
+            <button
+              type="button"
+              onClick={importFromMengantar}
+              disabled={mengantarImporting}
+              style={{
+                padding: "8px 14px", borderRadius: 8, fontSize: 13, fontWeight: 600,
+                border: "none", cursor: mengantarImporting ? "default" : "pointer",
+                background: mengantarImporting
+                  ? "#FFD4B8"
+                  : "linear-gradient(135deg,#FF6B35,#FF8C00)",
+                color: "#fff",
+              }}
+            >
+              {mengantarImporting ? "Mengimpor..." : "Impor otomatis"}
+            </button>
+          </div>
+        </div>
+      </div>
 
       <div className="mb-6 rounded-2xl border border-zinc-200 bg-white p-2 shadow-sm">
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">

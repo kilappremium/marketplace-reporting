@@ -1,7 +1,7 @@
 'use client'
 import { useState, useEffect } from 'react'
 import { usePathname } from 'next/navigation'
-import { supabase } from '../lib/supabase'
+import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import Sidebar from './Sidebar'
 import Topbar from './Topbar'
 
@@ -13,6 +13,11 @@ export default function LayoutClient({ children }) {
   const pathname = usePathname()
 
   useEffect(() => {
+    if (!isSupabaseConfigured) {
+      setUser({ email: 'demo@kilap.local' })
+      setAuthChecked(true)
+      return
+    }
     supabase.auth.getUser().then(({ data }) => {
       setUser(data?.user || null)
       setAuthChecked(true)

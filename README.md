@@ -1,5 +1,27 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Mengantar tracking & automatic order input
+
+`/tracking` searches Mengantar shipments (same source as [Tracking Search](https://app.mengantar.com/tracking/search)) and can import them into Kilap orders.
+
+The in-app Tracking Search page requires a Mengantar login. This app uses the [Mengantar Public API](https://api-public.mengantar.com/docs/en/get-orders.md) instead:
+
+```
+GET {MENGANTAR_BASE_URL}/api/public/{MENGANTAR_API_KEY}/order
+```
+
+| Env | Required | Notes |
+| --- | --- | --- |
+| `MENGANTAR_API_KEY` | for live data | Generated in Mengantar → Pengaturan → Integrasi → API Key (starts with `API-`). The key is part of the URL, not a header. |
+| `MENGANTAR_BASE_URL` | no | Default `https://api-public.mengantar.com`. Sandbox: `https://sandbox.mengantar.com`. |
+| `NEXT_PUBLIC_SUPABASE_URL` | for login + DB | Existing app secret. |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | for login + DB | Existing app secret. |
+| `SUPABASE_SERVICE_ROLE_KEY` | to write `mengantar_orders` / `penjualan` from the server | Apply `supabase/migrations/20261207100000_create_mengantar_orders.sql` first. |
+
+Without `MENGANTAR_API_KEY`, or if Mengantar returns `403 Not allowed` (invalid key, missing **Check order status** permission, or IP not on the key allowlist), the app falls back to a local sample catalog. Limits from Mengantar: `size` max 100, `page` max 100, `page × size` max 1500 without a courier filter.
+
+Apply the new migration, then set the API key. Ask Mengantar CS to whitelist the server IP if live calls keep returning 403.
+
 ## Getting Started
 
 First, run the development server:
