@@ -18,7 +18,7 @@ GET {MENGANTAR_BASE_URL}/api/public/{MENGANTAR_API_KEY}/order
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | for login + DB | Existing app secret. |
 | `SUPABASE_SERVICE_ROLE_KEY` | to write `mengantar_orders` / `penjualan` from the server | Apply `supabase/migrations/20261207100000_create_mengantar_orders.sql` first. |
 
-Without `MENGANTAR_API_KEY`, or if Mengantar returns `403 Not allowed` (invalid key, missing **Check order status** permission, or IP not on the key allowlist), the app falls back to a local sample catalog. Limits from Mengantar: `size` max 100, `page` max 100, `page × size` max 1500 without a courier filter.
+Without `MENGANTAR_API_KEY`, or if Mengantar returns `403 Not allowed` (invalid key, missing **Check order status** permission, or IP not on the key allowlist), the app falls back to a local sample catalog. Imported sample orders are kept in memory for the process lifetime (no Node `fs`, so this also runs on Cloudflare Workers). Limits from Mengantar: `size` max 100, `page` max 100, `page × size` max 1500 without a courier filter.
 
 Apply the new migration, then set the API key. Ask Mengantar CS to whitelist the server IP if live calls keep returning 403.
 

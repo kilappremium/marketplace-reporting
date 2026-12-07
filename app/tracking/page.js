@@ -210,7 +210,7 @@ export default function TrackingPage() {
         inserted
           ? `Pesanan ${key} disimpan dan diinput ke penjualan.`
           : `Pesanan ${key} disimpan di tracking.` +
-            (json.store === 'file'
+            (json.store === 'memory'
               ? ' (mode lokal — setel Supabase untuk menulis ke tabel penjualan)'
               : ''),
       )
