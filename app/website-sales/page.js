@@ -552,14 +552,13 @@ ${WEBSITE_ANALYSIS_FORMAT}`
         { label: 'Penjualan Dibatalkan', value: (row) => omzetBatalOf(row) },
         { label: 'Expired', value: (row) => pesananExpiredOf(row) },
         { label: 'Omzet Expired', value: (row) => omzetExpiredOf(row) },
+        { label: 'AOV', value: (row) => Math.round(aovOf(row)) },
         { label: 'Visitors', value: (row) => dailyMetric(row, 'visitors') },
         { label: 'Add to Cart', value: (row) => dailyMetric(row, 'addToCart') },
         { label: 'Checkout', value: (row) => dailyMetric(row, 'checkout') },
         { label: 'CO Rate', value: (row) => dailyMetric(row, 'checkoutRate') },
         { label: 'Purchases', value: (row) => dailyMetric(row, 'purchases') },
         { label: 'Conv Rate', value: (row) => dailyMetric(row, 'conversionRate') },
-        { label: 'Revenue', value: (row) => dailyMetric(row, 'revenue') },
-        { label: 'AOV', value: (row) => Math.round(aovOf(row)) },
         { label: 'Traffic Source (Organic)', value: (row) => dailyMetric(row, 'organicSessions') },
         { label: 'Traffic Source (Ads)', value: (row) => dailyMetric(row, 'adsSessions') },
         { label: 'Traffic Source (Social)', value: (row) => dailyMetric(row, 'socialSessions') },
@@ -981,8 +980,8 @@ ${WEBSITE_ANALYSIS_FORMAT}`
                   <thead>
                     <tr>
                       {['Tanggal','Brand','Channel','GMV','Pesanan','Produk',
-                        'Cancel Rate','Penjualan Dibatalkan','Expired','Omzet Expired',
-                        'Visitors','Add to Cart','Checkout','CO Rate','Purchases','Conv Rate','Revenue','AOV',
+                        'Cancel Rate','Penjualan Dibatalkan','Expired','Omzet Expired','AOV',
+                        'Visitors','Add to Cart','Checkout','CO Rate','Purchases','Conv Rate',
                         'Traffic Source (Organic)','Traffic Source (Ads)','Traffic Source (Social)'].map(h => (
                         <th key={h} style={{ padding:'8px 10px',
                           color:'var(--text-muted)', fontWeight:500, fontSize:11,
@@ -1031,16 +1030,15 @@ ${WEBSITE_ANALYSIS_FORMAT}`
                           color: omzetExpiredOf(row) > 0 ? 'var(--status-negative)' : 'var(--text-secondary)',
                           whiteSpace:'nowrap' }} className="tabular-nums">
                           {fmtRp(omzetExpiredOf(row))}</td>
+                        <td style={{ padding:'7px 10px', textAlign:'right',
+                          color:'var(--text-secondary)', whiteSpace:'nowrap' }} className="tabular-nums">
+                          {fmtRp(aovOf(row))}</td>
                         <td style={trafficCell}>{dailyText(row, 'visitors', fmt)}</td>
                         <td style={trafficCell}>{dailyText(row, 'addToCart', fmt)}</td>
                         <td style={trafficCell}>{dailyText(row, 'checkout', fmt)}</td>
                         <td style={trafficCell}>{dailyText(row, 'checkoutRate', fmtPct)}</td>
                         <td style={trafficCell}>{dailyText(row, 'purchases', fmt)}</td>
                         <td style={trafficCell}>{dailyText(row, 'conversionRate', fmtPct)}</td>
-                        <td style={trafficCell}>{dailyText(row, 'revenue', fmtRp)}</td>
-                        <td style={{ padding:'7px 10px', textAlign:'right',
-                          color:'var(--text-secondary)', whiteSpace:'nowrap' }} className="tabular-nums">
-                          {fmtRp(aovOf(row))}</td>
                         <td style={trafficCell}>{dailyText(row, 'organicSessions', fmt)}</td>
                         <td style={trafficCell}>{dailyText(row, 'adsSessions', fmt)}</td>
                         <td style={trafficCell}>{dailyText(row, 'socialSessions', fmt)}</td>
