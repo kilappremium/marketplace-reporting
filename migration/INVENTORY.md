@@ -35,4 +35,8 @@ Browser memakai klien anon di login, sidebar, pengaturan, iklan, input, livestre
 
 ## Jumlah baris
 
-`migration/logs/rowcounts_source.txt` belum ada. Skrip `migration/scripts/01_inventory.sh` menuliskannya setelah `SUPABASE_DB_URL` diisi. Skrip itu hanya `SELECT` dan `SHOW`.
+Inventaris baca-saja pada 14 Desember 2026: Postgres sumber 17.12, ukuran database 546 MB. Delapan belas tabel `public` disalin ke `appdb_staging` dan `appdb`. Jumlah baris sama, termasuk `shopee_orders` 158.719, `affiliate_paid` 121.957, dan `penjualan_harian` 1.461.
+
+`auth.users` berisi 6 akun dan `storage.objects` berisi 222 file. Isi file storage belum terunduh karena API storage masih HTTP 402. Tabel `garansi_tracker`, `ai_insight`, `screenshots`, dan `affiliate_susi_tracker` tidak ada di database sumber.
+
+Aplikasi live masih memakai URL Supabase. Login belum pindah.
