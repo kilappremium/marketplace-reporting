@@ -85,6 +85,12 @@ const ProductBarChart = dynamic(
 const fmtRp  = n => 'Rp ' + Math.trunc(Number(n) || 0).toLocaleString('id-ID', { maximumFractionDigits: 0 })
 const fmt    = n => (Number(n)||0).toLocaleString('id-ID')
 const fmtPct = n => (Number(n)||0).toFixed(2) + '%'
+const trafficCell = {
+  padding: '7px 10px',
+  textAlign: 'right',
+  color: 'var(--text-secondary)',
+  whiteSpace: 'nowrap',
+}
 const sum    = (arr, f) => arr.reduce((a,b) => a+(Number(b[f])||0), 0)
 const growthPct = (curr, prev) => prev > 0 ? ((curr-prev)/prev*100) : 0
 
@@ -376,6 +382,18 @@ export default function WebsiteSalesPage() {
   const expiredCancel   = pesananExpired + pesananBatal
   const prevExpiredCancel = prevExpired + prevBatal
 
+  const dailyByDate = new Map(
+    (shopifySales?.daily || []).filter((row) => row?.tanggal).map((row) => [row.tanggal, row])
+  )
+  const dailyMetric = (row, key) => {
+    const day = dailyByDate.get(row?.tanggal)
+    if (!day) return ''
+    return Number(day[key]) || 0
+  }
+  const dailyText = (row, key, format) => {
+    if (!dailyByDate.has(row?.tanggal)) return '—'
+    return format(dailyMetric(row, key))
+  }
   const grafikData = [...filtered]
     .sort((a, b) => String(a.tanggal || '').localeCompare(String(b.tanggal || '')))
     .map(r => ({
@@ -534,7 +552,17 @@ ${WEBSITE_ANALYSIS_FORMAT}`
         { label: 'Penjualan Dibatalkan', value: (row) => omzetBatalOf(row) },
         { label: 'Expired', value: (row) => pesananExpiredOf(row) },
         { label: 'Omzet Expired', value: (row) => omzetExpiredOf(row) },
+        { label: 'Visitors', value: (row) => dailyMetric(row, 'visitors') },
+        { label: 'Add to Cart', value: (row) => dailyMetric(row, 'addToCart') },
+        { label: 'Checkout', value: (row) => dailyMetric(row, 'checkout') },
+        { label: 'CO Rate', value: (row) => dailyMetric(row, 'checkoutRate') },
+        { label: 'Purchases', value: (row) => dailyMetric(row, 'purchases') },
+        { label: 'Conv Rate', value: (row) => dailyMetric(row, 'conversionRate') },
+        { label: 'Revenue', value: (row) => dailyMetric(row, 'revenue') },
         { label: 'AOV', value: (row) => Math.round(aovOf(row)) },
+        { label: 'Traffic Source (Organic)', value: (row) => dailyMetric(row, 'organicSessions') },
+        { label: 'Traffic Source (Ads)', value: (row) => dailyMetric(row, 'adsSessions') },
+        { label: 'Traffic Source (Social)', value: (row) => dailyMetric(row, 'socialSessions') },
       ],
       rows: filtered,
     },
@@ -953,7 +981,9 @@ ${WEBSITE_ANALYSIS_FORMAT}`
                   <thead>
                     <tr>
                       {['Tanggal','Brand','Channel','GMV','Pesanan','Produk',
-                        'Cancel Rate','Penjualan Dibatalkan','Expired','Omzet Expired','AOV'].map(h => (
+                        'Cancel Rate','Penjualan Dibatalkan','Expired','Omzet Expired',
+                        'Visitors','Add to Cart','Checkout','CO Rate','Purchases','Conv Rate','Revenue','AOV',
+                        'Traffic Source (Organic)','Traffic Source (Ads)','Traffic Source (Social)'].map(h => (
                         <th key={h} style={{ padding:'8px 10px',
                           color:'var(--text-muted)', fontWeight:500, fontSize:11,
                           whiteSpace:'nowrap',
@@ -1001,9 +1031,19 @@ ${WEBSITE_ANALYSIS_FORMAT}`
                           color: omzetExpiredOf(row) > 0 ? 'var(--status-negative)' : 'var(--text-secondary)',
                           whiteSpace:'nowrap' }} className="tabular-nums">
                           {fmtRp(omzetExpiredOf(row))}</td>
+                        <td style={trafficCell}>{dailyText(row, 'visitors', fmt)}</td>
+                        <td style={trafficCell}>{dailyText(row, 'addToCart', fmt)}</td>
+                        <td style={trafficCell}>{dailyText(row, 'checkout', fmt)}</td>
+                        <td style={trafficCell}>{dailyText(row, 'checkoutRate', fmtPct)}</td>
+                        <td style={trafficCell}>{dailyText(row, 'purchases', fmt)}</td>
+                        <td style={trafficCell}>{dailyText(row, 'conversionRate', fmtPct)}</td>
+                        <td style={trafficCell}>{dailyText(row, 'revenue', fmtRp)}</td>
                         <td style={{ padding:'7px 10px', textAlign:'right',
                           color:'var(--text-secondary)', whiteSpace:'nowrap' }} className="tabular-nums">
                           {fmtRp(aovOf(row))}</td>
+                        <td style={trafficCell}>{dailyText(row, 'organicSessions', fmt)}</td>
+                        <td style={trafficCell}>{dailyText(row, 'adsSessions', fmt)}</td>
+                        <td style={trafficCell}>{dailyText(row, 'socialSessions', fmt)}</td>
                       </tr>
                     ))}
                   </tbody>

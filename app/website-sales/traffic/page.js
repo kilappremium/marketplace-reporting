@@ -91,22 +91,6 @@ function prettyReferrer(name) {
   return cleaned.replace(/[-_]/g, ' ').replace(/\b([a-z])/g, (_, ch) => ch.toUpperCase())
 }
 
-function addDaysIso(iso, days) {
-  const [year, month, day] = iso.split('-').map(Number)
-  const date = new Date(Date.UTC(year, month - 1, day + days))
-  return date.toISOString().slice(0, 10)
-}
-
-function eachDay(start, end) {
-  const days = []
-  let cursor = start
-  while (cursor && end && cursor <= end) {
-    days.push(cursor)
-    cursor = addDaysIso(cursor, 1)
-  }
-  return days
-}
-
 function prettyPath(path) {
   try {
     return decodeURIComponent(path || '/')
@@ -179,7 +163,6 @@ export default function WebsiteTrafficPage() {
   const [error, setError] = useState('')
   const [needsScope, setNeedsScope] = useState(false)
   const [rangeReady, setRangeReady] = useState(false)
-  const [rowLimit, setRowLimit] = useState('100')
 
   useEffect(() => {
     const stored = readDashboardDatesFromUrl() || readDashboardDates()
@@ -199,9 +182,8 @@ export default function WebsiteTrafficPage() {
       setNeedsScope(false)
       try {
         const prevRange = previousComparisonRange(filterStart, filterEnd)
-        const loadRange = async (start, end, withDaily) => {
+        const loadRange = async (start, end) => {
           const params = new URLSearchParams({ dateStart: start, dateEnd: end, detail: '1', products: '0' })
-          if (withDaily) params.set('dailySources', '1')
           const json = await cachedFetchJson(`/api/shopify-website-analytics?${params}`, { ttl: 60_000, timeout: 90_000 })
           if (json.error) {
             const failure = new Error(json.error || 'Gagal memuat laporan Shopify.')
@@ -210,7 +192,7 @@ export default function WebsiteTrafficPage() {
           }
           return json
         }
-        const current = await loadRange(filterStart, filterEnd, true)
+        const current = await loadRange(filterStart, filterEnd)
         if (ignore) return
         setReport(current)
         setLoading(false)
@@ -219,7 +201,7 @@ export default function WebsiteTrafficPage() {
           return
         }
         try {
-          const previous = await loadRange(prevRange.start, prevRange.end, false)
+          const previous = await loadRange(prevRange.start, prevRange.end)
           if (!ignore) setPrevReport(previous)
         } catch {
           if (!ignore) setPrevReport(null)
@@ -265,38 +247,6 @@ export default function WebsiteTrafficPage() {
     sessions: row.sessions,
   }))
   const currentLabel = periodLabel(filterStart, filterEnd)
-  const dailySource = (() => {
-    const totals = new Map()
-    const byDay = new Map()
-    for (const row of report?.referrerDaily || []) {
-      const tanggal = String(row.tanggal || '')
-      if (!tanggal || tanggal < filterStart || tanggal > filterEnd) continue
-      const name = row.name || '(langsung)'
-      const sessions = Number(row.sessions) || 0
-      if (!byDay.has(tanggal)) byDay.set(tanggal, new Map())
-      const cells = byDay.get(tanggal)
-      cells.set(name, (cells.get(name) || 0) + sessions)
-      totals.set(name, (totals.get(name) || 0) + sessions)
-    }
-    const sources = [...totals.entries()]
-      .filter(([, total]) => total > 0)
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-      .map(([name]) => name)
-    const rows = eachDay(filterStart, filterEnd).reverse().map((tanggal) => {
-      const cells = byDay.get(tanggal) || new Map()
-      const values = {}
-      let total = 0
-      for (const name of sources) {
-        const count = cells.get(name) || 0
-        values[name] = count
-        total += count
-      }
-      return { tanggal, values, total }
-    })
-    return { sources, rows }
-  })()
-  const visibleDaily = rowLimit === 'all' ? dailySource.rows : dailySource.rows.slice(0, Number(rowLimit) || 100)
-  const dailyMissing = (Number(funnel.sessions) || 0) > 0 && !(report?.referrerDaily || []).length
   const revenueRows = (() => {
     const byName = new Map()
     for (const row of report?.revenueByReferrer || []) {
@@ -402,18 +352,6 @@ export default function WebsiteTrafficPage() {
         summaryRow('Omzet per referrer', revenueTotal.revenue, revenueTotal.prevRevenue, growthPct(revenueTotal.revenue, revenueTotal.prevRevenue)),
         summaryRow('Pesanan per referrer', revenueTotal.orders, revenueTotal.prevOrders, growthPct(revenueTotal.orders, revenueTotal.prevOrders)),
       ],
-    },
-    {
-      name: 'Harian sumber',
-      columns: [
-        { label: 'Tanggal', key: 'tanggal' },
-        { label: 'Total sessions', value: (row) => Number(row.total) || 0 },
-        ...dailySource.sources.map((name) => ({
-          label: prettyReferrer(name),
-          value: (row) => Number(row.values?.[name]) || 0,
-        })),
-      ],
-      rows: dailyMissing ? [] : dailySource.rows,
     },
     {
       name: 'Harian',
@@ -548,58 +486,6 @@ export default function WebsiteTrafficPage() {
               { label: 'Social', value: fmt(funnel.socialSessions), growth: sessionGrowth(funnel.socialSessions, prevFunnel?.socialSessions) },
             ]}
           />
-
-          <SectionCard style={{ marginBottom: 18 }}>
-            <div style={{
-              display: 'flex', justifyContent: 'space-between',
-              alignItems: 'center', marginBottom: 16, gap: 12, flexWrap: 'wrap',
-            }}>
-              <p style={{ margin: 0, fontWeight: 600, fontSize: 14, color: ui.ink }}>
-                Rincian harian ({dailySource.rows.length} hari)
-              </p>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: ui.muted }}>
-                Tampilkan
-                <select value={rowLimit} onChange={(e) => setRowLimit(e.target.value)} style={ui.field}>
-                  <option value="20">20 baris</option>
-                  <option value="50">50 baris</option>
-                  <option value="100">100 baris</option>
-                  <option value="all">Tampilkan seluruh baris</option>
-                </select>
-              </label>
-            </div>
-            {dailyMissing ? (
-              <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: 13 }}>
-                Rincian harian traffic source belum masuk. Muat ulang halaman.
-              </p>
-            ) : !dailySource.sources.length ? (
-              <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: 13 }}>Belum ada sesi traffic source pada periode ini.</p>
-            ) : (
-              <div className="table-scroll">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th className="is-name">Tanggal</th>
-                      <th className="is-num">Total</th>
-                      {dailySource.sources.map((name) => (
-                        <th key={name} className="is-num">{prettyReferrer(name)}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {visibleDaily.map((row) => (
-                      <tr key={row.tanggal}>
-                        <td className="is-name" style={{ fontWeight: 600 }}>{row.tanggal}</td>
-                        <td className="is-num" style={{ fontWeight: 600 }}>{fmt(row.total)}</td>
-                        {dailySource.sources.map((name) => (
-                          <td key={name} className="is-num">{fmt(row.values[name])}</td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </SectionCard>
 
           <SectionCard style={{ marginBottom: 18 }}>
             <div className="widget-head">
