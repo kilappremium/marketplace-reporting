@@ -26,10 +26,10 @@ import {
   sliceSessionKey,
   summarizeHosts,
 } from '../../lib/tiktokShopLiveRoster'
-import { shiftHoursOf } from '../../lib/liveMetrics'
+import { computeLiveMetrics, growthPct, LIVE_DAILY_COLUMNS, liveDailyRows, shiftHoursOf } from '../../lib/liveMetrics'
 import LiveNav from './LiveNav'
 import LiveMetricsPanel from './LiveMetricsPanel'
-import ExportButtons from '../../components/ExportButtons'
+import ExportButtons, { SUMMARY_COLUMNS, summaryRow } from '../../components/ExportButtons'
 import { ui } from '../../components/ui'
 import { FilterInlineField, FilterToolbar, FilterToolbarRow } from '../../components/dashboard/filter-toolbar'
 import { previousComparisonRange, rangeDayCount } from '../../lib/marketplace/pengunjungPeriode'
@@ -540,18 +540,69 @@ export default function TiktokShopLiveBoard() {
           <div className="filter-toolbar-actions">
             <ExportButtons
               filename="tiktok-shop-livestream"
-              columns={[
-                { label: 'Tanggal', key: 'tanggal' },
-                { label: 'Host', key: 'hostLabel' },
-                { label: 'Akun', key: 'accountLabel' },
-                { label: 'Shift', key: 'shiftLabel' },
-                { label: 'Judul', value: titleOf },
-                { label: 'Durasi (Jam)', key: 'durasi_jam' },
-                { label: 'GMV', key: 'gmv' },
-                { label: 'Pesanan', key: 'pesanan' },
-                { label: 'Penonton', key: 'penonton' },
+              sheets={[
+                {
+                  name: 'Ringkasan',
+                  columns: SUMMARY_COLUMNS,
+                  rows: (() => {
+                    const curr = computeLiveMetrics(sessionRows)
+                    const prev = computeLiveMetrics(prevFiltered)
+                    return [
+                      summaryRow('GMV', curr.gmv, prev.gmv, growthPct(curr.gmv, prev.gmv)),
+                      summaryRow('CTR %', curr.ctr, prev.ctr, growthPct(curr.ctr, prev.ctr)),
+                      summaryRow('ERR TikTok %', curr.err, prev.err, growthPct(curr.err, prev.err)),
+                      summaryRow('Views', curr.views, prev.views, growthPct(curr.views, prev.views)),
+                      summaryRow('GPM', curr.gpm, prev.gpm, growthPct(curr.gpm, prev.gpm)),
+                      summaryRow('CVR %', curr.cvr, prev.cvr, growthPct(curr.cvr, prev.cvr)),
+                      summaryRow('Jumlah pesanan', curr.pesanan, prev.pesanan, growthPct(curr.pesanan, prev.pesanan)),
+                      summaryRow('Jumlah sesi', curr.sesi, prev.sesi, growthPct(curr.sesi, prev.sesi)),
+                      summaryRow('Durasi jam', curr.durasi, prev.durasi, growthPct(curr.durasi, prev.durasi)),
+                      summaryRow('AOV', curr.aov, prev.aov, growthPct(curr.aov, prev.aov)),
+                    ]
+                  })(),
+                },
+                {
+                  name: 'Harian',
+                  columns: LIVE_DAILY_COLUMNS,
+                  rows: liveDailyRows(sessionRows),
+                },
+                {
+                  name: 'Sesi',
+                  columns: [
+                    { label: 'Tanggal', key: 'tanggal' },
+                    { label: 'Host', key: 'hostLabel' },
+                    { label: 'Akun', key: 'accountLabel' },
+                    { label: 'Shift', key: 'shiftLabel' },
+                    { label: 'Judul', value: titleOf },
+                    { label: 'Durasi (Jam)', key: 'durasi_jam' },
+                    { label: 'GMV', key: 'gmv' },
+                    { label: 'GMV/Jam', value: (row) => Number(row.durasi_jam) > 0 ? Number(row.gmv) / Number(row.durasi_jam) : 0 },
+                    { label: 'Pesanan', key: 'pesanan' },
+                    { label: 'Penonton', key: 'penonton' },
+                    { label: 'Total penonton', key: 'total_penonton' },
+                    { label: 'Klik produk', key: 'klik_produk_tiktok' },
+                    { label: 'CTR', key: 'ctr_tiktok' },
+                    { label: 'ERR', key: 'err_tiktok' },
+                    { label: 'GPM', key: 'gpm_tayangan' },
+                  ],
+                  rows: sessionRows,
+                },
+                {
+                  name: 'Host',
+                  columns: [
+                    { label: 'Host', key: 'hostName' },
+                    { label: 'Akun', key: 'accountLabel' },
+                    { label: 'Shift', key: 'shiftLabel' },
+                    { label: 'Sesi', key: 'sessions' },
+                    { label: 'Durasi jam', key: 'hours' },
+                    { label: 'Omzet', key: 'gmv' },
+                    { label: 'Porsi %', value: (row) => totalGmv ? Number(((Number(row.gmv) / totalGmv) * 100).toFixed(2)) : 0 },
+                    { label: 'Pesanan', key: 'pesanan' },
+                    { label: 'Penonton', key: 'penonton' },
+                  ],
+                  rows: hostSummary,
+                },
               ]}
-              rows={sessionRows}
             />
           </div>
         </FilterToolbarRow>
@@ -662,12 +713,12 @@ export default function TiktokShopLiveBoard() {
                         background: filterHost === row.hostName ? 'var(--bg-active)' : 'transparent',
                         cursor: 'pointer',
                       }}>
-                        <td style={{ padding: '10px 12px', fontWeight: 600 }}>{row.hostName}</td>
+                        <td style={{ padding: '10px 12px', fontWeight: 500 }}>{row.hostName}</td>
                         <td style={{ padding: '10px 12px' }}>{row.accountLabel}</td>
                         <td style={{ padding: '10px 12px', fontSize: 12, color: ui.muted }}>{row.shiftLabel}</td>
                         <td style={{ padding: '10px 12px', textAlign: 'right' }}>{fmt(row.sessions)}</td>
                         <td style={{ padding: '10px 12px', textAlign: 'right' }}>{Number(row.hours || 0).toFixed(1)}</td>
-                        <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 600 }}>{fmtRp(Math.round(row.gmv))}</td>
+                        <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 500 }}>{fmtRp(Math.round(row.gmv))}</td>
                         <td style={{ padding: '10px 12px', textAlign: 'right' }}>{fmtPct(totalGmv ? (row.gmv / totalGmv) * 100 : 0)}</td>
                         <td style={{ padding: '10px 12px', textAlign: 'right' }}>{fmt(row.pesanan)}</td>
                         <td style={{ padding: '10px 12px', textAlign: 'right' }}>{fmt(row.penonton)}</td>
@@ -718,7 +769,7 @@ export default function TiktokShopLiveBoard() {
                         }}
                       >
                         <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>{row.tanggal}</td>
-                        <td style={{ padding: '10px 12px', fontWeight: 600 }}>
+                        <td style={{ padding: '10px 12px', fontWeight: 500 }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                             {row.hostLabel || row.nama_host}
                             {rowIsLive(row, liveNow) && (
@@ -737,7 +788,7 @@ export default function TiktokShopLiveBoard() {
                         <td style={{ padding: '10px 12px', fontSize: 12 }}>{row.shiftLabel || shiftOf(row)}</td>
                         <td style={{ padding: '10px 12px', maxWidth: 240 }}>{titleOf(row) || '—'}</td>
                         <td style={{ padding: '10px 12px', textAlign: 'right' }}>{Number(row.durasi_jam || 0).toFixed(2)}</td>
-                        <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 600 }}>{fmtRp(Math.round(row.gmv))}</td>
+                        <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 500 }}>{fmtRp(Math.round(row.gmv))}</td>
                         <td style={{ padding: '10px 12px', textAlign: 'right' }}>{fmt(row.pesanan)}</td>
                         <td style={{ padding: '10px 12px', textAlign: 'right' }}>{fmt(row.penonton)}</td>
                       </tr>

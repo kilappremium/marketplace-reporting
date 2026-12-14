@@ -5,6 +5,7 @@ import { Camera, ImageMinus, Palette, UserRound } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { supabase } from '../../../lib/supabase'
 import {
+  DEFAULT_THEME,
   PROFILE_THEMES,
   applyProfileAccent,
   displayHandle,
@@ -92,7 +93,7 @@ export default function ProfilePage() {
   const { setTheme } = useTheme()
   const [name, setName] = useState('')
   const [avatar, setAvatar] = useState('')
-  const [theme, setThemePref] = useState('system')
+  const [theme, setThemePref] = useState(DEFAULT_THEME)
   const [handle, setHandle] = useState('Akun')
   const [savedKey, setSavedKey] = useState('')
   const [loading, setLoading] = useState(true)

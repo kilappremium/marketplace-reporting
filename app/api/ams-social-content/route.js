@@ -27,7 +27,7 @@ export async function GET(request) {
         },
       })
     }
-    const format = ['xlsx', 'csv'].includes(String(searchParams.get('export') || ''))
+    const format = ['xlsx', 'csv', 'md'].includes(String(searchParams.get('export') || ''))
       ? searchParams.get('export')
       : ''
     const result = await listSocialContent({

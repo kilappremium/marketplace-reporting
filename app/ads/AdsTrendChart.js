@@ -12,17 +12,17 @@ import {
 } from 'recharts'
 import {
   ChartCard,
+  CHART_AXIS,
   CHART_GRID,
+  CHART_LEGEND_PROPS,
+  CHART_LINE_CURSOR,
+  CHART_MARGIN_DUAL,
   CHART_TICK,
-  CHART_TOOLTIP_STYLE,
+  CHART_TOOLTIP_PROPS,
+  chartLineProps,
+  formatChartAxis,
+  useLegendHover,
 } from '../../components/dashboard/chart-card'
-
-function fmtAxis(v) {
-  if (v >= 1e9) return (v / 1e9).toFixed(1) + 'M'
-  if (v >= 1e6) return (v / 1e6).toFixed(0) + 'jt'
-  if (v >= 1e3) return (v / 1e3).toFixed(0) + 'rb'
-  return v
-}
 
 function fmtRoiTick(v) {
   return v.toFixed(1) + 'x'
@@ -43,6 +43,7 @@ export default function AdsTrendChart({
   hidden = {},
   onLegendClick,
 }) {
+  const { legendHover, dim } = useLegendHover()
   return (
     <ChartCard
       title="Tren harian"
@@ -53,73 +54,53 @@ export default function AdsTrendChart({
       minHeight={320}
     >
       <ResponsiveContainer width="100%" height={320}>
-        <LineChart data={data} margin={{ top: 5, right: 60, left: 10, bottom: 5 }}>
+        <LineChart data={data} margin={CHART_MARGIN_DUAL}>
           <CartesianGrid {...CHART_GRID} />
-          <XAxis
-            dataKey="label"
-            tick={CHART_TICK}
-            tickLine={false}
-            axisLine={false}
-          />
+          <XAxis dataKey="label" tick={CHART_TICK} {...CHART_AXIS} />
           <YAxis
             yAxisId="rp"
             orientation="left"
-            tickFormatter={fmtAxis}
+            tickFormatter={formatChartAxis}
             tick={CHART_TICK}
-            tickLine={false}
-            axisLine={false}
-            width={65}
+            {...CHART_AXIS}
+            width={56}
           />
           <YAxis
             yAxisId="roi"
             orientation="right"
             tickFormatter={fmtRoiTick}
             tick={CHART_TICK}
-            tickLine={false}
-            axisLine={false}
-            width={45}
+            {...CHART_AXIS}
+            width={40}
           />
           <Tooltip
-            animationDuration={160}
+            {...CHART_TOOLTIP_PROPS}
+            cursor={CHART_LINE_CURSOR}
             formatter={tooltipFormatter}
-            contentStyle={CHART_TOOLTIP_STYLE}
           />
-          <Legend formatter={legendFormatter} onClick={onLegendClick} />
+          <Legend {...CHART_LEGEND_PROPS} formatter={legendFormatter} onClick={onLegendClick} {...legendHover} />
           <Line
-            animationDuration={200}
-            animationEasing="ease-out"
+            {...chartLineProps(0)}
             yAxisId="rp"
-            type="monotone"
             dataKey="gmv"
             stroke={colors.gmv}
-            strokeWidth={2.5}
-            dot={{ r: 3, fill: colors.gmv, strokeWidth: 0 }}
-            activeDot={{ r: 5 }}
+            strokeOpacity={dim('gmv')}
             hide={Boolean(hidden.gmv)}
           />
           <Line
-            animationDuration={200}
-            animationEasing="ease-out"
+            {...chartLineProps(1)}
             yAxisId="rp"
-            type="monotone"
             dataKey="biaya"
             stroke={colors.biaya}
-            strokeWidth={2}
-            strokeDasharray="5 5"
-            dot={{ r: 3, fill: colors.biaya, strokeWidth: 0 }}
-            activeDot={{ r: 5 }}
+            strokeOpacity={dim('biaya')}
             hide={Boolean(hidden.biaya)}
           />
           <Line
-            animationDuration={200}
-            animationEasing="ease-out"
+            {...chartLineProps(2)}
             yAxisId="roi"
-            type="monotone"
             dataKey="roas"
             stroke={colors.roas}
-            strokeWidth={2}
-            dot={{ r: 3, fill: colors.roas, strokeWidth: 0 }}
-            activeDot={{ r: 5 }}
+            strokeOpacity={dim('roas')}
             hide={Boolean(hidden.roas)}
           />
         </LineChart>

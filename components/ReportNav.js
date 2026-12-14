@@ -2,6 +2,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import ChannelLogo from './ChannelLogo'
+import { KilapIcon } from './icon-bubble'
 
 function tabTone(tab) {
   if (tab?.tone) return tab.tone
@@ -37,10 +38,16 @@ export default function ReportNav({ tabs = [] }) {
             data-tone={tone || undefined}
             className={`report-tab${active ? ' is-active' : ''}`}
           >
-            {tab.logo ? (
+            {Array.isArray(tab.logos) && tab.logos.length ? (
+              <span className="report-tab-logos" aria-hidden="true">
+                {tab.logos.map((channel) => (
+                  <ChannelLogo key={channel} channel={channel} size={14} mono={active} />
+                ))}
+              </span>
+            ) : tab.logo ? (
               <ChannelLogo channel={tab.logo} size={16} mono={active} />
             ) : Icon ? (
-              <Icon size={15} strokeWidth={2.2} />
+              <KilapIcon icon={Icon} tone="nav" />
             ) : null}
             {tab.label}
           </Link>

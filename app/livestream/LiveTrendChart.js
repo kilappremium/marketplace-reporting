@@ -12,16 +12,17 @@ import {
 } from 'recharts'
 import {
   ChartCard,
+  CHART_AXIS,
   CHART_GRID,
+  CHART_LEGEND_PROPS,
+  CHART_LINE_CURSOR,
+  CHART_MARGIN_DUAL,
   CHART_TICK,
-  CHART_TOOLTIP_STYLE,
+  CHART_TOOLTIP_PROPS,
+  chartLineProps,
+  formatChartAxis,
+  useLegendHover,
 } from '../../components/dashboard/chart-card'
-
-function fmtAxis(v) {
-  if (v >= 1000000) return 'Rp' + (v / 1000000).toFixed(0) + 'jt'
-  if (v >= 1000) return 'Rp' + (v / 1000).toFixed(0) + 'rb'
-  return 'Rp' + v
-}
 
 function tooltipFormatter(v, name) {
   return [
@@ -33,7 +34,7 @@ function tooltipFormatter(v, name) {
 }
 
 function legendFormatter(v) {
-  return v === 'gmv' ? 'Omzet (GMV)' : 'Durasi (JAM)'
+  return v === 'gmv' ? 'Omzet (GMV)' : 'Durasi (jam)'
 }
 
 export default function LiveTrendChart({
@@ -42,57 +43,48 @@ export default function LiveTrendChart({
   hidden = {},
   onLegendClick,
 }) {
+  const { legendHover, dim } = useLegendHover()
   const stroke = isShopee ? 'var(--chart-shopee)' : 'var(--chart-tiktok)'
   return (
-    <ChartCard title="Tren GMV" minHeight={320}>
+    <ChartCard title="Tren GMV" empty={!data.length} emptyLabel="Belum ada tren GMV untuk filter ini." minHeight={320}>
       <ResponsiveContainer width="100%" height={320}>
-        <LineChart data={data} margin={{ top: 5, right: 10, left: 10, bottom: 5 }}>
+        <LineChart data={data} margin={CHART_MARGIN_DUAL}>
           <CartesianGrid {...CHART_GRID} />
-          <XAxis dataKey="tgl" tick={CHART_TICK} tickLine={false} axisLine={false} />
+          <XAxis dataKey="tgl" tick={CHART_TICK} {...CHART_AXIS} />
           <YAxis
             yAxisId="gmv"
-            tickFormatter={fmtAxis}
+            tickFormatter={formatChartAxis}
             tick={CHART_TICK}
-            tickLine={false}
-            axisLine={false}
-            width={70}
+            {...CHART_AXIS}
+            width={56}
           />
           <YAxis
             yAxisId="durasi"
             orientation="right"
             tick={CHART_TICK}
-            tickLine={false}
-            axisLine={false}
-            width={40}
+            {...CHART_AXIS}
+            width={36}
           />
           <Tooltip
-            animationDuration={160}
+            {...CHART_TOOLTIP_PROPS}
+            cursor={CHART_LINE_CURSOR}
             formatter={tooltipFormatter}
-            contentStyle={CHART_TOOLTIP_STYLE}
           />
-          <Legend formatter={legendFormatter} onClick={onLegendClick} />
+          <Legend {...CHART_LEGEND_PROPS} formatter={legendFormatter} onClick={onLegendClick} {...legendHover} />
           <Line
-            animationDuration={200}
-            animationEasing="ease-out"
+            {...chartLineProps(0)}
             yAxisId="gmv"
-            type="monotone"
             dataKey="gmv"
             stroke={stroke}
-            strokeWidth={2}
-            dot={{ r: 3, fill: stroke, strokeWidth: 0 }}
-            activeDot={{ r: 5 }}
+            strokeOpacity={dim('gmv')}
             hide={Boolean(hidden.gmv)}
           />
           <Line
-            animationDuration={200}
-            animationEasing="ease-out"
+            {...chartLineProps(1)}
             yAxisId="durasi"
-            type="monotone"
             dataKey="durasi"
             stroke="var(--accent-primary)"
-            strokeWidth={2}
-            dot={{ r: 3, fill: 'var(--accent-primary)', strokeWidth: 0 }}
-            activeDot={{ r: 5 }}
+            strokeOpacity={dim('durasi')}
             hide={Boolean(hidden.durasi)}
           />
         </LineChart>

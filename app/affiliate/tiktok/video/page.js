@@ -4,7 +4,7 @@ import { supabase } from '../../../../lib/supabase'
 import TiktokNav from '../../TiktokNav'
 import {
   DateRangeBar,
-  MetricCard,
+  KpiStage,
   fmt,
   fmtRp,
   monthStartWib,
@@ -12,7 +12,7 @@ import {
   parseNote,
   yesterdayWib,
 } from '../TiktokAffiliateUi'
-import ExportButtons from '../../../../components/ExportButtons'
+import ExportButtons, { SUMMARY_COLUMNS, summaryRow } from '../../../../components/ExportButtons'
 
 export default function TiktokVideoPage() {
   const [rows, setRows] = useState([])
@@ -83,6 +83,16 @@ export default function TiktokVideoPage() {
       })
   }, [rows, q])
 
+  const dailyRows = useMemo(() => rows
+    .filter((row) => {
+      if (!q) return true
+      const note = parseNote(row)
+      const hay = `${note.creator || ''} ${note.product || ''} ${row.nama_partner || ''}`.toLowerCase()
+      return hay.includes(q.toLowerCase())
+    })
+    .slice()
+    .sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)) || (Number(b.gmv) || 0) - (Number(a.gmv) || 0)), [rows, q])
+
   const videoCount = videos.filter((row) => row.type !== 'LIVE').length
   const liveCount = videos.filter((row) => row.type === 'LIVE').length
   const gmv = videos.reduce((sum, row) => sum + row.gmv, 0)
@@ -107,17 +117,47 @@ export default function TiktokVideoPage() {
           </DateRangeBar>
           <ExportButtons
             filename="tiktok-affiliate-video"
-            columns={[
-              { label: 'Jenis', value: (row) => row.type === 'LIVE' ? 'Siaran LIVE' : 'Video' },
-              { label: 'ID', key: 'id' },
-              { label: 'Tanggal posting', key: 'tanggal' },
-              { label: 'Kreator', key: 'creator' },
-              { label: 'Info produk', key: 'product' },
-              { label: 'GMV dari kreator', value: (row) => Number(row.gmv) || 0 },
-              { label: 'Produk terjual', value: (row) => Number(row.items) || 0 },
-              { label: 'Pesanan', value: (row) => Number(row.pesanan) || 0 },
+            sheets={[
+              {
+                name: 'Ringkasan',
+                columns: SUMMARY_COLUMNS,
+                rows: [
+                  summaryRow('GMV dari kreator', gmv),
+                  summaryRow('Video', videoCount),
+                  summaryRow('Siaran LIVE', liveCount),
+                ],
+              },
+              {
+                name: 'Konten',
+                columns: [
+                  { label: 'Jenis', value: (row) => row.type === 'LIVE' ? 'Siaran LIVE' : 'Video' },
+                  { label: 'ID', key: 'id' },
+                  { label: 'Tanggal posting', key: 'tanggal' },
+                  { label: 'Kreator', key: 'creator' },
+                  { label: 'Info produk', key: 'product' },
+                  { label: 'GMV dari kreator', value: (row) => Number(row.gmv) || 0 },
+                  { label: 'Produk terjual', value: (row) => Number(row.items) || 0 },
+                  { label: 'Pesanan', value: (row) => Number(row.pesanan) || 0 },
+                  { label: 'Tayangan', value: (row) => Number(row.views) || 0 },
+                ],
+                rows: videos,
+              },
+              {
+                name: 'Harian',
+                columns: [
+                  { label: 'Tanggal', key: 'tanggal' },
+                  { label: 'Jenis', value: (row) => (parseNote(row).type === 'LIVE' || row.jumlah_live) ? 'Siaran LIVE' : 'Video' },
+                  { label: 'ID', key: 'nama_partner' },
+                  { label: 'Kreator', value: (row) => parseNote(row).creator || '' },
+                  { label: 'Info produk', value: (row) => parseNote(row).product || '' },
+                  { label: 'GMV dari kreator', value: (row) => Number(row.gmv) || 0 },
+                  { label: 'Komisi', value: (row) => Number(row.cost) || 0 },
+                  { label: 'Produk terjual', value: (row) => Number(row.items_sold) || 0 },
+                  { label: 'Pesanan', value: (row) => Number(row.conv_rate) || 0 },
+                ],
+                rows: dailyRows,
+              },
             ]}
-            rows={videos}
             disabled={loading}
           />
         </div>
@@ -125,11 +165,13 @@ export default function TiktokVideoPage() {
 
       {error ? <p style={{ color: 'var(--status-negative)', fontSize: 13 }}>{error}</p> : null}
 
-      <div className="tilt-grid kpi-grid kpi-grid-4" style={{ marginBottom: 16 }}>
-        <MetricCard label="GMV dari kreator" value={fmtRp(gmv)} highlight />
-        <MetricCard label="Video" value={fmt(videoCount)} />
-        <MetricCard label="Siaran LIVE" value={fmt(liveCount)} />
-      </div>
+      <KpiStage
+        lead={{ label: 'GMV dari kreator', value: fmtRp(gmv) }}
+        items={[
+          { label: 'Video', value: fmt(videoCount) },
+          { label: 'Siaran LIVE', value: fmt(liveCount) },
+        ]}
+      />
 
       <div className="glass-box" style={{ padding: 20 }}>
         {loading ? (

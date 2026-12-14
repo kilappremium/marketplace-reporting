@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import TiktokNav from '../../TiktokNav'
 import {
   DateRangeBar,
-  MetricCard,
+  KpiStage,
   SAMPLE_STATUS_LABEL,
   fmt,
   fmtRp,
@@ -11,7 +11,7 @@ import {
   pageShellStyle,
   yesterdayWib,
 } from '../TiktokAffiliateUi'
-import ExportButtons from '../../../../components/ExportButtons'
+import ExportButtons, { SUMMARY_COLUMNS, summaryRow } from '../../../../components/ExportButtons'
 import { cachedFetchJson } from '../../../../lib/clientQueryCache'
 
 const FUNNEL = [
@@ -99,16 +99,33 @@ export default function TiktokSamplePage() {
           <DateRangeBar dateStart={dateStart} dateEnd={dateEnd} onStart={setDateStart} onEnd={setDateEnd} />
           <ExportButtons
             filename="tiktok-affiliate-sampel"
-            columns={[
-              { label: 'Kreator', key: 'nama' },
-              { label: 'Nickname', key: 'nickname' },
-              { label: 'Pengikut', value: (row) => Number(row.followers) || 0 },
-              { label: 'GMV kreator', value: (row) => Number(row.gmv) || 0 },
-              { label: 'Sampel diminta', value: (row) => Number(row.requested) || 0 },
-              { label: 'Sampel terkirim', value: (row) => Number(row.shipped) || 0 },
-              { label: 'Konten sampel', value: (row) => Number(row.content) || 0 },
+            sheets={[
+              {
+                name: 'Ringkasan',
+                columns: SUMMARY_COLUMNS,
+                rows: [
+                  summaryRow('GMV konten', Number(data?.contentGmv) || 0),
+                  summaryRow('Sampel terkirim', shipped),
+                  summaryRow('Perkiraan COGS', Number(data?.sampleCogs) || 0),
+                  summaryRow('Perkiraan ongkir', Number(data?.sampleShipping) || 0),
+                  summaryRow('Jumlah konten sampel', Number(data?.sampleContent) || 0),
+                  summaryRow('ROI 45 hari', Number(data?.sampleRoi) || 0),
+                ],
+              },
+              {
+                name: 'Kreator',
+                columns: [
+                  { label: 'Kreator', key: 'nama' },
+                  { label: 'Nickname', key: 'nickname' },
+                  { label: 'Pengikut', value: (row) => Number(row.followers) || 0 },
+                  { label: 'GMV kreator', value: (row) => Number(row.gmv) || 0 },
+                  { label: 'Sampel diminta', value: (row) => Number(row.requested) || 0 },
+                  { label: 'Sampel terkirim', value: (row) => Number(row.shipped) || 0 },
+                  { label: 'Konten sampel', value: (row) => Number(row.content) || 0 },
+                ],
+                rows: creators,
+              },
             ]}
-            rows={creators}
             disabled={loading}
           />
         </div>
@@ -117,24 +134,22 @@ export default function TiktokSamplePage() {
       {error ? <p style={{ color: 'var(--status-negative)', fontSize: 13 }}>{error}</p> : null}
       {loading ? <p style={{ color: 'var(--accent-primary)', fontSize: 13 }}>Memuat sampel...</p> : null}
 
-      <div className="tilt-grid kpi-grid kpi-grid-4" style={{ marginBottom: 16 }}>
-        <MetricCard label="Sampel terkirim" value={shipped > 0 ? fmt(shipped) : '…'} highlight
-          sub={`${dateStart} — ${dateEnd}`} />
-        <MetricCard label="GMV konten" value={Number(data?.contentGmv) > 0 ? fmtRp(data.contentGmv) : '…'}
-          sub="Dari konten sampel" />
-        <MetricCard label="Perkiraan COGS" value={Number(data?.sampleCogs) > 0 ? fmtRp(data.sampleCogs) : '…'}
-          sub="Perkiraan Affiliate Center" />
-        <MetricCard label="Perkiraan ongkir" value={Number(data?.shipped) > 0 || Number(data?.sampleContent) > 0 ? fmtRp(data.sampleShipping || 0) : '…'}
-          sub="Perkiraan Affiliate Center" />
-        <MetricCard label="Jumlah konten sampel" value={Number(data?.sampleContent) > 0 ? fmt(data.sampleContent) : '…'}
-          sub="Konten yang diposting dari sampel" />
-        <MetricCard label="ROI 45 hari" value={Number(data?.sampleRoi) > 0 ? `${Number(data.sampleRoi).toFixed(2)}` : '…'}
-          sub="GMV konten / perkiraan COGS" />
-        <MetricCard label="Menunggu review" value={fmt(counts.PENDING || 0)}
-          sub="Pipeline saat ini, bukan periode" />
-        <MetricCard label="Siap dikirim" value={fmt(counts.AWAITING_SHIPMENT || 0)}
-          sub="Pipeline saat ini, bukan periode" />
-      </div>
+      <KpiStage
+        hint={`${dateStart} — ${dateEnd}`}
+        lead={{
+          label: 'GMV konten',
+          value: loading ? '…' : (Number(data?.contentGmv) > 0 ? fmtRp(data.contentGmv) : '—'),
+        }}
+        items={[
+          { label: 'Sampel terkirim', value: loading ? '…' : (shipped > 0 ? fmt(shipped) : '—') },
+          { label: 'Perkiraan COGS', value: loading ? '…' : (Number(data?.sampleCogs) > 0 ? fmtRp(data.sampleCogs) : '—'), sub: 'Perkiraan Affiliate Center' },
+          { label: 'Perkiraan ongkir', value: loading ? '…' : (Number(data?.shipped) > 0 || Number(data?.sampleContent) > 0 ? fmtRp(data.sampleShipping || 0) : '—'), sub: 'Perkiraan Affiliate Center' },
+          { label: 'Jumlah konten sampel', value: loading ? '…' : (Number(data?.sampleContent) > 0 ? fmt(data.sampleContent) : '—'), sub: 'Konten yang diposting dari sampel' },
+          { label: 'ROI 45 hari', value: loading ? '…' : (Number(data?.sampleRoi) > 0 ? Number(data.sampleRoi).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—'), sub: 'Seller Center · konten 45 hari' },
+          { label: 'Menunggu review', value: fmt(counts.PENDING || 0), sub: 'Pipeline saat ini, bukan periode' },
+          { label: 'Siap dikirim', value: fmt(counts.AWAITING_SHIPMENT || 0), sub: 'Pipeline saat ini, bukan periode' },
+        ]}
+      />
 
       <div className="ds-split" style={{ marginBottom: 16 }}>
         <div className="glass-box" style={{ padding: 16 }}>

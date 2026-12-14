@@ -14,9 +14,15 @@ import {
 } from 'recharts'
 import {
   ChartCard,
+  CHART_AXIS,
   CHART_GRID,
+  CHART_LINE_CURSOR,
+  CHART_MARGIN,
+  CHART_PIE_PROPS,
   CHART_TICK,
-  CHART_TOOLTIP_STYLE,
+  CHART_TOOLTIP_PROPS,
+  chartLineProps,
+  formatChartAxis,
 } from '../../components/dashboard/chart-card'
 
 function fmtRp(value) {
@@ -34,28 +40,14 @@ function fmtShare(share) {
   }) + '%'
 }
 
-function fmtAxis(n) {
-  const v = Number(n) || 0
-  if (Math.abs(v) >= 1e6) return (v / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' jt'
-  if (Math.abs(v) >= 1e3) return (v / 1e3).toLocaleString('id-ID', { maximumFractionDigits: 0 }) + ' rb'
-  return v.toLocaleString('id-ID')
-}
-
 function CompositionTooltip({ active, payload }) {
   if (!active || !payload?.length) return null
   const row = payload[0]?.payload
   if (!row) return null
   return (
-    <div style={{
-      background: 'var(--bg-surface)',
-      border: '1px solid var(--border-default)',
-      borderRadius: 8,
-      padding: '8px 12px',
-      fontSize: 12,
-      boxShadow: '0 8px 20px rgba(16,24,40,0.08)',
-    }}>
-      <p style={{ margin: '0 0 4px', fontWeight: 600, color: 'var(--text-primary)' }}>{row.label}</p>
-      <p style={{ margin: 0, color: 'var(--text-secondary)' }}>{fmtRp(row.sales)} · {fmtShare(row.share)}</p>
+    <div className="chart-tooltip" role="status">
+      <p className="chart-tooltip-label">{row.label}</p>
+      <p className="chart-tooltip-value">{fmtRp(row.sales)} · {fmtShare(row.share)}</p>
     </div>
   )
 }
@@ -70,24 +62,19 @@ export function AmsTrendChart({ data = [], legend, empty = false }) {
       minHeight={320}
     >
       <ResponsiveContainer width="100%" height={320}>
-        <LineChart data={data} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
+        <LineChart data={data} margin={CHART_MARGIN}>
           <CartesianGrid {...CHART_GRID} />
-          <XAxis dataKey="label" tick={CHART_TICK} tickLine={false} axisLine={false} />
-          <YAxis tickFormatter={fmtAxis} tick={CHART_TICK} tickLine={false} axisLine={false} width={58} />
+          <XAxis dataKey="label" tick={CHART_TICK} {...CHART_AXIS} />
+          <YAxis tickFormatter={formatChartAxis} tick={CHART_TICK} {...CHART_AXIS} width={56} />
           <Tooltip
-            animationDuration={160}
+            {...CHART_TOOLTIP_PROPS}
+            cursor={CHART_LINE_CURSOR}
             formatter={(v) => [fmtRp(v), 'Penjualan']}
-            contentStyle={CHART_TOOLTIP_STYLE}
           />
           <Line
-            animationDuration={200}
-            animationEasing="ease-out"
-            type="monotone"
+            {...chartLineProps(0)}
             dataKey="sales"
             stroke="var(--chart-shopee)"
-            strokeWidth={2}
-            dot={false}
-            activeDot={{ r: 3, strokeWidth: 0 }}
           />
         </LineChart>
       </ResponsiveContainer>
@@ -100,8 +87,7 @@ export function AmsCompositionPie({ composition = [], colors = {} }) {
     <ResponsiveContainer width="100%" height={260}>
       <PieChart>
         <Pie
-          animationDuration={200}
-          animationEasing="ease-out"
+          {...CHART_PIE_PROPS}
           data={composition}
           dataKey="sales"
           nameKey="label"
@@ -109,15 +95,14 @@ export function AmsCompositionPie({ composition = [], colors = {} }) {
           cy="50%"
           innerRadius={68}
           outerRadius={104}
-          paddingAngle={2}
-          stroke="var(--bg-widget)"
+          stroke="var(--bg-surface)"
           strokeWidth={2}
         >
           {composition.map((row) => (
-            <Cell key={row.id} fill={colors[row.id] || 'var(--accent-hover)'} />
+            <Cell key={row.id} fill={colors[row.id] || 'var(--accent-hover)'} cursor="pointer" />
           ))}
         </Pie>
-        <Tooltip animationDuration={160} content={<CompositionTooltip />} />
+        <Tooltip {...CHART_TOOLTIP_PROPS} content={<CompositionTooltip />} />
       </PieChart>
     </ResponsiveContainer>
   )

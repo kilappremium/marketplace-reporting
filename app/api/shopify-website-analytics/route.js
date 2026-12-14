@@ -10,6 +10,7 @@ export async function GET(request) {
       dateStart: searchParams.get('dateStart') || undefined,
       dateEnd: searchParams.get('dateEnd') || undefined,
       detail: searchParams.get('detail') === '1',
+      products: searchParams.get('products') === '0' ? '0' : undefined,
     })
     return Response.json(result, { headers: { 'Cache-Control': 'no-store' } })
   } catch (err) {

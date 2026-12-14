@@ -28,7 +28,7 @@ function profileUrl(row) {
 }
 
 function avatarColor(name) {
-  const colors = ['var(--accent-primary)', 'var(--accent-hover)', 'var(--status-positive)', '#D99A2B', 'var(--accent-hover)', 'var(--status-positive)']
+  const colors = ['var(--accent-primary)', 'var(--accent-hover)', 'var(--status-positive)', 'var(--status-warning)', 'var(--accent-hover)', 'var(--status-positive)']
   const value = String(name || '')
   let hash = 0
   for (let i = 0; i < value.length; i += 1) hash = (hash + value.charCodeAt(i)) % colors.length

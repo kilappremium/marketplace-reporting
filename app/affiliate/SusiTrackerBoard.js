@@ -439,6 +439,7 @@ function Board({ sheet }) {
         <span style={{ flex: 1 }} />
         <a href={`/api/susi-tracker?${exportQs}&export=xlsx`} style={ghostBtn}>Excel</a>
         <a href={`/api/susi-tracker?${exportQs}&export=csv`} style={ghostBtn}>CSV</a>
+        <a href={`/api/susi-tracker?${exportQs}&export=md`} style={ghostBtn}>Markdown</a>
         <button type="button" onClick={() => { setOpenForm(true); setEditId(''); setForm(emptyForm(sheet)) }} style={primaryBtn}>
           + Input
         </button>

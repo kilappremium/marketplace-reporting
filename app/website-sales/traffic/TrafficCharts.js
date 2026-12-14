@@ -3,7 +3,6 @@
 import {
   Bar,
   BarChart,
-  CartesianGrid,
   Cell,
   Pie,
   PieChart,
@@ -12,7 +11,15 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { CHART_GRID, CHART_TICK, CHART_TOOLTIP_STYLE } from '../../../components/dashboard/chart-card'
+import {
+  CHART_AXIS,
+  CHART_BAR_CURSOR,
+  CHART_PIE_PROPS,
+  CHART_TICK,
+  CHART_TOOLTIP_PROPS,
+  CHART_TRACK_BAR_PROPS,
+  formatChartAxis,
+} from '../../../components/dashboard/chart-card'
 
 export function TrafficRevenuePie({ data = [], pieColor, formatRp }) {
   return (
@@ -20,8 +27,7 @@ export function TrafficRevenuePie({ data = [], pieColor, formatRp }) {
       <ResponsiveContainer width="100%" height={168}>
         <PieChart margin={{ top: 4, right: 4, bottom: 4, left: 4 }}>
           <Pie
-            animationDuration={200}
-            animationEasing="ease-out"
+            {...CHART_PIE_PROPS}
             data={data}
             dataKey="value"
             nameKey="name"
@@ -29,13 +35,12 @@ export function TrafficRevenuePie({ data = [], pieColor, formatRp }) {
             cy="50%"
             innerRadius={44}
             outerRadius={68}
-            paddingAngle={2}
             stroke="var(--bg-surface)"
             strokeWidth={2}
           >
-            {data.map((row, index) => <Cell key={row.name} fill={pieColor(row.name, index)} />)}
+            {data.map((row, index) => <Cell key={row.name} fill={pieColor(row.name, index)} cursor="pointer" />)}
           </Pie>
-          <Tooltip animationDuration={160} formatter={(value, name) => [formatRp(value), name]} contentStyle={CHART_TOOLTIP_STYLE} />
+          <Tooltip {...CHART_TOOLTIP_PROPS} formatter={(value, name) => [formatRp(value), name]} />
         </PieChart>
       </ResponsiveContainer>
     </div>
@@ -45,12 +50,11 @@ export function TrafficRevenuePie({ data = [], pieColor, formatRp }) {
 export function TrafficReferrerBar({ data = [], formatSessions }) {
   return (
     <ResponsiveContainer width="100%" height={220}>
-      <BarChart data={data} layout="vertical" margin={{ left: 8, right: 8, top: 4, bottom: 4 }}>
-        <CartesianGrid {...CHART_GRID} horizontal={false} />
-        <XAxis type="number" tick={CHART_TICK} />
-        <YAxis type="category" dataKey="name" width={100} tick={CHART_TICK} />
-        <Tooltip animationDuration={160} formatter={(value) => [formatSessions(value), 'Sessions']} contentStyle={CHART_TOOLTIP_STYLE} />
-        <Bar animationDuration={200} animationEasing="ease-out" dataKey="sessions" fill="var(--chart-website)" radius={[0, 6, 6, 0]} />
+      <BarChart data={data} layout="vertical" margin={{ left: 8, right: 12, top: 8, bottom: 8 }}>
+        <XAxis type="number" tick={CHART_TICK} {...CHART_AXIS} tickFormatter={formatChartAxis} />
+        <YAxis type="category" dataKey="name" width={100} tick={CHART_TICK} {...CHART_AXIS} />
+        <Tooltip {...CHART_TOOLTIP_PROPS} cursor={CHART_BAR_CURSOR} formatter={(value) => [formatSessions(value), 'Sessions']} />
+        <Bar {...CHART_TRACK_BAR_PROPS} maxBarSize={20} dataKey="sessions" fill="var(--chart-website)" />
       </BarChart>
     </ResponsiveContainer>
   )
@@ -59,12 +63,11 @@ export function TrafficReferrerBar({ data = [], formatSessions }) {
 export function TrafficUtmBar({ data = [], formatSessions }) {
   return (
     <ResponsiveContainer width="100%" height={220}>
-      <BarChart data={data} margin={{ bottom: 36, left: 8, right: 8, top: 4 }}>
-        <CartesianGrid {...CHART_GRID} />
-        <XAxis dataKey="name" tick={CHART_TICK} interval={0} angle={-25} textAnchor="end" height={56} />
-        <YAxis tick={CHART_TICK} />
-        <Tooltip animationDuration={160} formatter={(value) => [formatSessions(value), 'Sessions']} contentStyle={CHART_TOOLTIP_STYLE} />
-        <Bar animationDuration={200} animationEasing="ease-out" dataKey="sessions" fill="var(--chart-website)" radius={[6, 6, 0, 0]} />
+      <BarChart data={data} margin={{ bottom: 48, left: 8, right: 12, top: 8 }}>
+        <XAxis dataKey="name" tick={CHART_TICK} {...CHART_AXIS} interval={0} angle={-25} textAnchor="end" height={56} />
+        <YAxis tick={CHART_TICK} {...CHART_AXIS} tickFormatter={formatChartAxis} />
+        <Tooltip {...CHART_TOOLTIP_PROPS} cursor={CHART_BAR_CURSOR} formatter={(value) => [formatSessions(value), 'Sessions']} />
+        <Bar {...CHART_TRACK_BAR_PROPS} dataKey="sessions" fill="var(--chart-website)" />
       </BarChart>
     </ResponsiveContainer>
   )

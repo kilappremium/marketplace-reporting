@@ -19,8 +19,11 @@ import {
   visitorSourceRows,
   withLockedPengunjung,
 } from '../../lib/marketplace/sellerCentreFilters'
-import ExportButtons from '../../components/ExportButtons'
+import ExportButtons, { SUMMARY_COLUMNS, summaryRow } from '../../components/ExportButtons'
+import AmsAiPanel from '../affiliate/AmsAiPanel'
+import { reportAnalysisFormat } from '../../lib/ai/reportFormat'
 import MarketplaceNav from './MarketplaceNav'
+import TiktokTopProducts from './TiktokTopProducts'
 import { FilterBar, FilterLabel, KpiStage, LoadingState, SectionCard, tdStyle, thStyle, ui } from '../../components/ui'
 import {
   clearDashboardDates,
@@ -236,6 +239,8 @@ export default function AnalyticsBoard({ lockedChannel = 'Shopee', refreshKey = 
   const prevPesanan = sum(filteredPrev, 'pesanan_masuk')
   const pesananBatal = sum(filtered, 'pesanan_batal')
   const prevPesananBatal = sum(filteredPrev, 'pesanan_batal')
+  const omzetBatal = filtered.reduce((total, row) => total + omzetBatalOf(row, filterPesanan), 0)
+  const prevOmzetBatal = filteredPrev.reduce((total, row) => total + omzetBatalOf(row, filterPesanan), 0)
   const visitorOrders = visitorPeriod
     ? sum(
         filtered.filter((row) =>
@@ -319,8 +324,16 @@ export default function AnalyticsBoard({ lockedChannel = 'Shopee', refreshKey = 
         : pengunjungTokoOf(row.tanggal, visitorRows, scLockDays)
     ) },
     { label: 'Pesanan', key: 'pesanan_masuk' },
+    { label: 'Pesanan batal', key: 'pesanan_batal' },
     { label: 'Cancel Rate', value: (row) => Number(row.cancel_rate || 0) },
     { label: 'Penjualan Dibatalkan', value: (row) => omzetBatalOf(row, filterPesanan) },
+    { label: 'Produk terjual', key: 'jumlah_produk_terjual' },
+    { label: 'Omzet ads', key: 'omzet_ads' },
+    { label: 'Biaya ads', key: 'biaya_ads' },
+    { label: 'Pesanan ads', key: 'pesanan_ads' },
+    { label: 'Penjualan affiliate', key: 'omzet_affiliate' },
+    { label: 'Biaya affiliate', key: 'biaya_affiliate' },
+    { label: 'Pesanan affiliate', key: 'pesanan_affiliate' },
     { label: 'AOV', value: (row) => (
       Number(row.pesanan_masuk) > 0
         ? Math.round(Number(row.omzet) / Number(row.pesanan_masuk))
@@ -355,6 +368,30 @@ export default function AnalyticsBoard({ lockedChannel = 'Shopee', refreshKey = 
     } },
   ]
   const exportName = `marketplace-${String(lockedChannel || 'report').toLowerCase().replace(/\s+/g, '-')}`
+  const exportSheets = [
+    {
+      name: 'Ringkasan',
+      columns: SUMMARY_COLUMNS,
+      rows: [
+        summaryRow('GMV', totalGmv, prevGmv, gGmv),
+        summaryRow('Pesanan', pesananMasuk, prevPesanan, growthPct(pesananMasuk, prevPesanan)),
+        summaryRow('Cancel Rate %', Number(cancelRate.toFixed(2)), Number(prevCancelRate.toFixed(2)), gCancelRate),
+        summaryRow('Pesanan batal', pesananBatal, prevPesananBatal, growthPct(pesananBatal, prevPesananBatal)),
+        summaryRow('Omzet batal', omzetBatal, prevOmzetBatal, growthPct(omzetBatal, prevOmzetBatal)),
+        summaryRow('Galpick', shopMetrics?.gagalPickup, prevShopMetrics?.gagalPickup, metricGrowth('gagalPickup')),
+        summaryRow('Customer baru', shopMetrics?.newCustomers, prevShopMetrics?.newCustomers, metricGrowth('newCustomers')),
+        summaryRow('Repeat order', shopMetrics?.repeatCustomers, prevShopMetrics?.repeatCustomers, metricGrowth('repeatCustomers')),
+        summaryRow('Repeat order %', shopMetrics?.repeatRate, prevShopMetrics?.repeatRate, metricGrowth('repeatRate')),
+        summaryRow('Visitor', visitorValue, prevVisitorValue, visitorValue != null && prevVisitorValue != null ? growthPct(visitorValue, prevVisitorValue) : ''),
+        summaryRow('CTR %', ctr, prevCtr, gCtr),
+        summaryRow('CVR %', visitorForCvr > 0 ? Number(visitorCvr.toFixed(2)) : '', prevVisitorForCvr > 0 ? Number(prevCvr.toFixed(2)) : '', gCvr),
+        summaryRow('AOV', Math.round(aovOrder), Math.round(prevAov), gAov),
+        summaryRow('Omzet ads', omzetAds, prevOmzetAds, gOmzetAds),
+        summaryRow('Penjualan affiliate', gmvAffiliate, prevGmvAff, gGmvAff),
+      ],
+    },
+    { name: 'Harian', columns: exportCols, rows: filtered },
+  ]
 
   return (
     <div className="ds-page" style={ui.page}>
@@ -410,6 +447,62 @@ export default function AnalyticsBoard({ lockedChannel = 'Shopee', refreshKey = 
           {periodeLabel}
         </span>
       </FilterBar>
+
+      <AmsAiPanel
+        title={`Analisis ${lockedChannel}`}
+        subtitle={`${periodeLabel}${filterBrand ? ` · ${filterBrand}` : ''}`}
+        disabled={loading || !filtered.length}
+        contextKey={`${lockedChannel}-${activeRange.start}-${activeRange.end}-${filterBrand}-${filterPesanan}`}
+        sampleQuestions={[
+          'Kenapa GMV naik atau turun di periode ini?',
+          'Cancel rate sudah wajar atau perlu ditekan?',
+          'Visitor dan CVR sedang sehat?',
+          'Channel ini kalah atau unggul vs periode lalu?',
+        ]}
+        buildPrompt={(mode) => {
+          if (!filtered.length) return ''
+          const batalOmzet = filtered.reduce((total, row) => total + omzetBatalOf(row, filterPesanan), 0)
+          const prevBatalOmzet = filteredPrev.reduce((total, row) => total + omzetBatalOf(row, filterPesanan), 0)
+          const base = `Kamu adalah analis marketplace Kilap Premium untuk ${lockedChannel}.
+Gunakan HANYA angka di bawah. Jangan mengarang. Jangan membulatkan menjadi JT/RB.
+Bahasa Indonesia. Gunakan **bold** untuk angka penting.
+
+Channel: ${lockedChannel}
+Periode: ${periodeLabel} (${activeRange.start} s/d ${activeRange.end})
+Pembanding jumlah hari yang sama: ${prevRange ? `${prevRange.start} s/d ${prevRange.end}` : '-'}
+Brand: ${filterBrand || 'Semua'}
+${isTiktok ? '' : `Filter pesanan: ${filterPesanan}`}
+Hari: ${fmt(filtered.length)}
+
+METRIK:
+- GMV: ${fmtRp(totalGmv)} (pembanding ${fmtRp(prevGmv)}, growth ${gGmv.toFixed(1)}%)
+- Pesanan: ${fmt(pesananMasuk)} (pembanding ${fmt(prevPesanan)})
+- Cancel Rate: ${fmtPct(cancelRate.toFixed(2))} (pembanding ${fmtPct(prevCancelRate.toFixed(2))})
+- Pesanan batal: ${fmt(pesananBatal)}
+- Omzet batal: ${fmtRp(batalOmzet)} (pembanding ${fmtRp(prevBatalOmzet)})
+- AOV: ${fmtRp(Math.round(aovOrder))} (pembanding ${fmtRp(Math.round(prevAov))})
+- Visitor: ${visitorValue == null ? 'tidak tersedia' : fmt(visitorValue)}
+- CVR: ${visitorForCvr > 0 ? fmtPct(visitorCvr.toFixed(2)) : '—'}
+- CTR: ${ctr == null ? '—' : fmtPct(ctr.toFixed(2))}
+- Omzet ads: ${fmtRp(omzetAds)}
+- GMV affiliate: ${fmtRp(gmvAffiliate)}
+- Galpick: ${shopMetrics?.gagalPickup == null ? '—' : fmt(shopMetrics.gagalPickup)}
+- Customer baru: ${shopMetrics?.newCustomers == null ? '—' : fmt(shopMetrics.newCustomers)}
+- Repeat order: ${shopMetrics?.repeatCustomers == null ? '—' : fmt(shopMetrics.repeatCustomers)}`
+          if (mode === 'chat') {
+            return `${base}
+
+Jawab pertanyaan user berdasarkan data di atas. Jika ditanya di luar data, katakan data tersebut tidak tersedia.`
+          }
+          return `${base}
+
+${reportAnalysisFormat({
+  reportName: lockedChannel,
+  highlight: 'Cakup GMV, pesanan, AOV, cancel rate, visitor, dan CVR bila angkanya ada.',
+  issue: 'Bandingkan metrik yang melemah vs pembanding. Jangan mengarang iklan atau stok jika datanya tidak ada.',
+})}`
+        }}
+      />
 
       {!loading && !error && filtered.length > 0 && (
         <KpiStage
@@ -496,6 +589,14 @@ export default function AnalyticsBoard({ lockedChannel = 'Shopee', refreshKey = 
         />
       )}
 
+      {isTiktok && (
+        <TiktokTopProducts
+          dateStart={activeRange.start}
+          dateEnd={activeRange.end}
+          brandFiltered={Boolean(filterBrand)}
+        />
+      )}
+
       <SectionCard>
         <div style={{
           display: 'flex', justifyContent: 'space-between',
@@ -505,7 +606,7 @@ export default function AnalyticsBoard({ lockedChannel = 'Shopee', refreshKey = 
             Rincian harian ({filtered.length} hari)
           </p>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <ExportButtons filename={exportName} columns={exportCols} rows={filtered} disabled={loading} />
+          <ExportButtons filename={exportName} sheets={exportSheets} disabled={loading} />
           <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: ui.muted }}>
             Tampilkan
             <select value={rowLimit} onChange={(e) => setRowLimit(e.target.value)}

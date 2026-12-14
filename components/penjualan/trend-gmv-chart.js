@@ -13,20 +13,17 @@ import {
 import { channelMetaOf } from '../../lib/dashboard/channels'
 import {
   ChartCard,
+  CHART_AXIS,
   CHART_GRID,
+  CHART_LEGEND_PROPS,
+  CHART_LINE_CURSOR,
+  CHART_MARGIN,
   CHART_TICK,
-  CHART_TOOLTIP_STYLE,
+  CHART_TOOLTIP_PROPS,
+  chartLineProps,
+  formatChartAxis,
+  useLegendHover,
 } from '../dashboard/chart-card'
-
-const TREND_MARGIN = { top: 5, right: 10, left: 10, bottom: 5 }
-const TREND_ACTIVE_DOT = { r: 4 }
-
-function fmtAxis(v) {
-  if (v >= 1000000000) return (v / 1000000000).toFixed(1) + ' Miliar'
-  if (v >= 1000000) return (v / 1000000).toFixed(0) + 'jt'
-  if (v >= 1000) return (v / 1000).toFixed(0) + 'rb'
-  return v
-}
 
 function trendTooltipValue(value, name) {
   return ['Rp ' + Number(value).toLocaleString('id-ID'), channelMetaOf(name).label]
@@ -47,6 +44,7 @@ export default function TrendGmvChart({
   onLegendClick,
   subtitle,
 }) {
+  const { legendHover, dim } = useLegendHover()
   return (
     <ChartCard
       title="Tren GMV per channel"
@@ -56,28 +54,24 @@ export default function TrendGmvChart({
       minHeight={320}
     >
       <ResponsiveContainer width="100%" height={320}>
-        <LineChart data={data} margin={TREND_MARGIN}>
+        <LineChart data={data} margin={CHART_MARGIN}>
           <CartesianGrid {...CHART_GRID} />
-          <XAxis dataKey="label" tick={CHART_TICK} tickLine={false} axisLine={false} />
-          <YAxis tickFormatter={fmtAxis} tick={CHART_TICK} tickLine={false} axisLine={false} width={78} />
+          <XAxis dataKey="label" tick={CHART_TICK} {...CHART_AXIS} />
+          <YAxis tickFormatter={formatChartAxis} tick={CHART_TICK} {...CHART_AXIS} width={56} />
           <Tooltip
-            animationDuration={160}
+            {...CHART_TOOLTIP_PROPS}
+            cursor={CHART_LINE_CURSOR}
             formatter={trendTooltipValue}
             labelFormatter={trendTooltipLabel}
-            contentStyle={CHART_TOOLTIP_STYLE}
           />
-          <Legend formatter={trendLegend} onClick={onLegendClick} />
-          {channels.map((channel) => (
+          <Legend {...CHART_LEGEND_PROPS} formatter={trendLegend} onClick={onLegendClick} {...legendHover} />
+          {channels.map((channel, index) => (
             <Line
-              animationDuration={200}
-              animationEasing="ease-out"
+              {...chartLineProps(index)}
               key={channel.id}
-              type="monotone"
               dataKey={channel.id}
               stroke={channel.color}
-              strokeWidth={2.4}
-              dot={false}
-              activeDot={TREND_ACTIVE_DOT}
+              strokeOpacity={dim(channel.id)}
               hide={Boolean(hidden[channel.id])}
             />
           ))}

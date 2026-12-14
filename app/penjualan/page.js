@@ -21,7 +21,8 @@ import {
   peekAdsTables,
 } from '../../lib/adsTablesQuery'
 import { DASHBOARD_CHANNELS, channelIdOf, channelMetaOf, livePlatformId } from '../../lib/dashboard/channels'
-import { analysisToHtml, reportAnalysisFormat } from '../../lib/ai/reportFormat'
+import { reportAnalysisFormat } from '../../lib/ai/reportFormat'
+import AskAiPanel from '../../components/AskAiPanel'
 import {
   clearDashboardDates,
   dashboardRangeQuery,
@@ -31,25 +32,25 @@ import {
   clampDateRange,
 } from '../../lib/dashboard/dateFilter'
 import ChannelLogo from '../../components/ChannelLogo'
-import { GrowthBadge, ui } from '../../components/ui'
+import { GrowthBadge, KpiStage, ui } from '../../components/ui'
 import { ChartSkeleton, useChartSeries } from '../../components/dashboard/chart-card'
 import { GmvContribution } from '../../components/dashboard/gmv-contribution'
-import { KpiCard } from '../../components/dashboard/kpi-card'
 import { CardContent, CardHeader, DashboardCard, DataTableCard } from '../../components/dashboard/shell'
 import { ChannelSegment, FilterToolbar, FilterToolbarRow } from '../../components/dashboard/filter-toolbar'
 import { TableScroll } from '../../components/dashboard/data-table'
 import {
   Button,
   DashSkeleton,
-  DashStat,
   DateField,
   ExportActions,
   FilterPill,
   FilterSelect,
   SectionCard,
 } from '../../components/penjualan/chrome'
+import { SUMMARY_COLUMNS, summaryRow } from '../../components/ExportButtons'
+import { computeLiveMetrics } from '../../lib/liveMetrics'
 import {
-  ChevronDown, Megaphone, Percent, Receipt, ShoppingBag, SlidersHorizontal, Users, Video, Wallet,
+  SlidersHorizontal,
 } from 'lucide-react'
 import scDailyLock from '../../data/sc-daily-lock.json'
 import {
@@ -117,7 +118,7 @@ function fmtDateId(iso) {
 }
 
 const DASHBOARD_LIVE_QUERY = {
-  select: 'tanggal,gmv,pesanan,durasi_jam,nama_host,platform,brand,jadwal_sesi,bukti_screenshot',
+  select: 'tanggal,gmv,pesanan,durasi_jam,durasi_ditonton,nama_host,platform,brand,jadwal_sesi,bukti_screenshot,penonton,total_penonton,penonton_puncak,gpm_tayangan,klik_produk_tiktok,ctr_tiktok,err_tiktok',
   gte: '2026-01-01',
 }
 
@@ -267,13 +268,16 @@ export default function DashboardPage() {
   const {
     visitorRows,
     totalGmv,
+    prevGmv,
     pesananMasuk,
     prevPesanan,
     aovOrder,
+    prevAov,
     gGmv,
     gAov,
     adsOmzet,
     prevAdsOmzet,
+    adsBiaya,
     prevAdsBiaya,
     adsRoas,
     prevAdsRoas,
@@ -283,6 +287,7 @@ export default function DashboardPage() {
     prevLiveOmzet,
     channelStats,
     grafikData,
+    dailyExportRows,
     exportRows,
     gmvSlices,
     gmvItems,
@@ -371,7 +376,7 @@ export default function DashboardPage() {
       const day = String(row.tanggal || '')
       if (!day) continue
       if (!grafikMap[day]) {
-        grafikMap[day] = { label: day.slice(5), Shopee: 0, TikTok: 0, Shopify: 0, total: 0 }
+        grafikMap[day] = { tanggal: day, label: day.slice(5), Shopee: 0, TikTok: 0, Shopify: 0, total: 0 }
       }
       const key = channelIdOf(row)
       if (grafikMap[day][key] == null) continue
@@ -380,10 +385,108 @@ export default function DashboardPage() {
       grafikMap[day].total += omzet
     }
     const grafikData = Object.keys(grafikMap).sort().map((day) => grafikMap[day])
+    const adsByDay = {}
+    for (const row of adsRows) {
+      const day = String(row.tanggal || '')
+      if (!day) continue
+      if (!adsByDay[day]) adsByDay[day] = { omzet: 0, biaya: 0, pesanan: 0 }
+      adsByDay[day].omzet += Number(row.omzet) || 0
+      adsByDay[day].biaya += Number(row.biaya_iklan) || 0
+      adsByDay[day].pesanan += Number(row.pesanan) || 0
+    }
+    const liveByDay = new Map()
+    for (const row of liveFiltered) {
+      const day = String(row.tanggal || '')
+      if (!day) continue
+      if (!liveByDay.has(day)) liveByDay.set(day, [])
+      liveByDay.get(day).push(row)
+    }
+    const dayMap = {}
+    const ensureDay = (day) => {
+      if (!dayMap[day]) {
+        dayMap[day] = {
+          tanggal: day,
+          hari: HARI_ID[weekdayMon0(day)] || '',
+          Shopee: 0,
+          TikTok: 0,
+          Shopify: 0,
+          total: 0,
+          pesanan_shopee: 0,
+          pesanan_tiktok: 0,
+          pesanan_website: 0,
+          pesanan: 0,
+          produk: 0,
+          pesanan_batal: 0,
+          omzet_batal: 0,
+          omzet_affiliate: 0,
+          biaya_affiliate: 0,
+          pesanan_affiliate: 0,
+        }
+      }
+      return dayMap[day]
+    }
+    for (const row of filtered) {
+      const day = String(row.tanggal || '')
+      if (!day) continue
+      const bucket = ensureDay(day)
+      const key = channelIdOf(row)
+      const omzet = Number(row.omzet) || 0
+      const orders = Number(row.pesanan_masuk) || 0
+      if (bucket[key] != null) bucket[key] += omzet
+      bucket.total += omzet
+      if (key === 'Shopee') bucket.pesanan_shopee += orders
+      else if (key === 'TikTok') bucket.pesanan_tiktok += orders
+      else if (key === 'Shopify') bucket.pesanan_website += orders
+      bucket.pesanan += orders
+      bucket.produk += Number(row.jumlah_produk_terjual) || 0
+      bucket.pesanan_batal += Number(row.pesanan_batal) || 0
+      bucket.omzet_batal += omzetBatalOf(row, filterPesanan)
+      bucket.omzet_affiliate += Number(row.omzet_affiliate) || 0
+      bucket.biaya_affiliate += Number(row.biaya_affiliate) || 0
+      bucket.pesanan_affiliate += Number(row.pesanan_affiliate) || 0
+    }
+    for (const day of Object.keys(adsByDay)) ensureDay(day)
+    for (const day of liveByDay.keys()) ensureDay(day)
+    const dailyExportRows = Object.keys(dayMap).sort().map((day) => {
+      const row = dayMap[day]
+      const ads = adsByDay[day] || { omzet: 0, biaya: 0, pesanan: 0 }
+      const sessions = liveByDay.get(day) || []
+      const live = computeLiveMetrics(sessions)
+      const visitorShopee = pengunjungTokoOf(day, visitorRows, scLockDays)
+      const visitorTiktok = filtered
+        .filter((item) => item.tanggal === day && channelIdOf(item) === 'TikTok')
+        .reduce((total, item) => total + (Number(item.pengunjung_toko) || 0), 0)
+      return {
+        ...row,
+        aov: row.pesanan > 0 ? Math.round(row.total / row.pesanan) : 0,
+        cancel_rate: row.pesanan > 0 ? Number(((row.pesanan_batal / row.pesanan) * 100).toFixed(2)) : 0,
+        visitor_shopee: visitorShopee,
+        cvr_shopee: visitorShopee > 0 ? Number(((row.pesanan_shopee / visitorShopee) * 100).toFixed(2)) : 0,
+        visitor_tiktok: visitorTiktok,
+        cvr_tiktok: visitorTiktok > 0 ? Number(((row.pesanan_tiktok / visitorTiktok) * 100).toFixed(2)) : 0,
+        omzet_ads: Math.round(ads.omzet),
+        biaya_ads: Math.round(ads.biaya),
+        pesanan_ads: ads.pesanan,
+        roas: ads.biaya > 0 ? Number((ads.omzet / ads.biaya).toFixed(2)) : 0,
+        gmv_live: Math.round(live.gmv),
+        pesanan_live: Math.round(live.pesanan),
+        sesi_live: live.sesi,
+        durasi_live: Number(live.durasi.toFixed(2)),
+        views_live: Math.round(live.views),
+        ctr_live: Number(live.ctr.toFixed(2)),
+        err_live: Number(live.err.toFixed(2)),
+        cvr_live: Number(live.cvr.toFixed(2)),
+        gpm_live: Math.round(live.gpm),
+        aov_live: Math.round(live.aov),
+        klik_live: sessions.reduce((total, item) => total + (Number(item.klik_produk_tiktok) || 0), 0),
+        peak_live: sessions.reduce((max, item) => Math.max(max, Number(item.penonton_puncak) || 0), 0),
+      }
+    })
     const exportRows = channelStats.map((channel) => ({
       channel: channel.label,
       gmv: channel.gmv,
       pesanan: channel.pesanan,
+      aov: channel.pesanan > 0 ? Math.round(channel.gmv / channel.pesanan) : 0,
       share: totalGmv > 0 ? channel.gmv / totalGmv : 0,
       growth: channel.growth,
     }))
@@ -424,13 +527,16 @@ export default function DashboardPage() {
     return {
       visitorRows,
       totalGmv,
+      prevGmv,
       pesananMasuk,
       prevPesanan,
       aovOrder,
+      prevAov,
       gGmv,
       gAov,
       adsOmzet,
       prevAdsOmzet,
+      adsBiaya,
       prevAdsBiaya,
       adsRoas,
       prevAdsRoas,
@@ -440,6 +546,7 @@ export default function DashboardPage() {
       prevLiveOmzet,
       channelStats,
       grafikData,
+      dailyExportRows,
       exportRows,
       gmvSlices,
       gmvItems,
@@ -673,7 +780,7 @@ ${reportAnalysisFormat({
       const res = await fetch('/api/ai-analysis', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt, max_tokens: 2800 }),
+        body: JSON.stringify({ prompt, max_tokens: 4096 }),
       })
       const json = await res.json()
       if (json.error) throw new Error(json.error)
@@ -686,39 +793,13 @@ ${reportAnalysisFormat({
 
   const extraFilterCount = [filterBrand, filterPesanan !== DEFAULT_SELLER_CENTRE_FILTER].filter(Boolean).length
   const aiWidget = (
-          <SectionCard className="widget-card-static ai-analysis-bar p-4">
-            <div className="flex items-center gap-2.5">
-              <div className="min-w-0 flex-1">
-                <p className="m-0 text-sm font-semibold text-foreground">Analisis penjualan</p>
-                <p className="m-0 text-xs text-muted-foreground">
-                  {aiFollowsFilter ? 'Mengikuti filter dashboard · ' : ''}
-                  {aiPeriodeLabel}
-                  {filterChannel ? ` · ${channelMetaOf(filterChannel).label}` : ''}
-                </p>
-              </div>
-              <Button
-                type="button"
-                size="icon"
-                variant="outline"
-                className="size-8 rounded-[10px]"
-                onClick={() => setAiOpen((open) => !open)}
-                aria-label={aiOpen ? 'Tutup opsi analisis' : 'Buka opsi analisis'}
-                aria-expanded={aiOpen}
-              >
-                <ChevronDown size={16} style={{ transform: aiOpen ? 'rotate(180deg)' : 'none', transition: 'transform 180ms ease' }} />
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                className="h-8 rounded-[10px] px-3.5 text-xs font-semibold"
-                onClick={() => { setAiOpen(true); generateAI() }}
-                disabled={aiLoading}
-              >
-                {aiLoading ? 'Menyusun' : 'Buat analisis'}
-              </Button>
-            </div>
-            {aiOpen && (
-              <div className="mt-3 flex flex-wrap items-end gap-2">
+          <AskAiPanel
+            title="Analisis penjualan"
+            subtitle={`${aiPeriodeLabel}${filterChannel ? ` · ${channelMetaOf(filterChannel).label}` : ''}`}
+            extraOpen={aiOpen}
+            onToggleExtra={() => setAiOpen((open) => !open)}
+            extra={(
+              <>
                 <DateField
                   id="ai-date-start"
                   label="Dari"
@@ -759,16 +840,13 @@ ${reportAnalysisFormat({
                     </FilterPill>
                   )
                 })}
-              </div>
+              </>
             )}
-            {aiError && <p className="mt-2.5 mb-0 text-[13px] text-destructive">{aiError}</p>}
-            {aiText && (
-              <div
-                className="mt-3 rounded-[var(--radius-control)] border border-border bg-muted p-4 text-sm leading-relaxed text-foreground"
-                dangerouslySetInnerHTML={{ __html: analysisToHtml(aiText) }}
-              />
-            )}
-          </SectionCard>
+            report={aiText}
+            reportLoading={aiLoading}
+            reportError={aiError}
+            onGenerate={() => { setAiOpen(true); generateAI() }}
+          />
   )
 
   return (
@@ -847,14 +925,78 @@ ${reportAnalysisFormat({
             )}
             <ExportActions
               filename="dashboard-utama"
-              columns={[
-                { key: 'channel', label: 'Channel' },
-                { key: 'gmv', label: 'GMV' },
-                { key: 'pesanan', label: 'Pesanan' },
-                { key: 'share', label: 'Share', value: (row) => `${((row.share || 0) * 100).toFixed(1)}%` },
-                { key: 'growth', label: 'Growth %', value: (row) => Number(row.growth || 0).toFixed(1) },
+              sheets={[
+                {
+                  name: 'Ringkasan',
+                  columns: SUMMARY_COLUMNS,
+                  rows: [
+                    summaryRow('GMV semua channel', totalGmv, prevGmv, gGmv),
+                    summaryRow('Pesanan', pesananMasuk, prevPesanan, growthPct(pesananMasuk, prevPesanan)),
+                    summaryRow('AOV', Math.round(aovOrder), Math.round(prevAov), gAov),
+                    summaryRow('Omzet ads', adsOmzet, prevAdsOmzet, growthPct(adsOmzet, prevAdsOmzet)),
+                    summaryRow('Biaya ads', adsBiaya, prevAdsBiaya, growthPct(adsBiaya, prevAdsBiaya)),
+                    summaryRow('ROAS ads', adsRoas == null ? '' : Number(adsRoas.toFixed(2)), prevAdsRoas == null ? '' : Number(prevAdsRoas.toFixed(2)), prevAdsRoas > 0 && adsRoas != null ? growthPct(adsRoas, prevAdsRoas) : ''),
+                    summaryRow('GMV affiliate', affOmzet, prevAffOmzet, growthPct(affOmzet, prevAffOmzet)),
+                    summaryRow('GMV live', liveOmzet, prevLiveOmzet, growthPct(liveOmzet, prevLiveOmzet)),
+                  ],
+                },
+                {
+                  name: 'Channel',
+                  columns: [
+                    { key: 'channel', label: 'Channel' },
+                    { key: 'gmv', label: 'GMV' },
+                    { key: 'pesanan', label: 'Pesanan' },
+                    { key: 'aov', label: 'AOV' },
+                    { key: 'share', label: 'Share %', value: (row) => Number(((row.share || 0) * 100).toFixed(1)) },
+                    { key: 'growth', label: 'Growth %', value: (row) => Number(Number(row.growth || 0).toFixed(1)) },
+                  ],
+                  rows: exportRows,
+                },
+                {
+                  name: 'Harian',
+                  columns: [
+                    { key: 'tanggal', label: 'Tanggal' },
+                    { key: 'hari', label: 'Hari' },
+                    { key: 'Shopee', label: 'GMV Shopee' },
+                    { key: 'TikTok', label: 'GMV TikTok' },
+                    { key: 'Shopify', label: 'GMV Website' },
+                    { key: 'total', label: 'GMV total' },
+                    { key: 'pesanan_shopee', label: 'Pesanan Shopee' },
+                    { key: 'pesanan_tiktok', label: 'Pesanan TikTok' },
+                    { key: 'pesanan_website', label: 'Pesanan Website' },
+                    { key: 'pesanan', label: 'Pesanan' },
+                    { key: 'produk', label: 'Produk terjual' },
+                    { key: 'pesanan_batal', label: 'Pesanan batal' },
+                    { key: 'omzet_batal', label: 'Omzet batal' },
+                    { key: 'cancel_rate', label: 'Cancel rate %' },
+                    { key: 'aov', label: 'AOV' },
+                    { key: 'visitor_shopee', label: 'Visitor Shopee' },
+                    { key: 'cvr_shopee', label: 'CVR Shopee %' },
+                    { key: 'visitor_tiktok', label: 'Visitor TikTok' },
+                    { key: 'cvr_tiktok', label: 'CVR TikTok %' },
+                    { key: 'omzet_ads', label: 'Omzet ads' },
+                    { key: 'biaya_ads', label: 'Biaya ads' },
+                    { key: 'pesanan_ads', label: 'Pesanan ads' },
+                    { key: 'roas', label: 'ROAS' },
+                    { key: 'omzet_affiliate', label: 'GMV affiliate' },
+                    { key: 'biaya_affiliate', label: 'Biaya affiliate' },
+                    { key: 'pesanan_affiliate', label: 'Pesanan affiliate' },
+                    { key: 'gmv_live', label: 'GMV live' },
+                    { key: 'pesanan_live', label: 'Pesanan live' },
+                    { key: 'sesi_live', label: 'Sesi live' },
+                    { key: 'durasi_live', label: 'Durasi live jam' },
+                    { key: 'views_live', label: 'Views live' },
+                    { key: 'ctr_live', label: 'CTR live %' },
+                    { key: 'err_live', label: 'ERR live %' },
+                    { key: 'cvr_live', label: 'CVR live %' },
+                    { key: 'gpm_live', label: 'GPM live' },
+                    { key: 'aov_live', label: 'AOV live' },
+                    { key: 'klik_live', label: 'Klik produk live' },
+                    { key: 'peak_live', label: 'Peak CCU live' },
+                  ],
+                  rows: dailyExportRows,
+                },
               ]}
-              rows={exportRows}
             />
           </div>
         </FilterToolbarRow>
@@ -891,6 +1033,8 @@ ${reportAnalysisFormat({
         </SectionCard>
       )}
 
+      {aiWidget}
+
       {loading ? (
         <DashSkeleton />
       ) : error ? (
@@ -922,58 +1066,42 @@ ${reportAnalysisFormat({
         </SectionCard>
       ) : (
         <>
-          <div className="tilt-grid kpi-grid kpi-grid-4">
-            <KpiCard
-              icon={Wallet}
-              label="GMV semua channel"
-              value={fmtRp(totalGmv)}
-              growth={gGmv}
-              days={compareDays}
-              sub={periodeLabel}
-            />
-            {heroMetrics.map((item) => (
-              <KpiCard
-                key={item.label}
-                icon={item.label === 'AOV' ? Receipt : ShoppingBag}
-                label={item.label}
-                value={item.value}
-                growth={item.growth}
-                days={compareDays}
-              />
-            ))}
-            <DashStat
-              icon={Megaphone}
-              label="Omzet ads"
-              value={fmtRp(adsOmzet)}
-              growth={prevAdsOmzet > 0 ? growthPct(adsOmzet, prevAdsOmzet) : null}
-              days={compareDays}
-              href="/ads"
-            />
-            <DashStat
-              icon={Users}
-              label="GMV affiliate"
-              value={fmtRp(affOmzet)}
-              growth={prevAffOmzet > 0 ? growthPct(affOmzet, prevAffOmzet) : null}
-              days={compareDays}
-              href={filterChannel === 'TikTok' ? '/affiliate/tiktok' : '/affiliate/shopee'}
-            />
-            <DashStat
-              icon={Video}
-              label="GMV live"
-              value={fmtRp(liveOmzet)}
-              growth={prevLiveOmzet > 0 ? growthPct(liveOmzet, prevLiveOmzet) : null}
-              days={compareDays}
-              href={filterChannel === 'TikTok' ? '/livestream/tiktok-shop' : '/livestream/shopee'}
-            />
-            <DashStat
-              icon={Percent}
-              label="ROAS ads"
-              value={adsRoas == null ? '—' : `${adsRoas.toFixed(2)}x`}
-              growth={prevAdsRoas > 0 && adsRoas != null ? growthPct(adsRoas, prevAdsRoas) : null}
-              days={compareDays}
-              href="/ads"
-            />
-          </div>
+          <KpiStage
+            days={compareDays}
+            hint={periodeLabel}
+            lead={{
+              label: 'GMV semua channel',
+              value: fmtRp(totalGmv),
+              growth: gGmv,
+            }}
+            items={[
+              ...heroMetrics,
+              {
+                label: 'Omzet ads',
+                value: fmtRp(adsOmzet),
+                growth: prevAdsOmzet > 0 ? growthPct(adsOmzet, prevAdsOmzet) : null,
+                href: '/ads',
+              },
+              {
+                label: 'GMV affiliate',
+                value: fmtRp(affOmzet),
+                growth: prevAffOmzet > 0 ? growthPct(affOmzet, prevAffOmzet) : null,
+                href: filterChannel === 'TikTok' ? '/affiliate/tiktok' : '/affiliate/shopee',
+              },
+              {
+                label: 'GMV live',
+                value: fmtRp(liveOmzet),
+                growth: prevLiveOmzet > 0 ? growthPct(liveOmzet, prevLiveOmzet) : null,
+                href: filterChannel === 'TikTok' ? '/livestream/tiktok-shop' : '/livestream/shopee',
+              },
+              {
+                label: 'ROAS ads',
+                value: adsRoas == null ? '—' : `${adsRoas.toFixed(2)}x`,
+                growth: prevAdsRoas > 0 && adsRoas != null ? growthPct(adsRoas, prevAdsRoas) : null,
+                href: '/ads',
+              },
+            ]}
+          />
           <p className="text-xs text-[var(--text-muted)]">
             GMV live tidak ditambahkan ke GMV semua channel.
           </p>
@@ -998,7 +1126,7 @@ ${reportAnalysisFormat({
                 <table className="standings-table data-table">
                   <thead>
                     <tr>
-                      <th style={{ width: 36 }}>#</th>
+                      <th className="is-rank">#</th>
                       <th>Channel</th>
                       <th className="is-num">GMV</th>
                       <th className="is-num">Pesanan</th>
@@ -1009,14 +1137,14 @@ ${reportAnalysisFormat({
                   <tbody>
                     {[...channelStats].sort((a, b) => b.gmv - a.gmv).map((channel, index) => (
                       <tr key={channel.id} className={filterChannel === channel.id ? 'is-row-active' : undefined}>
-                        <td style={{ color: ui.muted, fontWeight: 600 }}>{index + 1}</td>
+                        <td className="is-rank">{index + 1}</td>
                         <td>
                           <Link href={`${channel.href}?${dashboardRangeQuery(appliedStart, appliedEnd)}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, textDecoration: 'none', color: 'inherit', fontWeight: 600 }}>
                             <ChannelLogo channel={channel.id} size={16} />
                             {channel.label}
                           </Link>
                         </td>
-                        <td className="is-num" style={{ fontWeight: 600 }}>{fmtRp(channel.gmv)}</td>
+                        <td className="is-num" style={{ fontWeight: 500 }}>{fmtRp(channel.gmv)}</td>
                         <td className="is-num">{fmt(channel.pesanan)}</td>
                         <td className="is-num">{totalGmv > 0 ? `${((channel.gmv / totalGmv) * 100).toFixed(1)}%` : '0%'}</td>
                         <td className="is-num"><GrowthBadge value={channel.growth} days={compareDays} /></td>
@@ -1035,8 +1163,6 @@ ${reportAnalysisFormat({
             onLegendClick={onTrendLegendClick}
             subtitle={periodeLabel}
           />
-
-          {aiWidget}
         </>
       )}
     </div>

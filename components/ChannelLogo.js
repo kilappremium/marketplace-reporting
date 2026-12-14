@@ -6,7 +6,7 @@ const PATHS = {
 
 const THEME = {
   Shopee: { bg: '#EE4D2D', fg: '#fff' },
-  TikTok: { bg: '#250A33', fg: '#fff' },
+  TikTok: { bg: '#2A2E4B', fg: '#fff' },
   Shopify: { bg: '#95BF47', fg: '#fff' },
   Lazada: { bg: '#1A14B8', fg: '#fff' },
   Meta: { bg: '#FFFFFF', fg: '#0081FB' },
@@ -70,9 +70,19 @@ export default function ChannelLogo({ channel, size = 20, mono = false }) {
       height={size}
       viewBox="0 0 24 24"
       aria-hidden="true"
+      className={mono ? undefined : 'channel-logo'}
+      data-channel={id}
       style={{ display: 'block', flexShrink: 0, borderRadius: radius, overflow: 'hidden' }}
     >
-      {!mono && <rect width="24" height="24" rx="6" fill={theme.bg} />}
+      {!mono && (
+        <rect
+          width="24"
+          height="24"
+          rx="6"
+          fill={theme.bg}
+          style={id === 'TikTok' ? { fill: 'var(--channel-tiktok-bg, #2A2E4B)' } : undefined}
+        />
+      )}
       <g transform={mono ? undefined : `translate(${pad} ${pad}) scale(${(24 - pad * 2) / 24})`}>
         {id === 'Lazada' ? (
           <LazadaMark fill="currentColor" />

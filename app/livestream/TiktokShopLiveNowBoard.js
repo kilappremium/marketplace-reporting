@@ -7,10 +7,18 @@ import {
   currentRosterShift,
   hostsOnDuty,
   mergeHostOverrides,
+  shortShiftLabel,
+  wibDateOf,
 } from '../../lib/tiktokShopLiveRoster'
-import { fetchLivestreamRows, invalidateLivestreamCache } from '../../lib/livestream'
+import {
+  dailyReportHost,
+  fetchLivestreamRows,
+  invalidateLivestreamCache,
+  shopeeShiftAt,
+} from '../../lib/livestream'
 import { syncLivestreamForm } from '../../lib/autoSync'
 import LiveNav from './LiveNav'
+import ChannelLogo from '../../components/ChannelLogo'
 import { ui } from '../../components/ui'
 
 const LIVE_POLL_MS = 20_000
@@ -64,7 +72,6 @@ function loadMpegts() {
 }
 const fmt = (n) => (!n && n !== 0) ? '—' : Number(n).toLocaleString('id-ID')
 const fmtRp = (n) => (!n && n !== 0) ? '—' : 'Rp ' + Number(n).toLocaleString('id-ID')
-const fmtPct = (n) => (!n && n !== 0) ? '—' : Number(n).toFixed(2) + '%'
 
 function formatClock(seconds) {
   const total = Math.max(0, Math.floor(Number(seconds) || 0))
@@ -84,8 +91,20 @@ function handleOf(live) {
   return String(live?.username || live?.host || '').trim().replace(/^@/, '')
 }
 
+function isShopeeLive(live) {
+  return String(live?.platform || '').toLowerCase() === 'shopee' || Boolean(live?.sessionId)
+}
+
+function cardKeyOf(live) {
+  if (isShopeeLive(live)) return `shopee:${live.sessionId || live.marker || handleOf(live)}`
+  return handleOf(live).toLowerCase()
+}
+
 function watchUrlOf(live) {
   if (live?.watchUrl) return live.watchUrl
+  if (isShopeeLive(live) && live?.sessionId) {
+    return `https://live.shopee.co.id/share?from=live&session=${live.sessionId}`
+  }
   const host = handleOf(live)
   return host ? `https://www.tiktok.com/@${host}/live` : ''
 }
@@ -98,13 +117,30 @@ function workbenchUrlOf(live) {
     : ''
 }
 
-function shortShift(shift) {
-  const text = String(shift?.key || '')
+function sessionLabel(shiftKey) {
+  const text = String(shiftKey || '')
   if (!text) return ''
+  const labeled = shortShiftLabel(text)
+  if (/bawah/i.test(text)) return labeled.startsWith('Bawah') ? labeled : `Bawah ${labeled}`
+  if (labeled && labeled !== text) return `Official · ${labeled}`
   const slot = text.match(/Shift\s+\d/)?.[0] || ''
   const hours = text.match(/\(([^)]+)\)/)?.[1] || ''
   const room = /bawah/i.test(text) ? 'Bawah' : 'Official'
   return [room, slot, hours].filter(Boolean).join(' · ')
+}
+
+function sessionCaption(shiftKey, officer) {
+  const shift = sessionLabel(shiftKey)
+  const name = String(officer || '').trim()
+  if (!shift && !name) return 'Di luar jam sesi'
+  if (!shift) return name
+  return name ? `${name} · ${shift}` : shift
+}
+
+function addWibDays(iso, days) {
+  const date = new Date(`${iso}T12:00:00+07:00`)
+  date.setDate(date.getDate() + days)
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(date)
 }
 
 function previewLive(username) {
@@ -125,12 +161,34 @@ function previewLive(username) {
   }
 }
 
-function cardsFromLives(lives) {
-  const byUser = new Map((lives || []).map((row) => [handleOf(row).toLowerCase(), row]))
-  return TIKTOK_SHOP_ACCOUNTS.map((account) => {
+function cardsFromLives(tiktokLives = [], shopeeLives = []) {
+  const byUser = new Map(
+    (tiktokLives || [])
+      .filter((row) => !isShopeeLive(row))
+      .map((row) => [handleOf(row).toLowerCase(), row]),
+  )
+  const tiktokCards = TIKTOK_SHOP_ACCOUNTS.map((account) => {
     const live = byUser.get(account.key.toLowerCase())
-    return live ? { ...live, pending: false } : previewLive(account.key)
+    return live ? { ...live, platform: 'TikTok', pending: false } : previewLive(account.key)
   })
+  const shopeeCards = (shopeeLives || [])
+    .filter((row) => isShopeeLive(row) || row?.sessionId)
+    .map((row) => ({ ...row, platform: 'Shopee', pending: false }))
+  return [...tiktokCards, ...shopeeCards]
+}
+
+function shopeeStreamFromLive(live) {
+  if (!live?.flv && !live?.hls) return null
+  return {
+    username: cardKeyOf(live),
+    live: true,
+    hls: live.hls || '',
+    flv: live.flv || '',
+    preferFlv: Boolean(live.preferFlv || live.flv),
+    cover: live.cover || '',
+    title: live.title || '',
+    viewers: live.viewers,
+  }
 }
 
 const STICKY_OFFLINE_POLLS = 3
@@ -191,16 +249,27 @@ function readCachedLives() {
   if (typeof window === 'undefined') return null
   try {
     const parsed = JSON.parse(window.sessionStorage.getItem(LIVE_CACHE_KEY) || 'null')
+    if (Array.isArray(parsed?.tiktok) || Array.isArray(parsed?.shopee)) {
+      return {
+        tiktok: parsed.tiktok || [],
+        shopee: parsed.shopee || [],
+        updatedAt: parsed.updatedAt || '',
+      }
+    }
     if (!Array.isArray(parsed?.lives) || !parsed.lives.length) return null
-    return parsed
+    return {
+      tiktok: parsed.lives.filter((row) => !isShopeeLive(row)),
+      shopee: parsed.lives.filter((row) => isShopeeLive(row)),
+      updatedAt: parsed.updatedAt || '',
+    }
   } catch {
     return null
   }
 }
 
-function writeCachedLives(lives, updatedAt) {
+function writeCachedLives(tiktok, shopee, updatedAt) {
   try {
-    window.sessionStorage.setItem(LIVE_CACHE_KEY, JSON.stringify({ lives, updatedAt }))
+    window.sessionStorage.setItem(LIVE_CACHE_KEY, JSON.stringify({ tiktok, shopee, updatedAt }))
   } catch {
     /* ignore quota */
   }
@@ -356,30 +425,23 @@ const LivePreview = memo(function LivePreview({
       )}
       {isLive ? <span className="live-badge">Live</span> : null}
       {isLive ? (
-        <div className="live-audio" role="group" aria-label="Suara live">
-          <button
-            type="button"
-            className={`live-audio-btn${!muted ? ' is-active' : ''}`}
-            aria-pressed={!muted}
-            onClick={onUnmute}
-          >
-            <Volume2 size={14} />
-            Unmute
-          </button>
-          <button
-            type="button"
-            className={`live-audio-btn${muted ? ' is-active' : ''}`}
-            aria-pressed={muted}
-            onClick={onMute}
-          >
-            <VolumeX size={14} />
-            Mute
-          </button>
-        </div>
+        <button
+          type="button"
+          className={`live-audio-btn${muted ? '' : ' is-on'}`}
+          aria-label={muted ? 'Nyalakan suara' : 'Matikan suara'}
+          title={muted ? 'Nyalakan suara' : 'Matikan suara'}
+          onClick={muted ? onUnmute : onMute}
+        >
+          {muted
+            ? <VolumeX size={16} strokeWidth={1.5} aria-hidden="true" />
+            : <Volume2 size={16} strokeWidth={1.5} aria-hidden="true" />}
+        </button>
       ) : null}
       {watchUrl ? (
         <a className="live-open" href={watchUrl} target="_blank" rel="noreferrer">
-          {isLive ? 'Buka di TikTok' : (stream && stream.live === false ? 'Tidak sedang live' : 'Buka di TikTok')}
+          {isShopeeLive(live)
+            ? 'Shopee'
+            : (isLive ? 'TikTok' : (stream && stream.live === false ? 'Offline' : 'TikTok'))}
         </a>
       ) : null}
     </div>
@@ -389,12 +451,13 @@ const LivePreview = memo(function LivePreview({
 export default function TiktokShopLiveNowBoard() {
   const cached = useRef(null)
   if (cached.current === null) cached.current = readCachedLives()
-  const [liveNow, setLiveNow] = useState(() => cardsFromLives(cached.current?.lives))
+  const [liveNow, setLiveNow] = useState(() => cardsFromLives(cached.current?.tiktok, cached.current?.shopee))
   const [liveLoading, setLiveLoading] = useState(() => !cached.current)
   const [liveMsg, setLiveMsg] = useState('')
   const [liveUpdatedAt, setLiveUpdatedAt] = useState(() => cached.current?.updatedAt || '')
   const [now, setNow] = useState(() => Date.now())
   const [dutyOverrides, setDutyOverrides] = useState(() => mergeHostOverrides([]))
+  const [dutyRows, setDutyRows] = useState([])
   const [streams, setStreams] = useState({})
   const [unmutedAccount, setUnmutedAccount] = useState('')
   const liveRequest = useRef(0)
@@ -407,12 +470,12 @@ export default function TiktokShopLiveNowBoard() {
       invalidateLivestreamCache()
       const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' })
       const rows = await fetchLivestreamRows({
-        platform: 'Tiktok',
-        gte: today,
+        gte: addWibDays(today, -45),
         lte: today,
-        select: 'tanggal,nama_host,brand,jadwal_sesi,created_at',
+        select: 'tanggal,nama_host,brand,jadwal_sesi,platform,created_at,bukti_screenshot',
         force: true,
       })
+      setDutyRows(rows || [])
       setDutyOverrides(mergeHostOverrides(rows || []))
     } catch {
       /* jadwal tetap dipakai kalau laporan harian belum masuk */
@@ -426,20 +489,42 @@ export default function TiktokShopLiveNowBoard() {
     liveBusy.current = true
     if (!silent) setLiveLoading(true)
     try {
-      const res = await fetch('/api/tiktok-shop-live-sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        cache: 'no-store',
-        body: JSON.stringify({ mode: 'live' }),
-      })
-      const data = await res.json()
+      const [tiktokRes, shopeeRes] = await Promise.all([
+        fetch('/api/tiktok-shop-live-sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          cache: 'no-store',
+          body: JSON.stringify({ mode: 'live' }),
+        }),
+        fetch('/api/shopee-live-sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          cache: 'no-store',
+          body: JSON.stringify({ mode: 'live' }),
+        }),
+      ])
+      const tiktokData = await tiktokRes.json().catch(() => ({}))
+      const shopeeData = await shopeeRes.json().catch(() => ({}))
       if (requestId !== liveRequest.current) return
-      if (!res.ok) throw new Error(data.error || 'Gagal menarik live realtime')
-      const lives = data.lives || []
-      setLiveNow(cardsFromLives(lives))
-      setLiveUpdatedAt(data.updatedAt || new Date().toISOString())
-      setLiveMsg(data.message || '')
-      if (lives.length) writeCachedLives(lives, data.updatedAt || new Date().toISOString())
+      if (!tiktokRes.ok && !shopeeRes.ok) {
+        throw new Error(tiktokData.error || shopeeData.error || 'Gagal menarik live realtime')
+      }
+      const tiktokLives = tiktokRes.ok ? (tiktokData.lives || []) : []
+      const shopeeLives = shopeeRes.ok ? (shopeeData.lives || []) : []
+      setLiveNow(cardsFromLives(tiktokLives, shopeeLives))
+      const updatedAt = shopeeData.updatedAt || tiktokData.updatedAt || new Date().toISOString()
+      setLiveUpdatedAt(updatedAt)
+      const notes = [
+        tiktokRes.ok ? tiktokData.message : tiktokData.error,
+        shopeeRes.ok ? shopeeData.message : shopeeData.error,
+      ].filter(Boolean)
+      setLiveMsg(notes.join(' · '))
+      writeCachedLives(tiktokLives, shopeeLives, updatedAt)
+      setStreams((prev) => mergeLiveStreams(
+        prev,
+        shopeeLives.map(shopeeStreamFromLive).filter(Boolean),
+        streamMisses.current,
+      ))
     } catch (error) {
       if (requestId === liveRequest.current) setLiveMsg(error.message)
     } finally {
@@ -501,26 +586,35 @@ export default function TiktokShopLiveNowBoard() {
   const liveCount = Object.values(streams).filter((row) => row.live).length
 
   return (
-    <div className="ds-page">
+    <div className="ds-page live-now-page">
       <LiveNav />
       <style>{`
+        .live-now-page { gap: 10px; }
+        .live-now-box { padding: 10px 12px; }
+        .live-now-head { margin-bottom: 8px; }
         .live-grid {
           display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 16px;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 10px;
           align-items: start;
         }
         .live-card {
           min-width: 0;
-          padding: 12px;
+          padding: 8px;
         }
         .live-frame {
+          /* player chrome sits on video, so it stays the same in both themes */
+          --live-chrome: #0B0B0F;
+          --live-ink: #FFFFFF;
+          --live-scrim: rgba(37, 10, 51, 0.72);
+          --live-scrim-strong: rgba(37, 10, 51, 0.88);
           position: relative;
-          width: min(100%, 320px);
+          width: min(100%, calc(min(42dvh, 300px) * 9 / 16));
+          height: min(42dvh, 300px);
           aspect-ratio: 9 / 16;
-          margin: 0 auto 12px;
-          background: #0B0B0F; /* player chrome, not brand */
-          border-radius: 14px;
+          margin: 0 auto 8px;
+          background: var(--live-chrome);
+          border-radius: 12px;
           overflow: hidden;
         }
         .live-frame iframe,
@@ -555,74 +649,95 @@ export default function TiktokShopLiveNowBoard() {
           border-radius: 8px;
           padding: 4px 8px;
         }
-        .live-audio {
+        .live-audio-btn {
+          appearance: none;
           position: absolute;
           left: 10px;
           bottom: 10px;
           z-index: 2;
           display: inline-flex;
-          gap: 4px;
-          padding: 3px;
-          border-radius: 10px;
-          background: rgba(37, 10, 51, 0.78);
-        }
-        .live-audio-btn {
-          appearance: none;
-          border: 0;
-          background: transparent;
-          color: var(--kilap-purple-background);
-          font: inherit;
-          font-size: 11px;
-          font-weight: 600;
-          display: inline-flex;
           align-items: center;
-          gap: 4px;
+          justify-content: center;
+          width: 28px;
+          height: 28px;
+          padding: 0;
+          border: 0;
           border-radius: 8px;
-          padding: 6px 8px;
+          background: var(--live-scrim);
+          color: var(--live-ink);
           cursor: pointer;
+          transition: transform var(--motion-duration-press) var(--motion-ease);
         }
-        .live-audio-btn.is-active {
-          background: var(--bg-widget);
-          color: var(--text-primary);
+        /* 40px hit area around the 28px control */
+        .live-audio-btn::after {
+          content: '';
+          position: absolute;
+          inset: -6px;
+        }
+        .live-audio-btn:hover { background: var(--live-scrim-strong); }
+        .live-audio-btn:active { transform: scale(0.94); }
+        .live-audio-btn:focus-visible {
+          outline: 2px solid var(--live-ink);
+          outline-offset: 2px;
+        }
+        .live-audio-btn.is-on,
+        .live-audio-btn.is-on:hover {
+          background: var(--live-ink);
+          color: var(--live-chrome);
         }
         .live-open {
           position: absolute;
           right: 10px;
           bottom: 10px;
           z-index: 2;
+          display: inline-flex;
+          align-items: center;
+          height: 28px;
+          padding: 0 10px;
           font-size: 11px;
           font-weight: 600;
-          color: #fff;
+          color: var(--live-ink);
           text-decoration: none;
-          background: rgba(37, 10, 51, 0.72);
-          border-radius: 10px;
-          padding: 6px 10px;
+          background: var(--live-scrim);
+          border-radius: 8px;
         }
+        .live-card .live-stats {
+          margin-top: 6px;
+          gap: 6px;
+        }
+        .live-card .live-stats p { margin: 0; }
         .live-actions {
           display: flex;
-          gap: 8px;
-          margin-top: 12px;
+          gap: 6px;
+          margin-top: 6px;
         }
         .live-actions a, .live-actions button {
           flex: 1;
           text-align: center;
           text-decoration: none;
-          border-radius: 10px;
-          padding: 8px 10px;
-          font-size: 12px;
+          border-radius: 8px;
+          padding: 5px 8px;
+          font-size: 11px;
           font-weight: 600;
           cursor: pointer;
         }
         @media (max-width: 1279px) {
           .live-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          .live-frame {
+            width: min(100%, calc(min(38dvh, 280px) * 9 / 16));
+            height: min(38dvh, 280px);
+          }
         }
         @media (max-width: 767px) {
           .live-grid { grid-template-columns: minmax(0, 1fr); }
-          .live-frame { width: min(100%, 360px); }
+          .live-frame {
+            width: min(100%, calc(min(48dvh, 360px) * 9 / 16));
+            height: min(48dvh, 360px);
+          }
         }
       `}</style>
-      <div className="glass-box" style={{ padding: 16 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 14, alignItems: 'center' }}>
+      <div className="glass-box live-now-box">
+        <div className="live-now-head" style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span style={{
@@ -648,7 +763,7 @@ export default function TiktokShopLiveNowBoard() {
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <Link href="/livestream/tiktok-shop" style={{
-              padding: '8px 14px',
+              padding: '6px 12px',
               borderRadius: 8,
               fontSize: 12,
               fontWeight: 600,
@@ -660,7 +775,7 @@ export default function TiktokShopLiveNowBoard() {
               Data omzet
             </Link>
             <button type="button" onClick={() => { fetchLiveNow(); loadDutyHosts({ force: true }) }} disabled={liveLoading} style={{
-              padding: '8px 14px',
+              padding: '6px 12px',
               borderRadius: 8,
               fontSize: 12,
               fontWeight: 600,
@@ -678,59 +793,76 @@ export default function TiktokShopLiveNowBoard() {
           <p style={{ margin: 0, fontSize: 13, color: ui.muted }}>{liveMsg}</p>
         ) : (
           <div className="live-grid">
-            {TIKTOK_SHOP_ACCOUNTS.map((acc, index) => {
-              const account = acc.key
-              const live = liveNow.find((row) => handleOf(row).toLowerCase() === account.toLowerCase())
-                || previewLive(account)
-              const shiftNow = currentRosterShift(account, Math.floor(now / 1000))
-              const duty = hostsOnDuty(account, Math.floor(now / 1000), dutyOverrides)
-              const hostNow = duty.join(' & ')
+            {liveNow.map((live, index) => {
+              const shopee = isShopeeLive(live)
+              const account = shopee ? cardKeyOf(live) : handleOf(live)
+              const sessionUnix = Math.floor(now / 1000)
+              const sessionDate = wibDateOf(sessionUnix)
+              const shiftNow = shopee
+                ? shopeeShiftAt(sessionUnix, /bawah|pengkilap|zona/i.test(`${live.host || ''} ${live.username || ''}`))
+                : currentRosterShift(account, sessionUnix)
+              const shiftKey = shiftNow?.key || ''
+              const duty = shopee ? [] : hostsOnDuty(account, sessionUnix, dutyOverrides)
+              const sheetHost = shiftKey
+                ? dailyReportHost(dutyRows, {
+                    platform: shopee ? 'shopee' : 'tiktok',
+                    shiftKey,
+                    date: sessionDate,
+                  })
+                : ''
+              const hostNow = shopee
+                ? sheetHost
+                : (duty.join(' & ') || sheetHost)
+              const shiftText = sessionCaption(shiftKey, hostNow)
               const watchUrl = watchUrlOf(live)
-              const workbenchUrl = workbenchUrlOf(live)
+              const workbenchUrl = shopee ? '' : workbenchUrlOf(live)
               const pending = Boolean(live.pending)
+              const streamKey = cardKeyOf(live).toLowerCase()
               return (
                 <article key={account} className="live-card">
                   <LivePreview
                     live={live}
-                    stream={streams[account.toLowerCase()]}
+                    stream={streams[streamKey] || shopeeStreamFromLive(live)}
                     index={index}
                     muted={unmutedAccount !== account}
                     onMute={() => setUnmutedAccount('')}
                     onUnmute={() => setUnmutedAccount(account)}
                   />
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'baseline' }}>
-                    <p style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{account}</p>
-                    <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--status-negative)', fontVariantNumeric: 'tabular-nums' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
+                    <p style={{ margin: 0, fontSize: 13, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                      <ChannelLogo channel={shopee ? 'Shopee' : 'TikTok'} size={16} />
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {shopee ? (live.host || 'Shopee Live') : account}
+                      </span>
+                    </p>
+                    <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--status-negative)', fontVariantNumeric: 'tabular-nums' }}>
                       {pending ? '—' : formatClock(elapsedSeconds(live, now))}
                     </span>
                   </div>
-                  <p style={{ margin: '4px 0 0', fontSize: 13, fontWeight: 600, color: 'var(--status-negative)' }}>
-                    {hostNow ? `Host ${hostNow}` : 'Host belum terjadwal'}
+                  <p style={{ margin: '2px 0 0', fontSize: 12, fontWeight: 600, color: 'var(--status-negative)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {live.title && live.title !== hostNow
+                      ? live.title
+                      : (hostNow ? `Host ${hostNow}` : 'Host belum terjadwal')}
                   </p>
-                  <p style={{ margin: '2px 0 0', fontSize: 12, color: ui.muted, lineHeight: 1.4 }}>
-                    {[live.title, shortShift(shiftNow)].filter(Boolean).join(' · ') || 'Live TikTok Shop'}
+                  <p style={{ margin: '1px 0 0', fontSize: 11, color: ui.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {shiftText}
                   </p>
-                  <div className="live-stats" style={{ marginTop: 12 }}>
+                  <div className="live-stats">
                     {[
                       { label: 'GMV', value: pending ? '—' : fmtRp(live.gmv) },
                       { label: 'Pesanan', value: pending ? '—' : fmt(live.orders) },
                       { label: 'Penonton', value: pending ? '—' : fmt(live.viewers) },
                     ].map((metric) => (
                       <div key={metric.label}>
-                        <p style={{ margin: 0, fontSize: 11, color: ui.muted, fontWeight: 500 }}>{metric.label}</p>
-                        <p style={{ margin: '2px 0 0', fontSize: 14, fontWeight: 600 }}>{metric.value}</p>
+                        <p style={{ fontSize: 10, color: ui.muted, fontWeight: 500 }}>{metric.label}</p>
+                        <p style={{ fontSize: 12, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{metric.value}</p>
                       </div>
                     ))}
                   </div>
-                  <p style={{ margin: '8px 0 0', fontSize: 12, color: ui.muted }}>
-                    {pending
-                      ? 'Mengambil GMV, CTR, dan like...'
-                      : `CTR ${fmtPct(live.ctr)} · klik ${fmt(live.clicks)} · like ${fmt(live.likes)}`}
-                  </p>
                   <div className="live-actions">
                     {watchUrl ? (
                       <a href={watchUrl} target="_blank" rel="noreferrer" style={{ border: '1px solid var(--border-default)', color: ui.ink, background: 'var(--bg-surface)' }}>
-                        TikTok
+                        {shopee ? 'Shopee' : 'TikTok'}
                       </a>
                     ) : null}
                     {workbenchUrl ? (

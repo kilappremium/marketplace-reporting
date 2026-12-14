@@ -1,10 +1,12 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { MetricCard as ReportCard } from '../../../components/ui'
+import { KpiStage, MetricCard as ReportCard } from '../../../components/ui'
 import {
   BadgePercent, CalendarDays, ChevronDown, ChevronUp, Clock, Mail, MessageCircle, Package, PackageCheck, Radio, Receipt, RotateCcw,
   ShoppingBag, TrendingUp, Truck, UserCheck, Users, Video, Wallet,
 } from 'lucide-react'
+
+export { KpiStage }
 
 const CARD_LOOK = {
   'GMV dari kreator': { icon: Wallet, color: 'var(--accent-hover)' },
@@ -140,6 +142,7 @@ export function datePresets() {
     { id: '30', label: '30 hari', start: addDaysWib(end, -29), end },
     { id: 'month', label: 'Bulan ini', start: monthStartWib(), end },
     { id: 'prev', label: 'Bulan lalu', start: prev.start, end: prev.end },
+    { id: 'year', label: '1 tahun', start: addDaysWib(end, -364) < '2026-01-01' ? '2026-01-01' : addDaysWib(end, -364), end },
   ]
 }
 
@@ -260,7 +263,7 @@ export function DateRangeBar({ dateStart, dateEnd, onStart, onEnd, onRefresh, re
           position: 'absolute',
           top: 44,
           right: 0,
-          zIndex: 20,
+          zIndex: 40,
           width: 'min(320px, calc(100vw - 24px))',
           maxWidth: 'calc(100vw - 24px)',
           padding: 12,

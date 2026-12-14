@@ -1,18 +1,19 @@
 'use client'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import dynamic from 'next/dynamic'
 import { supabase } from '../../lib/supabase'
 import { downloadTemplate, parseExcel } from '../../lib/excelTemplate'
 import { previousComparisonRange, rangeDayCount } from '../../lib/marketplace/pengunjungPeriode'
-import ExportButtons from '../../components/ExportButtons'
-import { KpiStage, LoadingState, tdStyle, thStyle, ui } from '../../components/ui'
+import ExportButtons, { SUMMARY_COLUMNS, summaryRow } from '../../components/ExportButtons'
+import { KpiStage, LoadingState, rowAction, tdStyle, thStyle, ui } from '../../components/ui'
 import { FilterInlineField, FilterToolbar, FilterToolbarRow } from '../../components/dashboard/filter-toolbar'
 import { toastClass } from '../../components/dashboard/toast'
 import { ChartSkeleton, useChartSeries } from '../../components/dashboard/chart-card'
 import {
-  ChevronDown, Eye, Link2, Megaphone, MessageCircle, MousePointerClick, Plus, Receipt, ShoppingBag, ShoppingCart, TriangleAlert, TrendingUp, Upload, Wallet,
+  Eye, Link2, Megaphone, MousePointerClick, Plus, Receipt, ShoppingBag, ShoppingCart, TriangleAlert, TrendingUp, Upload, Wallet,
 } from 'lucide-react'
-import { analysisToHtml, reportAnalysisFormat } from '../../lib/ai/reportFormat'
+import { reportAnalysisFormat } from '../../lib/ai/reportFormat'
+import AskAiPanel from '../../components/AskAiPanel'
 import ChannelLogo from '../../components/ChannelLogo'
 import { fetchAdsTables, peekAdsTables } from '../../lib/adsTablesQuery'
 const AdsTrendChart = dynamic(
@@ -152,6 +153,100 @@ const ALL_FIELDS = {
   meta:   ['impresi','cpm','klik','ctr','cpc','view_page','view_page_rate','atc','rasio_atc','pesanan','cvr','biaya_iklan','omzet','roi','cpa','aov'],
 }
 
+const ADS_SUMMARY_FIELDS = {
+  shopee: [
+    ['Total biaya iklan', 'biaya_iklan'],
+    ['Total omzet', 'omzet'],
+    ['ROI', 'roi'],
+    ['Total pesanan', 'pesanan'],
+    ['Total impresi', 'impresi'],
+    ['CPM', 'cpm'],
+    ['Total klik', 'klik'],
+    ['CTR %', 'ctr'],
+    ['CPC', 'cpc'],
+    ['Total ATC', 'atc'],
+    ['Rasio ATC %', 'rasio_atc'],
+    ['CVR %', 'cvr'],
+    ['Produk terjual', 'produk_terjual'],
+    ['CPA', 'cpa'],
+    ['AOV', 'aov'],
+  ],
+  tiktok: [
+    ['Total biaya iklan', 'biaya_iklan'],
+    ['Total omzet', 'omzet'],
+    ['ROI', 'roi'],
+    ['Total pesanan', 'pesanan'],
+    ['CPA', 'cpa'],
+  ],
+  meta: [
+    ['Total biaya iklan', 'biaya_iklan'],
+    ['Total omzet', 'omzet'],
+    ['ROI', 'roi'],
+    ['Total pesanan', 'pesanan'],
+    ['Total impresi', 'impresi'],
+    ['CPM', 'cpm'],
+    ['Total klik', 'klik'],
+    ['CTR %', 'ctr'],
+    ['CPC', 'cpc'],
+    ['View page', 'view_page'],
+    ['View page rate %', 'view_page_rate'],
+    ['Total ATC', 'atc'],
+    ['Rasio ATC %', 'rasio_atc'],
+    ['CVR %', 'cvr'],
+    ['CPA', 'cpa'],
+    ['AOV', 'aov'],
+  ],
+}
+
+function adsSum(rows, key) {
+  return (rows || []).reduce((total, row) => total + (Number(row[key]) || 0), 0)
+}
+
+function adsDivide(numerator, denominator) {
+  return denominator > 0 ? numerator / denominator : 0
+}
+
+function adsWindowMetrics(rows) {
+  const biaya = adsSum(rows, 'biaya_iklan')
+  const omzet = adsSum(rows, 'omzet')
+  const impresi = adsSum(rows, 'impresi')
+  const klik = adsSum(rows, 'klik')
+  const atc = adsSum(rows, 'atc')
+  const pesanan = adsSum(rows, 'pesanan')
+  const viewPage = adsSum(rows, 'view_page')
+  return {
+    biaya_iklan: biaya,
+    omzet,
+    roi: adsDivide(omzet, biaya),
+    pesanan,
+    impresi,
+    cpm: adsDivide(biaya, impresi) * 1000,
+    klik,
+    ctr: adsDivide(klik, impresi) * 100,
+    cpc: adsDivide(biaya, klik),
+    view_page: viewPage,
+    view_page_rate: adsDivide(viewPage, klik) * 100,
+    atc,
+    rasio_atc: adsDivide(atc, klik) * 100,
+    cvr: adsDivide(pesanan, klik) * 100,
+    produk_terjual: adsSum(rows, 'produk_terjual'),
+    cpa: adsDivide(biaya, pesanan),
+    aov: adsDivide(omzet, pesanan),
+  }
+}
+
+function adsDailyRows(rows) {
+  const groups = new Map()
+  for (const row of rows || []) {
+    const tanggal = String(row.tanggal || '')
+    if (!groups.has(tanggal)) groups.set(tanggal, [])
+    groups.get(tanggal).push(row)
+  }
+  return [...groups.entries()]
+    .sort((left, right) => left[0].localeCompare(right[0]))
+    .map(([tanggal, dayRows]) => ({ tanggal, ...adsWindowMetrics(dayRows) }))
+}
+
 const now             = new Date()
 const firstDayOfMonth = localIsoDate(new Date(now.getFullYear(), now.getMonth(), 1))
 const lastDayOfMonth  = localIsoDate(new Date(now.getFullYear(), now.getMonth() + 1, 0))
@@ -274,7 +369,6 @@ export default function AdsPage() {
   const [chatInput, setChatInput]       = useState('')
   const [chatLoading, setChatLoading]   = useState(false)
   const [adsAuthStatus, setAdsAuthStatus] = useState(null)
-  const chatEndRef = useRef(null)
   const [filterStart, setFilterStart] = useState(firstDayOfMonth)
   const [filterEnd, setFilterEnd] = useState(lastDayOfMonth)
   const BARIS_PER_HALAMAN = 10
@@ -377,10 +471,6 @@ export default function AdsPage() {
     setChatInput('')
   }, [activeTab])
 
-  useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [chatMessages])
-
   async function fetchAll({ force = false } = {}) {
     const cached = peekAdsTables()
     if (cached && !force) {
@@ -482,7 +572,7 @@ ${reportAnalysisFormat({
       const res  = await fetch('/api/ai-analysis', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: konteks, max_tokens: 2800 }),
+        body: JSON.stringify({ prompt: konteks, max_tokens: 4096 }),
       })
       const json = await res.json()
       if (json.error) throw new Error(json.error)
@@ -513,8 +603,8 @@ ${anomaliAds.length > 0 ? `ANOMALI:\n${anomaliAds.map(a => '- ' + a).join('\n')}
 Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat menjawab. Jika ditanya di luar data yang tersedia, katakan data tersebut tidak tersedia.`
   }
 
-  async function sendChat() {
-    const msg = chatInput.trim()
+  async function sendChat(preset) {
+    const msg = String(preset || chatInput).trim()
     if (!msg || chatLoading) return
 
     const userMsg = { role: 'user', content: msg }
@@ -522,6 +612,7 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
     setChatMessages(newMessages)
     setChatInput('')
     setChatLoading(true)
+    setChatOpen(true)
 
     try {
       const konteks = buildKonteksAds()
@@ -624,6 +715,8 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
       r.tanggal >= prevRange.start &&
       r.tanggal <= prevRange.end)
   })()
+  const adsCurrent = adsWindowMetrics(filtered)
+  const adsPrevious = adsWindowMetrics(prevFiltered)
 
   const sumF = (arr, f) => arr.reduce((a,b)=>a+(Number(b[f])||0),0)
   const growthPct = (curr, prev) => prev > 0
@@ -909,11 +1002,35 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
             </button>
             <ExportButtons
               filename={`ads-${activeTab}`}
-              columns={[
-                { label: 'Tgl', key: 'tanggal' },
-                ...(TABLE_COLS[activeTab] || []).map((col) => ({ label: col.label, key: col.key })),
+              sheets={[
+                {
+                  name: 'Ringkasan',
+                  columns: SUMMARY_COLUMNS,
+                  rows: (ADS_SUMMARY_FIELDS[activeTab] || []).map(([label, key]) => summaryRow(
+                    label,
+                    adsCurrent[key],
+                    adsPrevious[key],
+                    growthPct(adsCurrent[key], adsPrevious[key]),
+                  )),
+                },
+                {
+                  name: 'Harian',
+                  columns: [
+                    { label: 'Tanggal', key: 'tanggal' },
+                    ...(ADS_SUMMARY_FIELDS[activeTab] || []).map(([label, key]) => ({ label, key })),
+                  ],
+                  rows: adsDailyRows(filtered),
+                },
+                {
+                  name: 'Kampanye',
+                  columns: [
+                    { label: 'Tanggal', key: 'tanggal' },
+                    { label: 'Tipe kampanye', key: 'tipe_kampanye' },
+                    ...(TABLE_COLS[activeTab] || []).map((col) => ({ label: col.label, key: col.key })),
+                  ],
+                  rows: filtered,
+                },
               ]}
-              rows={filtered}
             />
           </div>
         </FilterToolbarRow>
@@ -941,6 +1058,32 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
           </div>
         </FilterToolbarRow>
       </FilterToolbar>
+
+      <AskAiPanel
+        title="Analisis iklan"
+        subtitle={`${filterStart} – ${filterEnd}`}
+        report={aiText}
+        reportLoading={aiLoading}
+        reportError={aiError}
+        onGenerate={generateAI}
+        chatEnabled
+        chatPlaceholder="Tanya iklan"
+        samples={[
+          activeTab === 'shopee' ? 'Kenapa CTR Iklan Produk rendah?' : activeTab === 'tiktok' ? 'Bagaimana efisiensi budget TikTok?' : 'Analisis CPM Meta bulan ini',
+          'Apa penyebab ROI turun?',
+          'Campaign mana yang paling efisien?',
+          'Rekomendasi untuk meningkatkan konversi',
+          'Bandingkan performa vs periode lalu',
+        ]}
+        chatOpen={chatOpen}
+        onToggleChat={() => setChatOpen((open) => !open)}
+        chatMessages={chatMessages}
+        chatInput={chatInput}
+        onChatInput={setChatInput}
+        onSendChat={sendChat}
+        onClearChat={() => { setChatMessages([]); setChatInput('') }}
+        chatLoading={chatLoading}
+      />
 
       {/* ANOMALI ALERT */}
       {anomaliAds.length > 0 && (
@@ -972,6 +1115,7 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
               label: adsLead.label,
               value: adsLead.value,
               growth: Number(growthPct(adsLead.curr, adsLead.prev)),
+              icon: adsLead.icon,
             }}
             items={adsRest.map((m) => ({
               label: m.label,
@@ -984,160 +1128,6 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
           />
         )
       })()}
-
-      {/* ── RINGKASAN AI ── */}
-      <div className="glass-box" style={{ padding:20, marginBottom:20 }}>
-        <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16, flexWrap:'wrap', gap:10 }}>
-          <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-            <div>
-              <p style={{ margin:0, fontWeight: 600, fontSize:14, color: 'var(--text-primary)' }}>
-                Analisis iklan
-              </p>
-              <p style={{ margin:0, fontSize:11, color: 'var(--text-muted)' }}>
-                {filterStart} – {filterEnd}
-              </p>
-            </div>
-          </div>
-          <button onClick={generateAI} disabled={aiLoading}
-            style={{
-              padding:'8px 18px', borderRadius:8, fontSize:13, fontWeight:600,
-              cursor: aiLoading ? 'default' : 'pointer', border:'none',
-              background: aiLoading ? 'var(--border-default)' : 'var(--accent-primary)',
-              color: aiLoading ? 'var(--accent-primary)' : 'var(--primary-foreground)',
-              display:'flex', alignItems:'center', gap:6,
-            }}>
-            {aiLoading ? (
-              <>
-                <span style={{ width:14, height:14, borderRadius:'50%', border:'2px solid var(--accent-primary)', borderTop:'2px solid var(--accent-primary)', animation:'spin 1s linear infinite', display:'inline-block' }}/>
-                Menyusun
-              </>
-            ) : (
-              <>{aiText ? 'Perbarui analisis' : 'Buat analisis'}</>
-            )}
-          </button>
-        </div>
-
-        {aiError && <p style={{ color: 'var(--status-negative)', fontSize:13, margin:0 }}>{aiError}</p>}
-
-        {!aiText && !aiLoading && (
-          <div style={{ textAlign:'center', padding:'20px 0', border:'1px dashed var(--border-default)', borderRadius:10, background:'rgba(243,228,251,0.45)' }}>
-            <p style={{ fontSize:13, color: 'var(--text-muted)', margin:0 }}>Buat analisis untuk ringkasan iklan periode ini</p>
-          </div>
-        )}
-
-        {aiText && (
-          <div style={{ fontSize:14, lineHeight:1.7, color: 'var(--text-secondary)', background: 'var(--bg-elevated)', borderRadius:10, padding:'16px 20px', border:'1px solid var(--border-default)' }}
-            dangerouslySetInnerHTML={{ __html: analysisToHtml(aiText) }}
-          />
-        )}
-      </div>
-
-      {/* ── AI CHAT ── */}
-      <div className="glass-box" style={{ marginBottom:20, overflow:'hidden' }}>
-
-        {/* Header — bisa diklik buka/tutup */}
-        <div onClick={() => setChatOpen(o => !o)}
-          style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'16px 20px', cursor:'pointer', userSelect:'none', background: chatOpen ? 'rgba(243,228,251,0.45)' : 'transparent', borderBottom: chatOpen ? '1px solid var(--border-default)' : 'none' }}>
-          <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-            <span style={{ color: 'var(--text-muted)', display: 'inline-flex' }}><MessageCircle /></span>
-            <div>
-              <p style={{ margin:0, fontWeight: 600, fontSize:14, color: 'var(--text-primary)' }}>Tanya data {PLATFORM_CONFIG[activeTab].label}</p>
-              <p style={{ margin:0, fontSize:11, color: 'var(--text-muted)' }}>
-                {chatMessages.length > 0 ? `${Math.floor(chatMessages.length/2)} pertanyaan dijawab` : 'Berdasarkan metrik yang tampil'}
-              </p>
-            </div>
-          </div>
-          <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-            {chatMessages.length > 0 && (
-              <button onClick={e => { e.stopPropagation(); setChatMessages([]); setChatInput('') }}
-                style={{ fontSize:11, padding:'3px 10px', borderRadius:6, border:'1px solid var(--border-default)', background: 'var(--bg-surface)', color: 'var(--text-secondary)', cursor:'pointer' }}>
-                Hapus percakapan
-              </button>
-            )}
-            <ChevronDown size={18} strokeWidth={2.2} style={{ color: 'var(--text-primary)', transition:'transform 0.2s', transform: chatOpen ? 'rotate(180deg)' : 'rotate(0deg)' }} />
-          </div>
-        </div>
-
-        {/* Body chat */}
-        {chatOpen && (
-          <div>
-            {/* Riwayat pesan */}
-            <div style={{ maxHeight:360, overflowY:'auto', padding:'16px 20px', display:'flex', flexDirection:'column', gap:12 }}>
-
-              {/* Contoh pertanyaan awal */}
-              {chatMessages.length === 0 && (
-                <div style={{ textAlign:'center', padding:'16px 0' }}>
-                  <p style={{ fontSize:13, color: 'var(--text-muted)', margin:'0 0 12px' }}>Contoh pertanyaan:</p>
-                  <div style={{ display:'flex', flexWrap:'wrap', gap:8, justifyContent:'center' }}>
-                    {[
-                      activeTab === 'shopee' ? 'Kenapa CTR Iklan Produk rendah?' : activeTab === 'tiktok' ? 'Bagaimana efisiensi budget TikTok?' : 'Analisis CPM Meta bulan ini',
-                      'Apa penyebab ROI turun?',
-                      'Campaign mana yang paling efisien?',
-                      'Rekomendasi untuk meningkatkan konversi',
-                      'Bandingkan performa vs periode lalu',
-                    ].map(q => (
-                      <button key={q} onClick={() => setChatInput(q)}
-                        style={{ fontSize:12, padding:'6px 14px', borderRadius:10, border:'1px solid var(--border-default)', background: 'var(--bg-elevated)', color: 'var(--text-secondary)', cursor:'pointer' }}>
-                        {q}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Pesan */}
-              {chatMessages.map((msg, i) => (
-                <div key={i} style={{ display:'flex', justifyContent: msg.role === 'user' ? 'flex-end' : 'flex-start' }}>
-                  <div style={{
-                    maxWidth:'75%', padding:'10px 14px',
-                    borderRadius: msg.role === 'user' ? '12px 12px 2px 12px' : '12px 12px 12px 2px',
-                    background: msg.role === 'user' ? 'var(--accent-primary)' : msg.error ? 'var(--status-negative-bg)' : 'var(--bg-elevated)',
-                    color: msg.role === 'user' ? 'var(--primary-foreground)' : msg.error ? 'var(--status-negative)' : 'var(--text-secondary)',
-                    fontSize:13, lineHeight:1.6,
-                    border: msg.role === 'user' ? 'none' : '1px solid var(--border-default)',
-                  }}
-                    dangerouslySetInnerHTML={{ __html: msg.role === 'assistant'
-                      ? msg.content
-                          .replace(/\*\*(.*?)\*\*/g, '<strong style="color:var(--accent-primary)">$1</strong>')
-                          .replace(/\n/g, '<br/>')
-                      : msg.content
-                    }}
-                  />
-                  {msg.role === 'user' && (
-                    <div style={{ width:28, height:28, borderRadius:6, background: 'var(--bg-elevated)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:12, marginLeft:8, flexShrink:0, alignSelf:'flex-end', color: 'var(--accent-primary)', fontWeight: 600 }}>K</div>
-                  )}
-                </div>
-              ))}
-
-              {/* Loading */}
-              {chatLoading && (
-                <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-                  <div style={{ padding:'10px 14px', borderRadius:'12px 12px 12px 2px', background: 'var(--bg-elevated)', border:'1px solid var(--border-default)', fontSize:12, color: 'var(--text-muted)' }}>
-                    Menjawab…
-                  </div>
-                </div>
-              )}
-              <div ref={chatEndRef} />
-            </div>
-
-            {/* Input */}
-            <div style={{ padding:'12px 20px', borderTop:'1px solid var(--border-default)', background: 'var(--bg-elevated)', display:'flex', gap:10, alignItems:'flex-end' }}>
-              <textarea
-                value={chatInput}
-                onChange={e => setChatInput(e.target.value)}
-                onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat() } }}
-                placeholder="Tanya performa iklan"
-                rows={2}
-                style={{ flex:1, padding:'10px 14px', borderRadius:10, border:'1px solid var(--border-default)', fontSize:13, color: 'var(--text-primary)', background: 'var(--bg-surface)', outline:'none', resize:'none', fontFamily:'inherit', lineHeight:1.5 }}
-              />
-              <button onClick={sendChat} disabled={chatLoading || !chatInput.trim()}
-                style={{ padding:'10px 18px', borderRadius:10, border:'none', fontSize:13, fontWeight:600, height:42, cursor: chatLoading || !chatInput.trim() ? 'default' : 'pointer', background: chatLoading || !chatInput.trim() ? 'var(--border-default)' : 'var(--accent-primary)', color: chatLoading || !chatInput.trim() ? 'var(--accent-primary)' : 'var(--primary-foreground)', whiteSpace:'nowrap' }}>
-                Kirim ↑
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
 
       {/* GRAFIK TREN HARIAN PER PLATFORM */}
       {(() => {
@@ -1216,9 +1206,9 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
                           ))}
                           <td style={tdStyle('right', { nowrap: true })}>
                             <button onClick={() => handleEdit(row, activeTab)}
-                              style={{ fontSize: 11, padding: '3px 10px', borderRadius: 6, border: '1px solid var(--border-default)', background: 'var(--bg-surface)', cursor: 'pointer', marginRight: 6, color: 'var(--text-secondary)' }}>Edit</button>
+                              style={{ ...rowAction, border: '1px solid var(--border-default)', background: 'var(--bg-surface)', cursor: 'pointer', marginRight: 8, color: 'var(--text-secondary)' }}>Edit</button>
                             <button onClick={() => handleDelete(row.id, activeTab)}
-                              style={{ fontSize: 11, padding: '3px 10px', borderRadius: 6, border: '1px solid var(--status-negative)', background: 'var(--status-negative-bg)', color: 'var(--status-negative)', cursor: 'pointer' }}>Hapus</button>
+                              style={{ ...rowAction, border: '1px solid var(--status-negative)', background: 'var(--status-negative-bg)', color: 'var(--status-negative)', cursor: 'pointer' }}>Hapus</button>
                           </td>
                         </tr>
                       )

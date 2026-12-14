@@ -1,21 +1,38 @@
 import { getProvider } from '../../../lib/marketplace/service.js'
 
 export const dynamic = 'force-dynamic'
+export const maxDuration = 120
+
+function isLiveNowRequest(source) {
+  const mode = String(source.mode || '').toLowerCase()
+  return source.liveNow === true || source.live === true || mode === 'live'
+}
+
+async function runSync(source) {
+  const shopee = getProvider('shopee')
+  if (isLiveNowRequest(source)) {
+    return shopee.fetchShopeeLiveNow({
+      sessionId: source.sessionId || source.session_id,
+      shareUrl: source.shareUrl || source.url || source.link,
+    })
+  }
+  return shopee.syncLivestream({
+    period: source.period || '30d',
+    dateStart: source.tanggal_start || source.dateStart || undefined,
+    dateEnd: source.tanggal_end || source.dateEnd || undefined,
+    shareUrl: source.shareUrl || source.url || source.link || undefined,
+    sessionId: source.sessionId || source.session_id || undefined,
+  })
+}
 
 export async function POST(request) {
   try {
     const body = await request.json().catch(() => ({}))
-    const result = await getProvider('shopee').syncLivestream({
-      period: body.period || '30d',
-      dateStart: body.tanggal_start || body.dateStart || undefined,
-      dateEnd: body.tanggal_end || body.dateEnd || undefined,
-      shareUrl: body.shareUrl || body.url || body.link || undefined,
-      sessionId: body.sessionId || body.session_id || undefined,
-    })
-    const owned = result.sessions || 0
-    const message = owned
+    const result = await runSync(body)
+    const owned = result.sessions || result.liveNow || 0
+    const message = result.message || (owned
       ? `${owned} sesi toko dari API Live (${result.inserted || 0} baru, ${result.updated || 0} diperbarui)`
-      : `API Live terhubung. ${result.checked || 0} kandidat dicek, 0 sesi milik toko. Tempel link share Live dari Seller Centre (session=...).`
+      : `API Live terhubung. ${result.checked || 0} kandidat dicek, 0 sesi milik toko. Tempel link share Live dari Seller Centre (session=...).`)
     return Response.json({
       ...result,
       message,

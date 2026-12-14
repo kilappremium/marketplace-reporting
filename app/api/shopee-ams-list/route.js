@@ -7,7 +7,7 @@ export const maxDuration = 300
 export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url)
-    const format = ['xlsx', 'csv'].includes(String(searchParams.get('export') || ''))
+    const format = ['xlsx', 'csv', 'md'].includes(String(searchParams.get('export') || ''))
       ? searchParams.get('export')
       : ''
     const type = searchParams.get('type') || 'product'
@@ -23,6 +23,7 @@ export async function GET(request) {
       verifiedStatus: searchParams.get('verifiedStatus') || undefined,
       orderStatus: searchParams.get('orderStatus') || undefined,
       allPages: Boolean(format),
+      dailyRows: Boolean(format) && type !== 'commission',
     })
     if (format) {
       const columns = AMS_EXPORT_COLUMNS[type] || AMS_EXPORT_COLUMNS.product

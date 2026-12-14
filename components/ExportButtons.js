@@ -1,31 +1,131 @@
 'use client'
 import * as xlsx from 'xlsx'
 import { saveAs } from 'file-saver'
-import { ChevronDown, FileSpreadsheet, FileText } from 'lucide-react'
+import { useState } from 'react'
+import { ChevronDown, FileCode, FileSpreadsheet, FileText } from 'lucide-react'
 
-export function downloadRows({ filename, columns, rows, format = 'xlsx' }) {
-  const headers = columns.map((col) => col.label)
-  const body = (rows || []).map((row) => columns.map((col) => {
-    const value = typeof col.value === 'function' ? col.value(row) : row[col.key]
-    if (value == null || value === '') return ''
-    return value
-  }))
-  const sheet = xlsx.utils.aoa_to_sheet([headers, ...body])
+export const SUMMARY_COLUMNS = [
+  { key: 'metrik', label: 'Metrik' },
+  { key: 'nilai', label: 'Nilai' },
+  { key: 'pembanding', label: 'Pembanding' },
+  { key: 'growth', label: 'Growth %' },
+]
+
+function numericOrText(value) {
+  if (value == null || value === '') return ''
+  if (typeof value === 'number' && Number.isFinite(value)) return value
+  const n = Number(value)
+  if (typeof value === 'boolean') return value
+  if (typeof value === 'string' && value.trim() !== '' && Number.isFinite(n) && String(value).trim() === String(n)) {
+    return n
+  }
+  return value
+}
+
+export function summaryRow(metrik, nilai, pembanding = '', growth = '') {
+  const growthNum = Number(growth)
+  return {
+    metrik,
+    nilai: numericOrText(nilai),
+    pembanding: numericOrText(pembanding),
+    growth: growth == null || growth === '' || !Number.isFinite(growthNum) ? '' : Number(growthNum.toFixed(2)),
+  }
+}
+
+function cellOf(column, row, index) {
+  const value = typeof column.value === 'function' ? column.value(row, index) : row?.[column.key]
+  if (value == null || value === '') return ''
+  return value
+}
+
+function sheetRows(spec) {
+  const headers = (spec.columns || []).map((col) => col.label)
+  const body = (spec.rows || []).map((row, index) => (
+    (spec.columns || []).map((col) => cellOf(col, row, index))
+  ))
+  return [headers, ...body]
+}
+
+function sheetFromSpec(spec) {
+  return xlsx.utils.aoa_to_sheet(sheetRows(spec))
+}
+
+function csvFromSheets(list) {
+  return list.map((spec) => {
+    const sheet = xlsx.utils.aoa_to_sheet([[spec.name || 'Report'], ...sheetRows(spec)])
+    return xlsx.utils.sheet_to_csv(sheet)
+  }).join('\n')
+}
+
+function markdownCell(value) {
+  return String(value ?? '')
+    .replace(/\|/g, '\\|')
+    .replace(/\r?\n/g, ' ')
+}
+
+function markdownFromSheets(list) {
+  return list.map((spec) => {
+    const [headers, ...body] = sheetRows(spec)
+    const head = `| ${headers.map(markdownCell).join(' | ')} |`
+    const rule = `| ${headers.map(() => '---').join(' | ')} |`
+    const lines = body.map((row) => `| ${row.map(markdownCell).join(' | ')} |`)
+    return `## ${spec.name || 'Report'}\n\n${[head, rule, ...lines].join('\n')}`
+  }).join('\n\n')
+}
+
+function resolveSheets({ columns, rows, sheets }) {
+  if (Array.isArray(sheets) && sheets.length) {
+    return sheets.filter((sheet) => sheet?.columns?.length && (sheet.rows?.length || sheet.keepEmpty))
+  }
+  if (columns?.length) return [{ name: 'Report', columns, rows: rows || [] }]
+  return []
+}
+
+export function downloadRows({ filename, columns, rows, sheets, format = 'xlsx' }) {
+  const list = resolveSheets({ columns, rows, sheets })
+  if (!list.length) return
   const stamp = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())
   const base = `${filename}-${stamp}`
   if (format === 'csv') {
-    saveAs(new Blob([`\uFEFF${xlsx.utils.sheet_to_csv(sheet)}`], { type: 'text/csv;charset=utf-8' }), `${base}.csv`)
+    saveAs(new Blob([`\uFEFF${csvFromSheets(list)}`], { type: 'text/csv;charset=utf-8' }), `${base}.csv`)
+    return
+  }
+  if (format === 'md') {
+    saveAs(new Blob([markdownFromSheets(list)], { type: 'text/markdown;charset=utf-8' }), `${base}.md`)
     return
   }
   const wb = xlsx.utils.book_new()
-  xlsx.utils.book_append_sheet(wb, sheet, 'Report')
+  const used = new Set()
+  list.forEach((spec, index) => {
+    let name = String(spec.name || `Sheet${index + 1}`).replace(/[\\/?*[\]]/g, ' ').slice(0, 31).trim() || `Sheet${index + 1}`
+    if (used.has(name)) name = `${name.slice(0, 28)} ${index + 1}`.slice(0, 31)
+    used.add(name)
+    xlsx.utils.book_append_sheet(wb, sheetFromSpec(spec), name)
+  })
   const buf = xlsx.write(wb, { bookType: 'xlsx', type: 'array' })
   saveAs(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `${base}.xlsx`)
 }
 
-export function ExportMenu({ filename, columns, rows, disabled, excelHref, csvHref }) {
-  const usesHref = Boolean(excelHref || csvHref)
-  const empty = Boolean(disabled || (!usesHref && !rows?.length))
+export function ExportMenu({ filename, columns, rows, sheets, disabled, excelHref, csvHref, mdHref, beforeDownload }) {
+  const [busy, setBusy] = useState(false)
+  const usesHref = Boolean(excelHref || csvHref || mdHref)
+  const hasRows = Boolean(rows?.length || sheets?.some((sheet) => sheet?.rows?.length) || beforeDownload)
+  const empty = Boolean(disabled || busy || (!usesHref && !hasRows))
+
+  async function save(format) {
+    if (empty) return
+    setBusy(true)
+    try {
+      let nextSheets = sheets
+      if (typeof beforeDownload === 'function') {
+        const extra = await beforeDownload()
+        if (Array.isArray(extra) && extra.length) nextSheets = [...(sheets || []), ...extra]
+      }
+      downloadRows({ filename, columns, rows, sheets: nextSheets, format })
+    } finally {
+      setBusy(false)
+    }
+  }
   return (
     <details
       className="export-menu"
@@ -58,7 +158,7 @@ export function ExportMenu({ filename, columns, rows, disabled, excelHref, csvHr
             role="menuitem"
             className="export-menu-item"
             disabled={empty}
-            onClick={() => downloadRows({ filename, columns, rows, format: 'xlsx' })}
+            onClick={() => save('xlsx')}
           >
             <FileSpreadsheet size={14} /> Export Excel
           </button>
@@ -73,9 +173,24 @@ export function ExportMenu({ filename, columns, rows, disabled, excelHref, csvHr
             role="menuitem"
             className="export-menu-item"
             disabled={empty}
-            onClick={() => downloadRows({ filename, columns, rows, format: 'csv' })}
+            onClick={() => save('csv')}
           >
             <FileText size={14} /> Export CSV
+          </button>
+        )}
+        {mdHref ? (
+          <a role="menuitem" href={empty ? undefined : mdHref} className="export-menu-item" aria-disabled={empty || undefined}>
+            <FileCode size={14} /> Export Markdown
+          </a>
+        ) : (
+          <button
+            type="button"
+            role="menuitem"
+            className="export-menu-item"
+            disabled={empty}
+            onClick={() => save('md')}
+          >
+            <FileCode size={14} /> Export Markdown
           </button>
         )}
       </div>
@@ -83,15 +198,18 @@ export function ExportMenu({ filename, columns, rows, disabled, excelHref, csvHr
   )
 }
 
-export default function ExportButtons({ filename, columns, rows, disabled, excelHref, csvHref }) {
+export default function ExportButtons({ filename, columns, rows, sheets, disabled, excelHref, csvHref, mdHref, beforeDownload }) {
   return (
     <ExportMenu
       filename={filename}
       columns={columns}
       rows={rows}
+      sheets={sheets}
       disabled={disabled}
       excelHref={excelHref}
       csvHref={csvHref}
+      mdHref={mdHref}
+      beforeDownload={beforeDownload}
     />
   )
 }

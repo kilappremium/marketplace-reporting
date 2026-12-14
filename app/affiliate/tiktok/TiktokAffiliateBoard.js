@@ -12,11 +12,14 @@ import {
   fmtFollowers,
   fmtPct,
   fmtRp,
+  formatDateRangeId,
   pageShellStyle,
   useAffiliateDates,
 } from './TiktokAffiliateUi'
-import ExportButtons from '../../../components/ExportButtons'
-import { KpiStage } from '../../../components/ui'
+import ExportButtons, { SUMMARY_COLUMNS, summaryRow } from '../../../components/ExportButtons'
+import AmsAiPanel from '../AmsAiPanel'
+import { reportAnalysisFormat } from '../../../lib/ai/reportFormat'
+import { KpiStage, rowAction } from '../../../components/ui'
 import { isFullCalendarMonth, previousCalendarMonth, previousComparisonRange, rangeDayCount } from '../../../lib/marketplace/pengunjungPeriode'
 import { cachedFetchJson } from '../../../lib/clientQueryCache'
 
@@ -57,24 +60,6 @@ function growthPct(current, previous) {
   return ((curr - prev) / prev) * 100
 }
 
-const th = (align = 'right') => ({
-  padding: '10px 12px',
-  textAlign: align,
-  color: 'var(--accent-primary)',
-  fontWeight: 600,
-  fontSize: 12,
-  borderBottom: '1px solid var(--border-default)',
-  whiteSpace: 'nowrap',
-  background: 'var(--bg-elevated)',
-})
-
-const td = (align = 'right') => ({
-  padding: '14px 12px',
-  textAlign: align,
-  verticalAlign: 'top',
-  whiteSpace: 'nowrap',
-})
-
 export function TiktokAffiliatePage({ mode = 'performa' } = {}) {
   const creatorsOnly = mode === 'creators'
   const { dateStart, dateEnd, onStart: setDateStart, onEnd: setDateEnd } = useAffiliateDates()
@@ -97,6 +82,7 @@ export function TiktokAffiliatePage({ mode = 'performa' } = {}) {
   const [collabLoading, setCollabLoading] = useState(false)
   const [extrasLoading, setExtrasLoading] = useState(false)
   const [compassLoading, setCompassLoading] = useState(false)
+  const [splitLoading, setSplitLoading] = useState(false)
   const [tableLoading, setTableLoading] = useState(true)
   const [activeSlice, setActiveSlice] = useState('')
   const [previousCards, setPreviousCards] = useState(null)
@@ -294,6 +280,36 @@ export function TiktokAffiliatePage({ mode = 'performa' } = {}) {
     })
   }
 
+  function noteHasGmvSplit(note) {
+    const content = note?.content || {}
+    const collab = note?.collab || {}
+    return ['VIDEO', 'LIVE', 'SHOP', 'LINKSHARE'].some((key) => Number(content[key]) > 0)
+      || Number(collab.open) > 0
+      || Number(collab.target) > 0
+      || Number(collab.partner) > 0
+  }
+
+  function applyGmvSplit(extra) {
+    if (extra?.error) return
+    const content = extra?.note?.content
+    const collab = extra?.note?.collab
+    const contentSum = Object.values(content || {}).reduce((sum, value) => sum + (Number(value) || 0), 0)
+    const collabSum = (Number(collab?.open) || 0) + (Number(collab?.target) || 0) + (Number(collab?.partner) || 0)
+    if (!(contentSum > 0 || collabSum > 0)) return
+    setOverview((prev) => {
+      if (!prev) return prev
+      return {
+        ...prev,
+        collabReady: collabSum > 0 || prev.collabReady,
+        note: {
+          ...(prev.note || {}),
+          ...(contentSum > 0 ? { content } : {}),
+          ...(collabSum > 0 ? { collab } : {}),
+        },
+      }
+    })
+  }
+
   async function fillBackground(json, cancelled = () => false) {
     const tasks = []
     setCollabLoading(false)
@@ -468,6 +484,14 @@ export function TiktokAffiliatePage({ mode = 'performa' } = {}) {
         const hasSnap = Number(snap.cards?.gmv) > 0
           || (snap.creators || []).length > 0
           || snap.matchedSnapshot
+        if (!noteHasGmvSplit(snap.note)) {
+          setSplitLoading(true)
+          loadJson(overviewUrl({ live: false }))
+            .then((extra) => { if (!cancelled) applyGmvSplit(extra) })
+            .finally(() => { if (!cancelled) setSplitLoading(false) })
+        } else {
+          setSplitLoading(false)
+        }
         if (snapReady || hasSnap) {
           setCollabLoading(false)
           setExtrasLoading(false)
@@ -512,6 +536,28 @@ export function TiktokAffiliatePage({ mode = 'performa' } = {}) {
       return nama.includes(q) || nickname.includes(q)
     })
   }, [creators, creatorQuery, collabFilter])
+  const coverageNote = useMemo(() => {
+    if (!overview || !creators.length) return null
+    if (!creators.some((row) => row.official)) {
+      return {
+        warn: true,
+        text: 'Angka di tabel ini perkiraan dari pesanan afiliasi, karena ekspor resmi Affiliate Center untuk rentang ini belum ada. Hasilnya bisa berbeda dari dashboard TikTok Shop.',
+      }
+    }
+    const coverage = overview.creatorCoverage
+    if (!coverage?.planned) return null
+    if (coverage.missing?.length) {
+      const days = coverage.missing.map((seg) => formatDateRangeId(seg.dateStart, seg.dateEnd)).join(', ')
+      return {
+        warn: true,
+        text: `Data resmi Affiliate Center belum mencakup ${days}, jadi tabel ini belum sama dengan dashboard TikTok Shop untuk rentang penuh. Tanggal itu terisi otomatis begitu ekspor kreatornya tersedia dari TikTok.`,
+      }
+    }
+    return {
+      warn: false,
+      text: `Data resmi Affiliate Center, lengkap untuk ${formatDateRangeId(overview.dateStart, overview.dateEnd)}.`,
+    }
+  }, [overview, creators])
   const creatorPages = Math.max(1, Math.ceil(filteredCreators.length / creatorPageSize))
   const safeCreatorPage = Math.min(creatorPage, creatorPages)
   const pagedCreators = filteredCreators.slice(
@@ -586,7 +632,9 @@ export function TiktokAffiliatePage({ mode = 'performa' } = {}) {
   const pieRows = detailTab === 'content' || collabRows.length === 0 ? contentRows : collabRows
   const pieColors = detailTab === 'content' ? CONTENT_COLORS : COLLAB_COLORS
   const pieTotal = pieRows.reduce((sum, row) => sum + row.value, 0)
-  const pieLoading = detailTab === 'collab' && collabLoading && pieRows.length === 0
+  const pieLoading = pieRows.length === 0 && (
+    splitLoading || (detailTab === 'collab' && collabLoading)
+  )
   const chartDaily = (note.trend?.length ? note.trend : daily).map((row) => ({
     label: String(row.tanggal || '').slice(5),
     gmv: Number(row.gmv ?? row.omzet_affiliate) || 0,
@@ -594,6 +642,60 @@ export function TiktokAffiliatePage({ mode = 'performa' } = {}) {
     target: Number(row.target) || 0,
     partner: Number(row.partner) || 0,
   }))
+
+  function catalogSheet(kind, rows) {
+    if (!rows?.length) return null
+    const product = kind === 'product'
+    return {
+      name: product ? 'Produk' : kind === 'video' ? 'Video' : 'LIVE',
+      columns: product
+        ? [
+          { label: 'Produk', value: (row) => row.title || row.id || '' },
+          { label: 'GMV', value: (row) => Number(row.gmv) || 0 },
+          { label: 'Terjual', value: (row) => Number(row.items) || 0 },
+          { label: 'Pesanan', value: (row) => Number(row.orders) || 0 },
+          { label: 'Video', value: (row) => Number(row.videos) || 0 },
+          { label: 'LIVE', value: (row) => Number(row.lives) || 0 },
+        ]
+        : [
+          { label: 'Kreator', value: (row) => row.username || '' },
+          { label: 'Judul', value: (row) => row.title || row.id || '' },
+          { label: 'Tanggal', value: (row) => row.postedOn || '' },
+          { label: 'Tayangan', value: (row) => Number(row.views) || 0 },
+          { label: 'GMV', value: (row) => Number(row.gmv) || 0 },
+          { label: 'Pesanan', value: (row) => Number(row.orders) || 0 },
+        ],
+      rows,
+    }
+  }
+
+  async function fetchCatalog(kind) {
+    const rows = []
+    let token = ''
+    const seen = new Set()
+    for (let guard = 0; guard < 40; guard += 1) {
+      const json = await loadJson(overviewUrl({ catalog: kind, pageToken: token || undefined }))
+      if (json?.error) throw new Error(json.error)
+      rows.push(...(json.rows || []))
+      const next = String(json?.nextPageToken || '')
+      if (!next || seen.has(next)) break
+      seen.add(next)
+      token = next
+    }
+    return rows
+  }
+
+  async function loadCatalogSheets() {
+    const kinds = ['product', 'video', 'live']
+    const sheets = await Promise.all(kinds.map(async (kind) => {
+      try {
+        return catalogSheet(kind, await fetchCatalog(kind))
+      } catch {
+        return kind === detailTab ? catalogSheet(kind, catalog?.rows || []) : null
+      }
+    }))
+    return sheets.filter(Boolean)
+  }
 
   if (!status) {
     return <p style={{ padding: 24, color: 'var(--accent-primary)' }}>Memuat koneksi TikTok Shop...</p>
@@ -641,22 +743,99 @@ export function TiktokAffiliatePage({ mode = 'performa' } = {}) {
           />
           <ExportButtons
             filename="tiktok-affiliate-kreator"
-            columns={[
-              { label: 'Kreator', key: 'nama' },
-              { label: 'Nickname', key: 'nickname' },
-              { label: 'GMV dari kreator', value: (row) => Number(row.gmv) || 0 },
-              { label: 'Pengembalian dana', value: (row) => Number(row.refund) || 0 },
-              { label: 'Perkiraan komisi', value: (row) => Number(row.cost) || 0 },
-              { label: 'Pesanan teratribusi', value: (row) => Number(row.pesanan) || 0 },
-              { label: 'Produk yang terjual dari kreator', value: (row) => Number(row.items) || 0 },
-              { label: 'Produk yang dikembalikan dananya', value: (row) => Number(row.refundItems) || 0 },
-              { label: 'Video', value: (row) => Number(row.videos) || 0 },
-              { label: 'Siaran LIVE', value: (row) => Number(row.lives) || 0 },
-              { label: 'Sampel terkirim', value: (row) => Number(row.samples) || 0 },
-              { label: 'CTOR', value: (row) => Number(row.ctor) || 0 },
-              { label: 'Tayangan video', value: (row) => Number(row.views) || 0 },
+            sheets={[
+              {
+                name: 'Ringkasan',
+                columns: SUMMARY_COLUMNS,
+                rows: [
+                  summaryRow('GMV dari kreator', gmv, previousCards?.gmv, growthOf(gmv, previousCards?.gmv)),
+                  summaryRow('Produk yang terjual dari kreator', items, previousCards?.items, growthOf(items, previousCards?.items)),
+                  summaryRow('Pengembalian dana', refundGmv, previousCards?.refund, growthOf(refundGmv, previousCards?.refund)),
+                  summaryRow('Video', videos, previousCards?.videos, growthOf(videos, previousCards?.videos)),
+                  summaryRow('Siaran LIVE', lives, previousCards?.lives, growthOf(lives, previousCards?.lives)),
+                  summaryRow(postingLabel, postingCreators, previousCards?.postingCreators, growthOfAverage(postingCreators, previousCards?.postingCreators, 'postingComparable')),
+                  summaryRow(sellingLabel, sellingCreators, previousCards?.sellingCreators, growthOfAverage(sellingCreators, previousCards?.sellingCreators, 'sellingComparable')),
+                  summaryRow('Perkiraan komisi', commission, previousCards?.commission, growthOf(commission, previousCards?.commission)),
+                  summaryRow('Sampel terkirim', Number(cards.samples) || 0, previousCards?.samples, growthOf(Number(cards.samples) || 0, previousCards?.samples)),
+                  summaryRow('CTOR', Number(cards.ctor) || 0, previousCards?.ctor, growthOf(Number(cards.ctor) || 0, previousCards?.ctor)),
+                ],
+              },
+              {
+                name: 'Harian',
+                columns: [
+                  { label: 'Tanggal', value: (row) => row.tanggal || row.label },
+                  { label: 'GMV', value: (row) => Number(row.gmv ?? row.omzet_affiliate) || 0 },
+                  { label: 'GMV video', value: (row) => Number(row.video_gmv) || 0 },
+                  { label: 'GMV LIVE', value: (row) => Number(row.live_gmv) || 0 },
+                  { label: 'GMV kartu produk', value: (row) => Number(row.shop_gmv) || 0 },
+                  { label: 'Pesanan', value: (row) => Number(row.pesanan_affiliate ?? row.orders) || 0 },
+                  { label: 'Item', value: (row) => Number(row.items) || 0 },
+                  { label: 'Komisi', value: (row) => Number(row.commission ?? row.biaya_affiliate) || 0 },
+                  { label: 'ROI', value: (row) => Number(row.roi_affiliate) || 0 },
+                  { label: 'Refund', value: (row) => Number(row.refund) || 0 },
+                  { label: 'Video', value: (row) => Number(row.videos) || 0 },
+                  { label: 'LIVE', value: (row) => Number(row.lives) || 0 },
+                  { label: 'Kreator posting', value: (row) => Number(row.posting) || 0 },
+                  { label: 'Kreator selling', value: (row) => Number(row.selling) || 0 },
+                  { label: 'Kolaborasi terbuka', value: (row) => Number(row.open) || 0 },
+                  { label: 'Kolaborasi bertarget', value: (row) => Number(row.target) || 0 },
+                  { label: 'Mitra', value: (row) => Number(row.partner) || 0 },
+                ],
+                rows: (() => {
+                  const byDate = new Map()
+                  for (const row of daily || []) {
+                    const key = String(row.tanggal || '')
+                    if (key) byDate.set(key, { ...row })
+                  }
+                  for (const row of note.trend || []) {
+                    const key = String(row.tanggal || '')
+                    if (!key) continue
+                    byDate.set(key, { ...(byDate.get(key) || {}), ...row })
+                  }
+                  return [...byDate.values()].sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)))
+                })(),
+              },
+              {
+                name: 'Pecahan GMV',
+                columns: [
+                  { label: 'Jenis', key: 'name' },
+                  { label: 'GMV', key: 'value' },
+                ],
+                rows: contentRows,
+              },
+              {
+                name: 'Kreator',
+                columns: [
+                  { label: 'Kreator', key: 'nama' },
+                  { label: 'Nickname', key: 'nickname' },
+                  { label: 'GMV dari kreator', value: (row) => Number(row.gmv) || 0 },
+                  { label: 'Pengembalian dana', value: (row) => Number(row.refund) || 0 },
+                  { label: 'Perkiraan komisi', value: (row) => Number(row.cost) || 0 },
+                  { label: 'Pesanan teratribusi', value: (row) => Number(row.pesanan) || 0 },
+                  { label: 'Produk yang terjual dari kreator', value: (row) => Number(row.items) || 0 },
+                  { label: 'Produk yang dikembalikan dananya', value: (row) => Number(row.refundItems) || 0 },
+                  { label: 'Video', value: (row) => Number(row.videos) || 0 },
+                  { label: 'Siaran LIVE', value: (row) => Number(row.lives) || 0 },
+                  { label: 'Sampel terkirim', value: (row) => Number(row.samples) || 0 },
+                  { label: 'CTOR', value: (row) => Number(row.ctor) || 0 },
+                  { label: 'Tayangan video', value: (row) => Number(row.views) || 0 },
+                  { label: 'AOV', value: (row) => Number(row.aov) || (Number(row.pesanan) > 0 ? Math.round(Number(row.gmv) / Number(row.pesanan)) : 0) },
+                  { label: 'Pengikut', value: (row) => Number(row.followers) || 0 },
+                  { label: 'Rating', value: (row) => row.rating || '' },
+                ],
+                rows: filteredCreators.map((base) => ({ ...base, ...(detailByName[base.nama] || {}) })),
+              },
+              {
+                name: 'Kolaborasi',
+                columns: [
+                  { label: 'Jenis', key: 'name' },
+                  { label: 'Jumlah', key: 'value' },
+                ],
+                rows: collabRows,
+                keepEmpty: true,
+              },
             ]}
-            rows={filteredCreators.map((base) => ({ ...base, ...(detailByName[base.nama] || {}) }))}
+            beforeDownload={loadCatalogSheets}
             disabled={loading}
           />
         </div>
@@ -665,6 +844,54 @@ export function TiktokAffiliatePage({ mode = 'performa' } = {}) {
       {syncMsg ? (
         <p style={{ margin: '0 0 12px', fontSize: 12, color: 'var(--status-negative)' }}>{syncMsg}</p>
       ) : null}
+
+      {creatorsOnly ? null : (
+      <AmsAiPanel
+        title="Analisis affiliate"
+        subtitle={formatDateRangeId(dateStart, dateEnd)}
+        disabled={loading}
+        contextKey={`tiktok-aff-${dateStart}-${dateEnd}`}
+        sampleQuestions={[
+          'Kreator mana yang paling menghasilkan GMV?',
+          'Komisi sudah sebanding dengan penjualan?',
+          'Video atau LIVE yang lebih kuat?',
+          'Refund terlalu tinggi di periode ini?',
+        ]}
+        buildPrompt={(mode) => {
+          const prev = previousCards || {}
+          const base = `Kamu adalah analis affiliate TikTok Shop untuk brand Kilap Premium.
+Gunakan HANYA angka di bawah. Jangan mengarang. Jangan membulatkan menjadi JT/RB.
+Bahasa Indonesia. Gunakan **bold** untuk angka penting.
+
+Periode: ${formatDateRangeId(dateStart, dateEnd)} (${dateStart} s/d ${dateEnd})
+Pembanding: ${previousReady ? `${previousCards.compareStart} s/d ${previousCards.compareEnd}` : '-'}
+Toko: ${status.shop_name || '-'}
+
+METRIK:
+- GMV dari kreator: ${fmtRp(gmv)} (pembanding ${fmtRp(prev.gmv || 0)})
+- Produk terjual dari kreator: ${fmt(items)} (pembanding ${fmt(prev.items || 0)})
+- Pengembalian dana: ${fmtRp(refundGmv)} (pembanding ${fmtRp(prev.refund || 0)})
+- Perkiraan komisi: ${fmtRp(commission)} (pembanding ${fmtRp(prev.commission || 0)})
+- Video: ${fmt(videos)} (pembanding ${fmt(prev.videos || 0)})
+- Siaran LIVE: ${fmt(lives)} (pembanding ${fmt(prev.lives || 0)})
+- ${postingLabel}: ${fmt(postingCreators)}
+- ${sellingLabel}: ${fmt(sellingCreators)}
+- Kreator di tabel: ${fmt(filteredCreators.length)}`
+          if (mode === 'chat') {
+            return `${base}
+
+Jawab pertanyaan user berdasarkan data di atas. Jika ditanya di luar data, katakan data tersebut tidak tersedia.`
+          }
+          return `${base}
+
+${reportAnalysisFormat({
+  reportName: 'Affiliate TikTok',
+  highlight: 'Cakup GMV kreator, produk terjual, komisi, video, LIVE, dan refund bila angkanya ada.',
+  issue: 'Bandingkan metrik yang melemah vs pembanding. Jangan mengarang kreator di luar data.',
+})}`
+        }}
+      />
+      )}
 
       {creatorsOnly ? null : (
       <>
@@ -880,15 +1107,7 @@ export function TiktokAffiliatePage({ mode = 'performa' } = {}) {
 
       {detailTab === 'creator' || creatorsOnly ? (
       <div id="kreator" className="glass-box" style={{ minWidth: 0, maxWidth: '100%' }}>
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10,
-            flexWrap: 'wrap',
-            padding: '12px 16px',
-            borderBottom: '1px solid var(--border-subtle)',
-            background: 'var(--bg-elevated)',
-          }}>
+          <div className="creator-toolbar">
             <DateRangeBar
               dateStart={dateStart}
               dateEnd={dateEnd}
@@ -896,68 +1115,53 @@ export function TiktokAffiliatePage({ mode = 'performa' } = {}) {
               onEnd={setDateEnd}
             />
             <CollabFilter value={collabFilter} onChange={setCollabFilter} />
+            <input
+              type="search"
+              value={creatorQuery}
+              onChange={(e) => setCreatorQuery(e.target.value)}
+              placeholder="Cari kreator"
+              aria-label="Cari kreator"
+              className="creator-search"
+            />
             {collabLoading ? (
-              <span style={{ fontSize: 12, color: 'var(--accent-primary)' }}>Memuat jenis kolaborasi…</span>
+              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Memuat jenis kolaborasi…</span>
             ) : null}
             {compassLoading ? (
-              <span style={{ fontSize: 12, color: 'var(--accent-primary)' }}>Menyelaraskan daftar kreator…</span>
+              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Menyelaraskan daftar kreator…</span>
             ) : extrasLoading ? (
-              <span style={{ fontSize: 12, color: 'var(--accent-primary)' }}>Memuat performa kreator…</span>
+              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Memuat performa kreator…</span>
             ) : null}
           </div>
-          <div className="table-scroll" style={{ maxWidth: '100%', minWidth: 0 }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, minWidth: 960 }}>
+          {coverageNote ? (
+            <p className={`creator-coverage${coverageNote.warn ? ' is-warn' : ''}`} role="status">{coverageNote.text}</p>
+          ) : null}
+          <div className="table-scroll creator-table-scroll">
+            <table className="creator-table">
               <thead>
                 <tr>
-                  <th style={{ ...th('left'), position: 'sticky', left: 0, zIndex: 2, minWidth: 240 }}>
-                    <div>Kreator</div>
-                    <input
-                      type="search"
-                      value={creatorQuery}
-                      onChange={(e) => setCreatorQuery(e.target.value)}
-                      placeholder="Filter"
-                      style={{
-                        marginTop: 6,
-                        width: '100%',
-                        boxSizing: 'border-box',
-                        padding: '5px 8px',
-                        borderRadius: 4,
-                        border: '1px solid var(--border-default)',
-                        fontSize: 12,
-                        fontWeight: 400,
-                        color: 'var(--text-primary)',
-                        background: 'var(--bg-surface)',
-                      }}
-                    />
-                  </th>
-                  <th style={th()}>GMV dari kreator</th>
-                  <th style={th()}>Pengembalian dana</th>
-                  <th style={th()}>Perkiraan komisi</th>
-                  <th style={th()}>Pesanan teratribusi</th>
-                  <th style={th()}>Produk yang terjual dari kreator</th>
-                  <th style={th()}>Produk yang dikembalikan dananya</th>
-                  <th style={th()}>Video</th>
-                  <th style={th()}>Siaran LIVE</th>
-                  <th style={th()}>Sampel terkirim</th>
-                  <th style={th()}>CTOR</th>
-                  <th style={th()}>Tayangan video</th>
-                  <th style={{
-                    ...th('center'),
-                    position: 'sticky',
-                    right: 0,
-                    zIndex: 2,
-                    boxShadow: '-8px 0 8px rgba(0,0,0,0.04)',
-                  }}>Tindakan</th>
+                  <th className="is-name">Kreator</th>
+                  <th className="is-num">GMV dari kreator</th>
+                  <th className="is-num">Pengembalian dana</th>
+                  <th className="is-num">Perkiraan komisi</th>
+                  <th className="is-num">Pesanan teratribusi</th>
+                  <th className="is-num is-wide">Produk yang terjual dari kreator</th>
+                  <th className="is-num is-wide">Produk yang dikembalikan dananya</th>
+                  <th className="is-num">Video</th>
+                  <th className="is-num">Siaran LIVE</th>
+                  <th className="is-num">Sampel terkirim</th>
+                  <th className="is-num">CTOR</th>
+                  <th className="is-num">Tayangan video</th>
+                  <th className="is-action"><span className="sr-only">Tindakan</span></th>
                 </tr>
               </thead>
               <tbody>
                 {loading || tableLoading ? (
                   <tr>
-                    <td colSpan={13} style={{ padding: 20, color: 'var(--accent-primary)', fontSize: 13 }}>Memuat data...</td>
+                    <td colSpan={13} className="creator-table-empty">Memuat data...</td>
                   </tr>
                 ) : pagedCreators.length === 0 ? (
                   <tr>
-                    <td colSpan={13} style={{ padding: 20, color: 'var(--accent-primary)', fontSize: 13 }}>
+                    <td colSpan={13} className="creator-table-empty">
                       {creators.length === 0
                         ? 'Belum ada data. Laporan Affiliate Center ditarik otomatis.'
                         : 'Tidak ada kreator yang cocok dengan filter baris ini.'}
@@ -975,89 +1179,64 @@ export function TiktokAffiliatePage({ mode = 'performa' } = {}) {
                   const detailMetric = (label, value) => (
                     <div style={{ minWidth: 140 }}>
                       <div style={{ fontSize: 11, color: 'var(--accent-primary)' }}>{label}</div>
-                      <div style={{ fontWeight: 600, fontSize: 14, marginTop: 2 }}>{waiting && !(Number(value) > 0) && value !== '—' ? '…' : value}</div>
+                      <div style={{ fontWeight: 500, fontSize: 14, marginTop: 2 }}>{waiting && !(Number(value) > 0) && value !== '—' ? '…' : value}</div>
                     </div>
                   )
                   return (
                     <Fragment key={row.nama}>
-                    <tr style={{ borderBottom: open ? 'none' : '1px solid var(--border-subtle)' }}>
-                      <td style={{
-                        ...td('left'),
-                        position: 'sticky',
-                        left: 0,
-                        background: 'var(--glass-data)',
-                        zIndex: 1,
-                        minWidth: 240,
-                      }}>
-                        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                    <tr className={open ? 'is-row-active' : undefined}>
+                      <td className="is-name">
+                        <div className="creator-cell">
                           {row.avatar ? (
-                            <img
-                              src={row.avatar}
-                              alt=""
-                              width={40}
-                              height={40}
-                              style={{ borderRadius: 99, objectFit: 'cover', background: 'var(--bg-elevated)', flexShrink: 0 }}
-                            />
+                            <img src={row.avatar} alt="" width={36} height={36} className="creator-avatar" />
                           ) : (
-                            <div style={{
-                              width: 40, height: 40, borderRadius: 99, flexShrink: 0,
-                              background: linked ? 'var(--accent-primary)' : 'var(--accent-primary)', color: 'var(--primary-foreground)', display: 'flex',
-                              alignItems: 'center', justifyContent: 'center', fontWeight: 600, fontSize: 14,
-                            }}>{(row.nama || '?').slice(0, 1).toUpperCase()}</div>
+                            <div className="creator-avatar is-initial" aria-hidden="true">
+                              {(row.nama || '?').slice(0, 1).toUpperCase()}
+                            </div>
                           )}
-                          <div>
+                          <div className="creator-cell-text">
                             {linked ? (
-                              <a
-                                href={profileUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                style={{ fontWeight: 600, color: 'var(--text-primary)', textDecoration: 'none' }}
-                              >
+                              <a href={profileUrl} target="_blank" rel="noreferrer" className="creator-name" title={row.nama}>
                                 {row.nama}
                               </a>
                             ) : (
-                              <div style={{ fontWeight: 600 }}>{row.nama}</div>
+                              <span className="creator-name">{row.nama}</span>
                             )}
-                            <div style={{ color: 'var(--accent-primary)', fontSize: 12 }}>
-                              {linked ? (nickname || 'Akun TikTok terhubung') : 'Pesanan tanpa username kreator'}
-                            </div>
+                            {linked ? (
+                              nickname ? <span className="creator-sub" title={nickname}>{nickname}</span> : null
+                            ) : (
+                              <span className="creator-sub">Pesanan tanpa username kreator</span>
+                            )}
                           </div>
                         </div>
                       </td>
-                      <td style={td()}>
-                        <div style={{ fontWeight: 600 }}>{fmtCompactRp(row.gmv)}</div>
-                        <div style={{ color: 'var(--accent-primary)', fontSize: 11 }}>{fmtPct(share)} dari total GMV</div>
+                      <td className="is-num">
+                        <div>{fmtRp(row.gmv)}</div>
+                        <div className="creator-sub">{fmtPct(share)} dari total GMV</div>
                       </td>
-                      <td style={td()}>{fmtCompactRp(row.refund)}</td>
-                      <td style={td()}>{fmtCompactRp(row.cost)}</td>
-                      <td style={td()}>{fmt(row.pesanan)}</td>
-                      <td style={td()}>{fmt(row.items)}</td>
-                      <td style={td()}>{fmt(row.refundItems)}</td>
-                      <td style={td()}>{fmt(row.videos)}</td>
-                      <td style={td()}>{fmt(row.lives)}</td>
-                      <td style={td()}>{fmt(row.samples)}</td>
-                      <td style={td()}>
+                      <td className="is-num">{fmtRp(row.refund)}</td>
+                      <td className="is-num">{fmtRp(row.cost)}</td>
+                      <td className="is-num">{fmt(row.pesanan)}</td>
+                      <td className="is-num">{fmt(row.items)}</td>
+                      <td className="is-num">{fmt(row.refundItems)}</td>
+                      <td className="is-num">{fmt(row.videos)}</td>
+                      <td className="is-num">{fmt(row.lives)}</td>
+                      <td className="is-num">{fmt(row.samples)}</td>
+                      <td className="is-num">
                         {Number(row.ctor) > 0 ? fmtPct(row.ctor) : (extrasLoading ? '…' : '—')}
                       </td>
-                      <td style={td()}>
+                      <td className="is-num">
                         {Number(row.views) > 0 ? fmtFollowers(row.views) : (extrasLoading ? '…' : '—')}
                       </td>
-                      <td style={{
-                        ...td('center'),
-                        position: 'sticky',
-                        right: 0,
-                        background: 'var(--glass-data)',
-                        boxShadow: '-8px 0 8px rgba(0,0,0,0.04)',
-                      }}>
+                      <td className="is-action">
                         <button
                           type="button"
                           onClick={() => toggleCreator(row.nama)}
+                          aria-expanded={open}
                           style={{
-                            padding: '6px 10px',
-                            borderRadius: 8,
+                            ...rowAction,
                             border: '1px solid var(--border-default)',
                             background: 'var(--bg-surface)',
-                            fontSize: 12,
                             cursor: 'pointer',
                           }}
                         >
@@ -1066,8 +1245,9 @@ export function TiktokAffiliatePage({ mode = 'performa' } = {}) {
                       </td>
                     </tr>
                     {open ? (
-                      <tr style={{ borderBottom: '1px solid var(--border-default)', background: 'var(--glass-data)' }}>
-                        <td colSpan={13} style={{ padding: '16px 18px' }}>
+                      <tr className="creator-detail-row">
+                        <td colSpan={13}>
+                          <div className="creator-detail">
                           <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap', marginBottom: 14 }}>
                             {row.avatar ? (
                               <img src={row.avatar} alt="" width={56} height={56} style={{ borderRadius: 99, objectFit: 'cover' }} />
@@ -1078,7 +1258,7 @@ export function TiktokAffiliatePage({ mode = 'performa' } = {}) {
                               }}>{(row.nama || '?').slice(0, 1).toUpperCase()}</div>
                             )}
                             <div>
-                              <div style={{ fontWeight: 600, fontSize: 15 }}>{nickname || row.nama}</div>
+                              <div style={{ fontWeight: 500, fontSize: 15 }}>{nickname || row.nama}</div>
                               <div style={{ fontSize: 13, color: 'var(--accent-primary)' }}>
                                 {linked ? `@${row.nama}` : 'Tidak terhubung ke akun TikTok'}
                                 {row.followers ? ` · ${fmtFollowers(row.followers)} pengikut` : ''}
@@ -1128,6 +1308,7 @@ export function TiktokAffiliatePage({ mode = 'performa' } = {}) {
                             {detailMetric('Tayangan', Number(row.views) > 0 ? fmt(row.views) : (waiting ? '…' : '0'))}
                             {detailMetric('Perkiraan komisi', fmtRp(row.cost))}
                           </div>
+                          </div>
                         </td>
                       </tr>
                     ) : null}
@@ -1136,14 +1317,14 @@ export function TiktokAffiliatePage({ mode = 'performa' } = {}) {
                 })}
               </tbody>
             </table>
-            <CreatorPager
-              total={filteredCreators.length}
-              page={safeCreatorPage}
-              pageSize={creatorPageSize}
-              onPage={setCreatorPage}
-              onPageSize={setCreatorPageSize}
-            />
           </div>
+          <CreatorPager
+            total={filteredCreators.length}
+            page={safeCreatorPage}
+            pageSize={creatorPageSize}
+            onPage={setCreatorPage}
+            onPageSize={setCreatorPageSize}
+          />
       </div>
       ) : null}
     </div>

@@ -7,13 +7,13 @@ import {
   previousComparisonRange,
   rangeDayCount,
 } from '../../lib/marketplace/pengunjungPeriode'
-import ExportButtons from '../../components/ExportButtons'
-import { MetricCard, PageHeader, SectionCard, ui } from '../../components/ui'
+import ExportButtons, { SUMMARY_COLUMNS, summaryRow } from '../../components/ExportButtons'
+import { KpiStage, PageHeader, SectionCard, ui } from '../../components/ui'
 import { FilterInlineField, FilterToolbar, FilterToolbarRow } from '../../components/dashboard/filter-toolbar'
 import { toastClass, toastText } from '../../components/dashboard/toast'
 import WebsiteReportTabs from './WebsiteReportTabs'
 import WebsiteAnalysisCard, { WEBSITE_ANALYSIS_FORMAT } from './WebsiteAnalysisCard'
-import { ArrowDown, ArrowUp, Ban, Link2, Minus, Package, Percent, Receipt, ShoppingBag, ShoppingCart, Users, Wallet } from 'lucide-react'
+import { ArrowDown, ArrowUp, Link2, Minus } from 'lucide-react'
 import { cachedFetchJson } from '../../lib/clientQueryCache'
 import { fetchShopifyPenjualan, peekShopifyPenjualan } from '../../lib/penjualanHarianQuery'
 import { syncShopifySales } from '../../lib/autoSync'
@@ -25,6 +25,53 @@ import {
 } from '../../lib/dashboard/dateFilter'
 
 const CHANNEL = 'Shopify'
+
+function websiteStoreDaily(salesRows, sessionRows) {
+  const byDate = new Map()
+  const ensure = (tanggal) => {
+    if (!byDate.has(tanggal)) {
+      byDate.set(tanggal, {
+        tanggal,
+        omzet: 0,
+        pesanan: 0,
+        produk: 0,
+        batal: 0,
+        sessions: 0,
+        visitors: 0,
+        organicSessions: 0,
+        adsSessions: 0,
+        socialSessions: 0,
+        addToCart: 0,
+        addToCartRate: 0,
+        checkout: 0,
+        checkoutRate: 0,
+      })
+    }
+    return byDate.get(tanggal)
+  }
+  for (const row of sessionRows || []) {
+    if (!row?.tanggal) continue
+    const bucket = ensure(row.tanggal)
+    bucket.sessions = Number(row.sessions) || 0
+    bucket.visitors = Number(row.visitors) || 0
+    bucket.organicSessions = Number(row.organicSessions) || 0
+    bucket.adsSessions = Number(row.adsSessions) || 0
+    bucket.socialSessions = Number(row.socialSessions) || 0
+    bucket.addToCart = Number(row.addToCart) || 0
+    bucket.addToCartRate = Number(row.addToCartRate) || 0
+    bucket.checkout = Number(row.checkout) || 0
+    bucket.checkoutRate = Number(row.checkoutRate) || 0
+  }
+  for (const row of salesRows || []) {
+    if (!row?.tanggal) continue
+    const bucket = ensure(row.tanggal)
+    bucket.omzet += Number(row.omzet) || 0
+    bucket.pesanan += Number(row.pesanan_masuk) || 0
+    bucket.produk += Number(row.jumlah_produk_terjual) || 0
+    bucket.batal += Number(row.pesanan_batal) || 0
+  }
+  return [...byDate.values()].sort((a, b) => a.tanggal.localeCompare(b.tanggal))
+}
 
 const GmvTrendChart = dynamic(
   () => import('./WebsiteSalesCharts').then((mod) => mod.GmvTrendChart),
@@ -171,6 +218,7 @@ export default function WebsiteSalesPage() {
   const [shopifySales, setShopifySales] = useState(null)
   const [shopifyPrev, setShopifyPrev] = useState(null)
   const [shopifySkuPrev, setShopifySkuPrev] = useState(null)
+  const [rangeReady, setRangeReady] = useState(false)
 
   useEffect(() => {
     fetchAll()
@@ -183,6 +231,7 @@ export default function WebsiteSalesPage() {
       setFilterStart(stored.start)
       setFilterEnd(stored.end)
     }
+    setRangeReady(true)
     if (params.get('shopify') !== 'connected') return undefined
     setSyncMsg('ok:Toko Shopify terhubung. Penjualan ditarik otomatis.')
     let ignore = false
@@ -237,10 +286,11 @@ export default function WebsiteSalesPage() {
   const compareDays = rangeDayCount(activeRange.start, activeRange.end)
 
   useEffect(() => {
+    if (!rangeReady) return undefined
     let ignore = false
     const load = (start, end) => {
       const params = new URLSearchParams({ dateStart: start, dateEnd: end, detail: '1' })
-      return cachedFetchJson(`/api/shopify-website-analytics?${params}`, { ttl: 60_000 })
+      return cachedFetchJson(`/api/shopify-website-analytics?${params}`, { ttl: 60_000, timeout: 90_000 })
         .then((json) => (json?.error ? null : json))
         .catch(() => null)
     }
@@ -249,20 +299,21 @@ export default function WebsiteSalesPage() {
       && prevRange.start === skuPrevRange.start
       && prevRange.end === skuPrevRange.end
     )
-    Promise.all([
-      load(activeRange.start, activeRange.end),
-      prevRange ? load(prevRange.start, prevRange.end) : Promise.resolve(null),
-      skuPrevRange && !reusePrevForSku
-        ? load(skuPrevRange.start, skuPrevRange.end)
-        : Promise.resolve(undefined),
-    ]).then(([current, previous, skuPrevious]) => {
+    ;(async () => {
+      const current = await load(activeRange.start, activeRange.end)
       if (ignore) return
       setShopifySales(current)
+      const previous = prevRange ? await load(prevRange.start, prevRange.end) : null
+      if (ignore) return
       setShopifyPrev(previous)
+      const skuPrevious = skuPrevRange && !reusePrevForSku
+        ? await load(skuPrevRange.start, skuPrevRange.end)
+        : undefined
+      if (ignore) return
       setShopifySkuPrev(skuPrevious === undefined ? previous : skuPrevious)
-    })
+    })()
     return () => { ignore = true }
-  }, [activeRange.start, activeRange.end, prevRange?.start, prevRange?.end, skuPrevRange?.start, skuPrevRange?.end])
+  }, [rangeReady, activeRange.start, activeRange.end, prevRange?.start, prevRange?.end, skuPrevRange?.start, skuPrevRange?.end])
 
   function applyFilters(arr, start, end) {
     return arr.filter(r => {
@@ -436,6 +487,146 @@ Total sessions: ${fmt(funnel?.sessions)}
 ${WEBSITE_ANALYSIS_FORMAT}`
   }
 
+  const exportSheets = [
+    {
+      name: 'Ringkasan',
+      columns: SUMMARY_COLUMNS,
+      rows: [
+        summaryRow('GMV', totalGmv, prevGmv, growthPct(totalGmv, prevGmv)),
+        summaryRow('Sesi', sessions, prevSessions, sessionGrowth(sessions, prevSessions)),
+        summaryRow('Sesi organic', funnel?.organicSessions || 0, prevFunnel?.organicSessions || 0, sessionGrowth(funnel?.organicSessions, prevFunnel?.organicSessions)),
+        summaryRow('Sesi ads', funnel?.adsSessions || 0, prevFunnel?.adsSessions || 0, sessionGrowth(funnel?.adsSessions, prevFunnel?.adsSessions)),
+        summaryRow('Sesi social', funnel?.socialSessions || 0, prevFunnel?.socialSessions || 0, sessionGrowth(funnel?.socialSessions, prevFunnel?.socialSessions)),
+        summaryRow('Add to cart', addToCart, prevAddToCart, sessionGrowth(addToCart, prevAddToCart)),
+        summaryRow('Add to cart rate %', addToCartRate, prevAddToCartRate, sessionGrowth(addToCartRate, prevAddToCartRate)),
+        summaryRow('Checkout', checkout, prevCheckout, sessionGrowth(checkout, prevCheckout)),
+        summaryRow('Checkout rate %', checkoutRate, prevCheckoutRate, sessionGrowth(checkoutRate, prevCheckoutRate)),
+        summaryRow('Konversi', konversi, prevKonversi, growthPct(konversi, prevKonversi)),
+        summaryRow('CVR %', cvr, prevCvr, sessions > 0 && prevSessions > 0 ? growthPct(cvr, prevCvr) : ''),
+        summaryRow('AOV', Math.round(aovOrder), Math.round(prevAov), growthPct(aovOrder, prevAov)),
+        summaryRow('Produk terjual', produkTerjual, prevProduk, growthPct(produkTerjual, prevProduk)),
+        summaryRow('Pesanan expired', pesananExpired, prevExpired, growthPct(pesananExpired, prevExpired)),
+        summaryRow('Pesanan batal', pesananBatal, prevBatal, growthPct(pesananBatal, prevBatal)),
+        summaryRow('Expired/Cancel', expiredCancel, prevExpiredCancel, growthPct(expiredCancel, prevExpiredCancel)),
+        summaryRow('Seluruh pesanan', seluruhPesanan, seluruhPesananOf(filteredPrev), growthPct(seluruhPesanan, seluruhPesananOf(filteredPrev))),
+        summaryRow(
+          'Belum fulfilled',
+          Math.max(0, seluruhPesanan - pesananMasuk - pesananExpired - pesananBatal),
+          Math.max(0, seluruhPesananOf(filteredPrev) - prevPesanan - prevExpired - prevBatal),
+          growthPct(
+            Math.max(0, seluruhPesanan - pesananMasuk - pesananExpired - pesananBatal),
+            Math.max(0, seluruhPesananOf(filteredPrev) - prevPesanan - prevExpired - prevBatal),
+          ),
+        ),
+      ],
+    },
+    {
+      name: 'Harian',
+      columns: [
+        { label: 'Tanggal', key: 'tanggal' },
+        { label: 'Brand', key: 'brand' },
+        { label: 'Channel', value: (row) => row.channel || CHANNEL },
+        { label: 'GMV', value: (row) => Number(row.omzet) || 0 },
+        { label: 'Pesanan', key: 'pesanan_masuk' },
+        { label: 'Pesanan batal', key: 'pesanan_batal' },
+        { label: 'Produk', key: 'jumlah_produk_terjual' },
+        { label: 'Cancel Rate', value: (row) => Number(row.cancel_rate || 0) },
+        { label: 'Penjualan Dibatalkan', value: (row) => omzetBatalOf(row) },
+        { label: 'Expired', value: (row) => pesananExpiredOf(row) },
+        { label: 'Omzet Expired', value: (row) => omzetExpiredOf(row) },
+        { label: 'AOV', value: (row) => Math.round(aovOf(row)) },
+      ],
+      rows: filtered,
+    },
+    {
+      name: 'Harian sesi',
+      columns: [
+        { label: 'Tanggal', key: 'tanggal' },
+        { label: 'GMV', value: (row) => Number(row.omzet) || 0 },
+        { label: 'Pesanan', value: (row) => Number(row.pesanan) || 0 },
+        { label: 'Produk', value: (row) => Number(row.produk) || 0 },
+        { label: 'Pesanan batal', value: (row) => Number(row.batal) || 0 },
+        { label: 'Sesi', value: (row) => Number(row.sessions) || 0 },
+        { label: 'Visitor', value: (row) => Number(row.visitors) || 0 },
+        { label: 'Sesi organic', value: (row) => Number(row.organicSessions) || 0 },
+        { label: 'Sesi ads', value: (row) => Number(row.adsSessions) || 0 },
+        { label: 'Sesi social', value: (row) => Number(row.socialSessions) || 0 },
+        { label: 'Add to cart', value: (row) => Number(row.addToCart) || 0 },
+        { label: 'Add to cart rate %', value: (row) => Number(row.addToCartRate) || 0 },
+        { label: 'Checkout', value: (row) => Number(row.checkout) || 0 },
+        { label: 'Checkout rate %', value: (row) => Number(row.checkoutRate) || 0 },
+      ],
+      rows: websiteStoreDaily(filtered, shopifySales?.daily),
+    },
+    {
+      name: 'Produk',
+      columns: [
+        { label: 'Produk', key: 'title' },
+        { label: 'Vs bulan lalu', value: (row) => {
+          const trend = skuNetTrend(row.net, prevProductByTitle.get(productTitleKey(row.title)))
+          if (trend.dir === 'new') return 'baru'
+          if (trend.pct == null) return trend.dir
+          return Number(trend.pct.toFixed(2))
+        } },
+        { label: 'Harga asli', value: (row) => productPriceOriginal(row) || '' },
+        { label: 'Harga diskon', value: (row) => productPriceDiscounted(row) || '' },
+        { label: 'Pesanan', value: (row) => Number(row.orders) || 0 },
+        { label: 'Qty', value: (row) => Number(row.items) || 0 },
+        { label: 'Gross', value: (row) => Number(row.gross) || 0 },
+        { label: 'Diskon', value: (row) => Number(row.discounts) || 0 },
+        { label: 'Retur', value: (row) => Number(row.returns) || 0 },
+        { label: 'Net sales', value: (row) => Number(row.net) || 0 },
+        { label: 'Take rate %', value: (row) => {
+          const take = productTakeRate(row.net, productNetTotal)
+          return take == null ? '' : Number(take.toFixed(2))
+        } },
+        { label: 'AOV', value: (row) => Number(row.aov) || 0 },
+      ],
+      rows: productRows,
+    },
+    {
+      name: 'Referrer',
+      columns: [
+        { label: 'Sumber', key: 'source' },
+        { label: 'Referrer', key: 'name' },
+        { label: 'Kelompok', key: 'bucket' },
+        { label: 'Sessions', value: (row) => Number(row.sessions) || 0 },
+        { label: 'Sessions lalu', value: (row) => Number(row.prevSessions) || 0 },
+      ],
+      rows: (shopifySales?.referrers || []).map((row) => {
+        const prev = (shopifyPrev?.referrers || []).find((item) => item.name === row.name && item.source === row.source)
+        return { ...row, prevSessions: Number(prev?.sessions) || 0 }
+      }),
+    },
+    {
+      name: 'Omzet referrer',
+      columns: [
+        { label: 'Referrer', key: 'name' },
+        { label: 'Omzet', value: (row) => Math.round(Number(row.revenue) || 0) },
+        { label: 'Omzet lalu', value: (row) => Math.round(Number(row.prevRevenue) || 0) },
+        { label: 'Pesanan', value: (row) => Number(row.orders) || 0 },
+        { label: 'Pesanan lalu', value: (row) => Number(row.prevOrders) || 0 },
+      ],
+      rows: (shopifySales?.revenueByReferrer || []).map((row) => {
+        const prev = (shopifyPrev?.revenueByReferrer || []).find((item) => item.name === row.name)
+        return {
+          ...row,
+          prevRevenue: Number(prev?.revenue) || 0,
+          prevOrders: Number(prev?.orders) || 0,
+        }
+      }),
+    },
+    {
+      name: 'Halaman masuk',
+      columns: [
+        { label: 'Referrer', key: 'referrer' },
+        { label: 'Halaman', key: 'path' },
+        { label: 'Sessions', value: (row) => Number(row.sessions) || 0 },
+      ],
+      rows: shopifySales?.landingPages || [],
+    },
+  ]
+
   return (
     <div className="ds-page" style={ui.page}>
       <WebsiteReportTabs />
@@ -558,20 +749,7 @@ ${WEBSITE_ANALYSIS_FORMAT}`
             </a>
             <ExportButtons
               filename="website-sales"
-              columns={[
-                { label: 'Tanggal', key: 'tanggal' },
-                { label: 'Brand', key: 'brand' },
-                { label: 'Channel', value: (row) => row.channel || CHANNEL },
-                { label: 'GMV', value: (row) => Number(row.omzet) || 0 },
-                { label: 'Pesanan', key: 'pesanan_masuk' },
-                { label: 'Produk', key: 'jumlah_produk_terjual' },
-                { label: 'Cancel Rate', value: (row) => Number(row.cancel_rate || 0) },
-                { label: 'Penjualan Dibatalkan', value: (row) => omzetBatalOf(row) },
-                { label: 'Expired', value: (row) => pesananExpiredOf(row) },
-                { label: 'Omzet Expired', value: (row) => omzetExpiredOf(row) },
-                { label: 'AOV', value: (row) => Math.round(aovOf(row)) },
-              ]}
-              rows={filtered}
+              sheets={exportSheets}
               disabled={loading}
             />
           </div>
@@ -639,54 +817,34 @@ ${WEBSITE_ANALYSIS_FORMAT}`
       ) : (
         <>
 
-          <div className="tilt-grid sales-existing kpi-grid">
-            <MetricCard icon={Users} color="var(--accent-primary)" label="Sessions"
-              value={sessionNum(sessions)}
-              days={compareDays} growth={sessionGrowth(sessions, prevSessions)}
-              sub="Visitors over time · sesi" />
-            <MetricCard icon={ShoppingCart} color="var(--accent-hover)" label="Add to Cart"
-              value={sessionNum(addToCart)}
-              days={compareDays} growth={sessionGrowth(addToCart, prevAddToCart)}
-              sub="Sesi human yang menambah keranjang" />
-            <MetricCard icon={Percent} color="var(--status-positive)" label="Add to Cart Rate"
-              value={sessionPct(addToCartRate)}
-              days={compareDays} growth={sessionGrowth(addToCartRate, prevAddToCartRate)}
-              sub="Add to cart ÷ sesi" />
-            <MetricCard icon={ShoppingBag} color="var(--accent-hover)" label="Checkout"
-              value={sessionNum(checkout)}
-              days={compareDays} growth={sessionGrowth(checkout, prevCheckout)}
-              sub="Sesi human yang sampai checkout" />
-            <MetricCard icon={Percent} color="var(--accent-hover)" label="Checkout Rate"
-              value={sessionPct(checkoutRate)}
-              days={compareDays} growth={sessionGrowth(checkoutRate, prevCheckoutRate)}
-              sub="Checkout ÷ sesi" />
-            <MetricCard icon={Receipt} color="var(--accent-primary)" label="Konversi"
-              value={fmt(konversi)}
-              days={compareDays} growth={growthPct(konversi, prevKonversi)}
-              sub="Pesanan fulfilled" />
-            <MetricCard icon={Percent} color="var(--accent-hover)" label="CVR"
-              value={sessions > 0 ? fmtPct(cvr) : '—'}
-              days={compareDays} growth={sessions > 0 && prevSessions > 0 ? growthPct(cvr, prevCvr) : undefined}
-              sub="Konversi ÷ sesi" />
-            <MetricCard icon={Wallet} color="var(--accent-primary)" label="GMV"
-              value={fmtRp(totalGmv)}
-              days={compareDays} growth={growthPct(totalGmv, prevGmv)}
-              sub={`Total periode filter · ${fmt(filtered.length)} hari`} />
-            <MetricCard icon={Receipt} color="var(--accent-hover)" label="AOV"
-              value={fmtRp(Math.round(aovOrder))}
-              days={compareDays} growth={growthPct(aovOrder, prevAov)}
-              sub={`Total omzet ÷ ${fmt(konversi)} pesanan fulfilled`} />
-            <MetricCard icon={Package} color="var(--status-positive)" label="Produk Terjual"
-              value={fmt(produkTerjual)}
-              days={compareDays} growth={growthPct(produkTerjual, prevProduk)}
-              sub="jumlah_produk_terjual dari order Shopify" />
-            <MetricCard icon={Ban} color="var(--status-negative)" label="Pesanan Expired/Cancel"
-              value={fmt(expiredCancel)}
-              days={compareDays} growth={growthPct(expiredCancel, prevExpiredCancel)}
-              lowerIsBetter
-              warning={expiredCancel > 0}
-              sub={`${fmt(pesananExpired)} expired · ${fmt(pesananBatal)} batal`} />
-          </div>
+          <KpiStage
+            days={compareDays}
+            hint={`Total periode filter · ${fmt(filtered.length)} hari`}
+            lead={{
+              label: 'GMV',
+              value: fmtRp(totalGmv),
+              growth: growthPct(totalGmv, prevGmv),
+            }}
+            items={[
+              { label: 'Sessions', value: sessionNum(sessions), growth: sessionGrowth(sessions, prevSessions), sub: 'Visitors over time · sesi' },
+              { label: 'Add to Cart', value: sessionNum(addToCart), growth: sessionGrowth(addToCart, prevAddToCart), sub: 'Sesi human yang menambah keranjang' },
+              { label: 'Add to Cart Rate', value: sessionPct(addToCartRate), growth: sessionGrowth(addToCartRate, prevAddToCartRate), sub: 'Add to cart ÷ sesi' },
+              { label: 'Checkout', value: sessionNum(checkout), growth: sessionGrowth(checkout, prevCheckout), sub: 'Sesi human yang sampai checkout' },
+              { label: 'Checkout Rate', value: sessionPct(checkoutRate), growth: sessionGrowth(checkoutRate, prevCheckoutRate), sub: 'Checkout ÷ sesi' },
+              { label: 'Konversi', value: fmt(konversi), growth: growthPct(konversi, prevKonversi), sub: 'Pesanan fulfilled' },
+              { label: 'CVR', value: sessions > 0 ? fmtPct(cvr) : '—', growth: sessions > 0 && prevSessions > 0 ? growthPct(cvr, prevCvr) : undefined, sub: 'Konversi ÷ sesi' },
+              { label: 'AOV', value: fmtRp(Math.round(aovOrder)), growth: growthPct(aovOrder, prevAov), sub: `Total omzet ÷ ${fmt(konversi)} pesanan fulfilled` },
+              { label: 'Produk Terjual', value: fmt(produkTerjual), growth: growthPct(produkTerjual, prevProduk), sub: 'jumlah_produk_terjual dari order Shopify' },
+              {
+                label: 'Pesanan Expired/Cancel',
+                value: fmt(expiredCancel),
+                growth: growthPct(expiredCancel, prevExpiredCancel),
+                lowerIsBetter: true,
+                warning: expiredCancel > 0,
+                sub: `${fmt(pesananExpired)} expired · ${fmt(pesananBatal)} batal`,
+              },
+            ]}
+          />
 
           {grafikData.length > 0 && (
             <GmvTrendChart data={grafikData} />
@@ -756,8 +914,8 @@ ${WEBSITE_ANALYSIS_FORMAT}`
                             <td className="is-num">{fmtRp(row.gross)}</td>
                             <td className="is-num">{fmtRp(row.discounts)}</td>
                             <td className="is-num">{fmtRp(row.returns)}</td>
-                            <td className="is-num" style={{ fontWeight: 600 }}>{fmtRp(row.net)}</td>
-                            <td className="is-num" style={{ fontWeight: 600 }}>{take == null ? '—' : fmtPct(take)}</td>
+                            <td className="is-num" style={{ fontWeight: 500 }}>{fmtRp(row.net)}</td>
+                            <td className="is-num">{take == null ? '—' : fmtPct(take)}</td>
                             <td className="is-num">{fmtRp(row.aov)}</td>
                           </tr>
                           )
@@ -820,7 +978,7 @@ ${WEBSITE_ANALYSIS_FORMAT}`
                           </span>
                         </td>
                         <td style={{ padding:'7px 10px', textAlign:'right',
-                          fontWeight:600, color:'var(--text-primary)', whiteSpace:'nowrap' }}
+                          fontWeight:500, color:'var(--text-primary)', whiteSpace:'nowrap' }}
                           className="tabular-nums">
                           {fmtRp(row.omzet)}</td>
                         <td style={{ padding:'7px 10px', textAlign:'right',

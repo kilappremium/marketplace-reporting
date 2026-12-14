@@ -16,10 +16,12 @@ import LiveNav from './LiveNav'
 import LiveMetricsPanel from './LiveMetricsPanel'
 import { previousComparisonRange, rangeDayCount } from '../../lib/marketplace/pengunjungPeriode'
 import { syncLivestreamForm } from '../../lib/autoSync'
-import { analysisToHtml, reportAnalysisFormat } from '../../lib/ai/reportFormat'
-import { Camera, ChevronDown, MessageCircle } from 'lucide-react'
-import ExportButtons from '../../components/ExportButtons'
-import { LoadingState } from '../../components/ui'
+import { reportAnalysisFormat } from '../../lib/ai/reportFormat'
+import { Camera } from 'lucide-react'
+import AskAiPanel from '../../components/AskAiPanel'
+import ExportButtons, { SUMMARY_COLUMNS, summaryRow } from '../../components/ExportButtons'
+import { computeLiveMetrics, growthPct, LIVE_DAILY_COLUMNS, liveDailyRows } from '../../lib/liveMetrics'
+import { LoadingState, rowAction } from '../../components/ui'
 import { FilterInlineField, FilterToolbar, FilterToolbarRow } from '../../components/dashboard/filter-toolbar'
 import { ChartSkeleton, useChartSeries } from '../../components/dashboard/chart-card'
 
@@ -191,7 +193,6 @@ export default function LivestreamBoard({ lockedPlatform = 'Shopee' }) {
   const [chatInput, setChatInput]       = useState('')
   const [chatLoading, setChatLoading]   = useState(false)
   const [liveSyncMsg, setLiveSyncMsg] = useState('')
-  const chatEndRef = useRef(null)
   const BARIS = 10
 
   const fileRef = useRef()
@@ -248,10 +249,6 @@ export default function LivestreamBoard({ lockedPlatform = 'Shopee' }) {
       document.removeEventListener('visibilitychange', onVisible)
     }
   }, [isShopee])
-
-  useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [chatMessages])
 
   useEffect(() => {
     if (!isShopee || !filterHost) return
@@ -436,7 +433,7 @@ ${reportAnalysisFormat({
       const res  = await fetch('/api/ai-analysis', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: konteks, max_tokens: 2800 }),
+        body: JSON.stringify({ prompt: konteks, max_tokens: 4096 }),
       })
       const json = await res.json()
       if (json.error) throw new Error(json.error)
@@ -486,8 +483,8 @@ TOP 3 SESI: ${topSesi || 'Belum ada data'}
 Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat menjawab. Jika ditanya di luar data yang tersedia, katakan data tersebut tidak tersedia.`
   }
 
-  async function sendChat() {
-    const msg = chatInput.trim()
+  async function sendChat(preset) {
+    const msg = String(preset || chatInput).trim()
     if (!msg || chatLoading) return
 
     const userMsg = { role: 'user', content: msg }
@@ -495,6 +492,7 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
     setChatMessages(newMessages)
     setChatInput('')
     setChatLoading(true)
+    setChatOpen(true)
 
     try {
       const konteks = buildKonteksLivestream()
@@ -1009,31 +1007,91 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
             ) : null}
             <ExportButtons
               filename={isShopee ? 'shopee-livestream' : 'tiktok-livestream'}
-              columns={isShopee ? [
-                { label: 'Tanggal', key: 'tanggal' },
-                { label: 'Host', key: 'nama_host' },
-                { label: 'Sesi', key: 'jadwal_sesi' },
-                { label: 'Durasi (Jam)', key: 'durasi_jam' },
-                { label: 'GMV', key: 'gmv' },
-                { label: 'Pesanan', key: 'pesanan' },
-                { label: 'Penonton', key: 'penonton' },
-                { label: 'Peak CCU', key: 'penonton_puncak' },
-                { label: 'GPM', key: 'gpm_tayangan' },
-              ] : [
-                { label: 'Tanggal', key: 'tanggal' },
-                { label: 'Host', key: 'nama_host' },
-                { label: 'Brand', key: 'brand' },
-                { label: 'Sesi', key: 'jadwal_sesi' },
-                { label: 'Durasi (Jam)', key: 'durasi_jam' },
-                { label: 'GMV', key: 'gmv' },
-                { label: 'GMV/Jam', value: (row) => Number(row.durasi_jam) > 0 ? Number(row.gmv) / Number(row.durasi_jam) : 0 },
-                { label: 'Pesanan', key: 'pesanan' },
-                { label: 'Penonton', key: 'penonton' },
-                { label: 'CTR', key: 'ctr_tiktok' },
-                { label: 'ERR', key: 'err_tiktok' },
-                { label: 'GPM', key: 'gpm_tayangan' },
+              sheets={[
+                {
+                  name: 'Ringkasan',
+                  columns: SUMMARY_COLUMNS,
+                  rows: (() => {
+                    const curr = computeLiveMetrics(filtered)
+                    const prev = computeLiveMetrics(filteredPrev)
+                    return [
+                      summaryRow('GMV', curr.gmv, prev.gmv, growthPct(curr.gmv, prev.gmv)),
+                      summaryRow('CTR %', curr.ctr, prev.ctr, growthPct(curr.ctr, prev.ctr)),
+                      summaryRow(isShopee ? 'ERR Shopee %' : 'ERR TikTok %', curr.err, prev.err, growthPct(curr.err, prev.err)),
+                      summaryRow('Views', curr.views, prev.views, growthPct(curr.views, prev.views)),
+                      summaryRow('GPM', curr.gpm, prev.gpm, growthPct(curr.gpm, prev.gpm)),
+                      summaryRow('CVR %', curr.cvr, prev.cvr, growthPct(curr.cvr, prev.cvr)),
+                      summaryRow('Jumlah pesanan', curr.pesanan, prev.pesanan, growthPct(curr.pesanan, prev.pesanan)),
+                      summaryRow('Jumlah sesi', curr.sesi, prev.sesi, growthPct(curr.sesi, prev.sesi)),
+                      summaryRow('Durasi jam', curr.durasi, prev.durasi, growthPct(curr.durasi, prev.durasi)),
+                      summaryRow('AOV', curr.aov, prev.aov, growthPct(curr.aov, prev.aov)),
+                    ]
+                  })(),
+                },
+                {
+                  name: 'Harian',
+                  columns: LIVE_DAILY_COLUMNS,
+                  rows: liveDailyRows(filtered),
+                },
+                {
+                  name: 'Sesi',
+                  columns: isShopee ? [
+                    { label: 'Tanggal', key: 'tanggal' },
+                    { label: 'Host', key: 'nama_host' },
+                    { label: 'Sesi', key: 'jadwal_sesi' },
+                    { label: 'Durasi (Jam)', key: 'durasi_jam' },
+                    { label: 'Durasi ditonton', key: 'durasi_ditonton' },
+                    { label: 'GMV', key: 'gmv' },
+                    { label: 'GMV/Jam', value: (row) => Number(row.durasi_jam) > 0 ? Number(row.gmv) / Number(row.durasi_jam) : 0 },
+                    { label: 'Pesanan', key: 'pesanan' },
+                    { label: 'Penonton', key: 'penonton' },
+                    { label: 'Peak CCU', key: 'penonton_puncak' },
+                    { label: 'GPM', key: 'gpm_tayangan' },
+                  ] : [
+                    { label: 'Tanggal', key: 'tanggal' },
+                    { label: 'Host', key: 'nama_host' },
+                    { label: 'Brand', key: 'brand' },
+                    { label: 'Sesi', key: 'jadwal_sesi' },
+                    { label: 'Durasi (Jam)', key: 'durasi_jam' },
+                    { label: 'Durasi ditonton', key: 'durasi_ditonton' },
+                    { label: 'GMV', key: 'gmv' },
+                    { label: 'GMV/Jam', value: (row) => Number(row.durasi_jam) > 0 ? Number(row.gmv) / Number(row.durasi_jam) : 0 },
+                    { label: 'Pesanan', key: 'pesanan' },
+                    { label: 'Penonton', key: 'penonton' },
+                    { label: 'Total penonton', key: 'total_penonton' },
+                    { label: 'Klik produk', key: 'klik_produk_tiktok' },
+                    { label: 'CTR', key: 'ctr_tiktok' },
+                    { label: 'ERR', key: 'err_tiktok' },
+                    { label: 'GPM', key: 'gpm_tayangan' },
+                    { label: 'Peak CCU', key: 'penonton_puncak' },
+                  ],
+                  rows: filtered,
+                },
+                {
+                  name: 'Per host',
+                  columns: [
+                    { label: 'Host', key: 'nama_host' },
+                    { label: 'Sesi', key: 'sesi' },
+                    { label: 'Durasi (Jam)', key: 'durasi_jam' },
+                    { label: 'GMV', key: 'gmv' },
+                    { label: 'GMV per jam', key: 'gmv_per_jam' },
+                    { label: 'Produk terjual', key: 'produk_terjual' },
+                  ],
+                  rows: perHost,
+                },
+                {
+                  name: 'Per jadwal',
+                  columns: [
+                    { label: 'Jadwal sesi', key: 'jadwal_sesi' },
+                    { label: 'Jumlah sesi', key: 'sesi' },
+                    { label: 'Durasi (Jam)', key: 'durasi_jam' },
+                    { label: 'GMV', key: 'gmv' },
+                    { label: 'GMV per jam', key: 'gmv_per_jam' },
+                    { label: 'Produk terjual', key: 'produk_terjual' },
+                  ],
+                  rows: perSesi,
+                },
               ]}
-              rows={filtered}
             />
           </div>
         </FilterToolbarRow>
@@ -1075,6 +1133,34 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
         </FilterToolbarRow>
       </FilterToolbar>
 
+      <AskAiPanel
+        title="Analisis live"
+        subtitle={`${filtered.length} sesi`}
+        report={aiText}
+        reportLoading={aiLoading}
+        reportError={aiError}
+        onGenerate={generateAI}
+        generateDisabled={loading}
+        chatEnabled
+        chatPlaceholder="Tanya live"
+        samples={[
+          'Host mana yang paling efisien per jam?',
+          'Sesi shift mana yang paling menghasilkan?',
+          'Kenapa GMV livestream turun?',
+          'Bagaimana cara meningkatkan GPM?',
+          isShopee ? 'Channel live mana yang paling menghasilkan?' : 'Shift TikTok mana yang paling menghasilkan?',
+          'Rekomendasi jadwal livestream terbaik',
+        ]}
+        chatOpen={chatOpen}
+        onToggleChat={() => setChatOpen((open) => !open)}
+        chatMessages={chatMessages}
+        chatInput={chatInput}
+        onChatInput={setChatInput}
+        onSendChat={sendChat}
+        onClearChat={() => { setChatMessages([]); setChatInput('') }}
+        chatLoading={chatLoading}
+      />
+
       {loading ? (
         <LoadingState label="Memuat data..." />
       ) : (
@@ -1085,163 +1171,6 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
             platform={lockedPlatform}
             days={rangeDayCount(liveCompareRange?.start, liveCompareRange?.end)}
           />
-
-          {/* ── RINGKASAN AI ── */}
-          <div className="glass-box" style={{ borderRadius:16, padding:20, marginBottom:20, boxShadow:'none' }}>
-            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16, flexWrap:'wrap', gap:10 }}>
-              <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-                <div>
-                  <p style={{ margin:0, fontWeight: 600, fontSize:14, color: 'var(--text-primary)' }}>
-                    Analisis live
-                  </p>
-                  <p style={{ margin:0, fontSize:11, color: 'var(--text-muted)' }}>
-                    {filtered.length} sesi
-                  </p>
-                </div>
-              </div>
-              <button onClick={generateAI} disabled={aiLoading}
-                style={{
-                  padding:'8px 18px', borderRadius:8, fontSize:13, fontWeight:600,
-                  cursor: aiLoading ? 'default' : 'pointer', border:'none',
-                  background: aiLoading ? 'var(--border-default)' : 'var(--accent-primary)',
-                  color: aiLoading ? 'var(--accent-primary)' : 'var(--primary-foreground)',
-                  display:'flex', alignItems:'center', gap:6,
-                }}>
-                {aiLoading ? (
-                  <>
-                    <span style={{ width:14, height:14, borderRadius:'50%', border:'2px solid var(--accent-primary)', borderTop:'2px solid var(--accent-primary)', animation:'spin 1s linear infinite', display:'inline-block' }}/>
-                    Menyusun
-                  </>
-                ) : (
-                  <>{aiText ? 'Perbarui analisis' : 'Buat analisis'}</>
-                )}
-              </button>
-            </div>
-
-            {aiError && <p style={{ color: 'var(--status-negative)', fontSize:13, margin:0 }}>{aiError}</p>}
-
-            {!aiText && !aiLoading && (
-              <div style={{ textAlign:'center', padding:'20px 0', border:'1px dashed var(--border-default)', borderRadius:10, background:'rgba(243,228,251,0.45)' }}>
-                <p style={{ fontSize:13, color: 'var(--text-muted)', margin:0 }}>Buat analisis untuk ringkasan sesi live periode ini</p>
-              </div>
-            )}
-
-            {aiText && (
-              <div style={{ fontSize:14, lineHeight:1.7, color: 'var(--text-secondary)', background: 'var(--bg-elevated)', borderRadius:10, padding:'16px 20px', border:'1px solid var(--border-default)' }}
-                dangerouslySetInnerHTML={{ __html: analysisToHtml(aiText) }}
-              />
-            )}
-          </div>
-
-          {/* ── AI CHAT ── */}
-          <div className="glass-box" style={{ borderRadius:16, marginBottom:20, boxShadow:'none', overflow:'hidden' }}>
-
-            {/* Header */}
-            <div onClick={() => setChatOpen(o => !o)}
-              style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'16px 20px', cursor:'pointer', userSelect:'none', background: chatOpen ? 'rgba(243,228,251,0.45)' : 'transparent', borderBottom: chatOpen ? '1px solid var(--border-default)' : 'none' }}>
-              <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-                <span style={{ color: 'var(--text-muted)', display: 'inline-flex' }}><MessageCircle /></span>
-                <div>
-                  <p style={{ margin:0, fontWeight: 600, fontSize:14, color: 'var(--text-primary)' }}>Tanya data {lockedPlatform} Live</p>
-                  <p style={{ margin:0, fontSize:11, color: 'var(--text-muted)' }}>
-                    {chatMessages.length > 0 ? `${Math.floor(chatMessages.length/2)} pertanyaan dijawab` : 'Berdasarkan metrik yang tampil'}
-                  </p>
-                </div>
-              </div>
-              <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-                {chatMessages.length > 0 && (
-                  <button onClick={e => { e.stopPropagation(); setChatMessages([]); setChatInput('') }}
-                    style={{ fontSize:11, padding:'3px 10px', borderRadius:6, border:'1px solid var(--border-default)', background: 'var(--bg-surface)', color: 'var(--text-secondary)', cursor:'pointer' }}>
-                    Hapus percakapan
-                  </button>
-                )}
-                <ChevronDown size={18} strokeWidth={2.2} style={{ color: 'var(--text-primary)', transition:'transform 0.2s', transform: chatOpen ? 'rotate(180deg)' : 'rotate(0deg)' }} />
-              </div>
-            </div>
-
-            {/* Body */}
-            {chatOpen && (
-              <div>
-                <div style={{ maxHeight:360, overflowY:'auto', padding:'16px 20px', display:'flex', flexDirection:'column', gap:12 }}>
-
-                  {/* Contoh pertanyaan */}
-                  {chatMessages.length === 0 && (
-                    <div style={{ textAlign:'center', padding:'16px 0' }}>
-                      <p style={{ fontSize:13, color: 'var(--text-muted)', margin:'0 0 12px' }}>Contoh pertanyaan:</p>
-                      <div style={{ display:'flex', flexWrap:'wrap', gap:8, justifyContent:'center' }}>
-                        {[
-                          'Host mana yang paling efisien per jam?',
-                          'Sesi shift mana yang paling menghasilkan?',
-                          'Kenapa GMV livestream turun?',
-                          'Bagaimana cara meningkatkan GPM?',
-                          isShopee ? 'Channel live mana yang paling menghasilkan?' : 'Shift TikTok mana yang paling menghasilkan?',
-                          'Rekomendasi jadwal livestream terbaik',
-                        ].map(q => (
-                          <button key={q} onClick={() => setChatInput(q)}
-                            style={{ fontSize:12, padding:'6px 14px', borderRadius:10, border:'1px solid var(--border-default)', background: 'var(--bg-elevated)', color: 'var(--text-secondary)', cursor:'pointer' }}>
-                            {q}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Pesan */}
-                  {chatMessages.map((msg, i) => (
-                    <div key={i} style={{ display:'flex', justifyContent: msg.role === 'user' ? 'flex-end' : 'flex-start' }}>
-                      <div style={{
-                        maxWidth:'75%', padding:'10px 14px',
-                        borderRadius: msg.role === 'user' ? '12px 12px 2px 12px' : '12px 12px 12px 2px',
-                        background: msg.role === 'user' ? 'var(--accent-primary)' : msg.error ? 'var(--status-negative-bg)' : 'var(--bg-elevated)',
-                        color: msg.role === 'user' ? 'var(--primary-foreground)' : msg.error ? 'var(--status-negative)' : 'var(--text-secondary)',
-                        fontSize:13, lineHeight:1.6,
-                        border: msg.role === 'user' ? 'none' : '1px solid var(--border-default)',
-                      }}
-                        dangerouslySetInnerHTML={{ __html: msg.role === 'assistant'
-                          ? msg.content
-                              .replace(/\*\*(.*?)\*\*/g, '<strong style="color:var(--accent-primary)">$1</strong>')
-                              .replace(/\n/g, '<br/>')
-                          : msg.content
-                        }}
-                      />
-                      {msg.role === 'user' && (
-                        <div style={{ width:28, height:28, borderRadius:6, background: 'var(--bg-elevated)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:12, marginLeft:8, flexShrink:0, alignSelf:'flex-end', color: 'var(--accent-primary)', fontWeight: 600 }}>K</div>
-                      )}
-                    </div>
-                  ))}
-
-                  {/* Loading */}
-                  {chatLoading && (
-                    <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-                      <div style={{ padding:'10px 14px', borderRadius:'12px 12px 12px 2px', background: 'var(--bg-elevated)', border:'1px solid var(--border-default)', fontSize:13, color: 'var(--text-muted)' }}>
-                        Menjawab…
-                      </div>
-                    </div>
-                  )}
-                  <div ref={chatEndRef} />
-                </div>
-
-                {/* Input */}
-                <div style={{ padding:'12px 20px', borderTop:'1px solid var(--border-default)', background: 'var(--bg-elevated)', display:'flex', gap:10, alignItems:'flex-end' }}>
-                  <textarea
-                    value={chatInput}
-                    onChange={e => setChatInput(e.target.value)}
-                    onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat() } }}
-                    placeholder="Tanya performa live"
-                    rows={2}
-                    style={{ flex:1, padding:'10px 14px', borderRadius:10, border:'1px solid var(--border-default)', fontSize:13, color: 'var(--text-primary)', background: 'var(--bg-surface)', outline:'none', resize:'none', fontFamily:'inherit', lineHeight:1.5 }}
-                  />
-                  <button onClick={sendChat} disabled={chatLoading || !chatInput.trim()}
-                    style={{ padding:'10px 18px', borderRadius:10, border:'none', fontSize:13, fontWeight:600, height:42, cursor: chatLoading || !chatInput.trim() ? 'default' : 'pointer', background: chatLoading || !chatInput.trim() ? 'var(--border-default)' : 'var(--accent-primary)', color: chatLoading || !chatInput.trim() ? 'var(--accent-primary)' : 'var(--primary-foreground)', whiteSpace:'nowrap' }}>
-                    Kirim ↑
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-          <style>{`
-            @keyframes spin { to { transform: rotate(360deg) } }
-          `}</style>
 
           {/* ── GRAFIK TREN GMV ── */}
           {grafikTren.length > 0 && (
@@ -1298,7 +1227,7 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
                                 {row.nama_host.charAt(0)}
                               </div>
                               <div>
-                                <p style={{ margin:0, fontWeight:600,
+                                <p style={{ margin:0, fontWeight:500,
                                   fontSize:13, color: 'var(--text-primary)' }}>
                                   {row.nama_host}
                                 </p>
@@ -1306,7 +1235,7 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
                                   <span style={{ fontSize:11,
                                     background: 'var(--bg-elevated)', color: 'var(--accent-primary)',
                                     padding:'1px 6px', borderRadius:10,
-                                    fontWeight:600 }}>
+                                    fontWeight:500 }}>
                                     Top Performer
                                   </span>
                                 )}
@@ -1319,10 +1248,10 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
                             color: 'var(--text-secondary)' }}>
                             {Number(row.durasi_jam).toFixed(1)}</td>
                           <td style={{ padding:'10px 12px', textAlign:'right',
-                            fontWeight:600, color: 'var(--text-primary)' }}>
+                            fontWeight:500, color: 'var(--text-primary)' }}>
                             {fmtRp(row.gmv)}</td>
                           <td style={{ padding:'10px 12px', textAlign:'right',
-                            color: 'var(--text-primary)', fontWeight:500 }}>
+                            color: 'var(--text-primary)' }}>
                             {fmtRp(row.gmv_per_jam.toFixed(0))}</td>
                           <td style={{ padding:'10px 12px', textAlign:'right',
                             color: 'var(--text-secondary)' }}>{fmt(row.produk_terjual)}</td>
@@ -1331,8 +1260,7 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
                               onClick={() => setFilterHost(
                                 filterHost === row.nama_host ? '' : row.nama_host
                               )}
-                              style={{ fontSize:11, padding:'3px 10px',
-                                borderRadius:6, border:'1px solid var(--border-default)',
+                              style={{ ...rowAction, border:'1px solid var(--border-default)',
                                 background: filterHost===row.nama_host
                                   ? 'var(--bg-elevated)' : 'var(--bg-surface)',
                                 color: 'var(--text-primary)', cursor:'pointer' }}>
@@ -1387,7 +1315,7 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
                           style={{ borderBottom:'0.5px solid var(--border-subtle)' }}>
                           <td style={{ padding:'10px 12px' }}>
                             <div>
-                              <p style={{ margin:0, fontWeight:600,
+                              <p style={{ margin:0, fontWeight:500,
                                 fontSize:13, color: 'var(--text-primary)' }}>
                                 {row.jadwal_sesi.split('|')[0].trim()}
                               </p>
@@ -1402,10 +1330,10 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
                             color: 'var(--text-secondary)' }}>
                             {Number(row.durasi_jam).toFixed(1)}</td>
                           <td style={{ padding:'10px 12px', textAlign:'right',
-                            fontWeight:600, color: 'var(--text-primary)' }}>
+                            fontWeight:500, color: 'var(--text-primary)' }}>
                             {fmtRp(row.gmv)}</td>
                           <td style={{ padding:'10px 12px', textAlign:'right',
-                            color: 'var(--text-primary)', fontWeight:500 }}>
+                            color: 'var(--text-primary)' }}>
                             {fmtRp(row.gmv_per_jam.toFixed(0))}</td>
                           <td style={{ padding:'10px 12px', textAlign:'right',
                             color: 'var(--text-secondary)' }}>{fmt(row.produk_terjual)}</td>
@@ -1414,8 +1342,7 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
                               onClick={() => setFilterSesi(
                                 filterSesi === row.jadwal_sesi ? '' : row.jadwal_sesi
                               )}
-                              style={{ fontSize:11, padding:'3px 10px',
-                                borderRadius:6, border:'1px solid var(--border-default)',
+                              style={{ ...rowAction, border:'1px solid var(--border-default)',
                                 background: filterSesi===row.jadwal_sesi
                                   ? 'var(--bg-elevated)' : 'var(--bg-surface)',
                                 color: 'var(--text-primary)', cursor:'pointer' }}>
@@ -1517,7 +1444,7 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
                             color: 'var(--text-secondary)' }}>
                             {Number(row.durasi_jam).toFixed(1)}</td>
                           <td style={{ padding:'8px 12px', textAlign:'right',
-                            fontWeight:600, color: 'var(--text-primary)',
+                            fontWeight:500, color: 'var(--text-primary)',
                             whiteSpace:'nowrap' }}>
                             {fmtRp(row.gmv)}</td>
                           {!isShopee && (
@@ -1565,15 +1492,13 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
                           <td style={{ padding:'8px 12px', textAlign:'right',
                             whiteSpace:'nowrap' }}>
                             <button onClick={() => handleEdit(row)}
-                              style={{ fontSize:11, padding:'3px 10px',
-                                borderRadius:6, border:'1px solid var(--border-default)',
+                              style={{ ...rowAction, border:'1px solid var(--border-default)',
                                 background: 'var(--bg-surface)', cursor:'pointer',
-                                marginRight:6, color: 'var(--text-primary)' }}>
+                                marginRight:8, color: 'var(--text-primary)' }}>
                               Edit
                             </button>
                             <button onClick={() => handleDelete(row.id)}
-                              style={{ fontSize:11, padding:'3px 10px',
-                                borderRadius:6, border:'1px solid var(--status-negative)',
+                              style={{ ...rowAction, border:'1px solid var(--status-negative)',
                                 background: 'var(--status-negative-bg)', color: 'var(--status-negative)',
                                 cursor:'pointer' }}>
                               Hapus

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { Link2 } from 'lucide-react'
 import { lastDayOfMonth, previousComparisonRange, rangeDayCount } from '../../../lib/marketplace/pengunjungPeriode'
+import ExportButtons, { SUMMARY_COLUMNS, summaryRow } from '../../../components/ExportButtons'
 import { FilterBar, FilterLabel, KpiStage, LoadingState, SectionCard, ghostBtn, growthToneOf, ui } from '../../../components/ui'
 import { ChartSkeleton } from '../../../components/dashboard/chart-card'
 import WebsiteReportTabs from '../WebsiteReportTabs'
@@ -33,16 +34,16 @@ const fmtRp = (n) => `Rp ${Math.round(Number(n) || 0).toLocaleString('id-ID')}`
 const growthPct = (curr, prev) => prev > 0 ? ((curr - prev) / prev * 100) : 0
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
 const REFERRER_COLORS = {
-  instagram: '#9838CE',
-  facebook: '#6C2296',
+  instagram: 'var(--chart-cat-3)',
+  facebook: 'var(--chart-cat-2)',
   google: '#EE4D2D',
   direct: '#95BF47',
-  '(langsung)': '#D9AEF1',
+  '(langsung)': 'var(--chart-cat-5)',
   shopify: '#95BF47',
-  threads: '#451460',
-  lainnya: '#BB74E2',
+  threads: 'var(--chart-cat-1)',
+  lainnya: 'var(--chart-cat-4)',
 }
-const PIE_FALLBACK = ['#6C2296', '#9838CE', '#D9AEF1', '#EE4D2D', '#95BF47', '#451460', '#BB74E2']
+const PIE_FALLBACK = ['var(--chart-cat-2)', 'var(--chart-cat-3)', 'var(--chart-cat-5)', '#EE4D2D', '#95BF47', 'var(--chart-cat-1)', 'var(--chart-cat-4)']
 
 function periodLabel(start, end) {
   if (!start || !end) return '—'
@@ -161,15 +162,19 @@ export default function WebsiteTrafficPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [needsScope, setNeedsScope] = useState(false)
+  const [rangeReady, setRangeReady] = useState(false)
 
   useEffect(() => {
     const stored = readDashboardDatesFromUrl() || readDashboardDates()
-    if (!stored) return
-    setFilterStart(stored.start)
-    setFilterEnd(stored.end)
+    if (stored) {
+      setFilterStart(stored.start)
+      setFilterEnd(stored.end)
+    }
+    setRangeReady(true)
   }, [])
 
   useEffect(() => {
+    if (!rangeReady) return undefined
     let ignore = false
     async function load() {
       setLoading(true)
@@ -178,8 +183,8 @@ export default function WebsiteTrafficPage() {
       try {
         const prevRange = previousComparisonRange(filterStart, filterEnd)
         const loadRange = async (start, end) => {
-          const params = new URLSearchParams({ dateStart: start, dateEnd: end, detail: '1' })
-          const json = await cachedFetchJson(`/api/shopify-website-analytics?${params}`, { ttl: 60_000 })
+          const params = new URLSearchParams({ dateStart: start, dateEnd: end, detail: '1', products: '0' })
+          const json = await cachedFetchJson(`/api/shopify-website-analytics?${params}`, { ttl: 60_000, timeout: 90_000 })
           if (json.error) {
             const failure = new Error(json.error || 'Gagal memuat laporan Shopify.')
             failure.needsScope = Boolean(json.needsScope)
@@ -187,28 +192,33 @@ export default function WebsiteTrafficPage() {
           }
           return json
         }
-        const [currentRes, previousRes] = await Promise.allSettled([
-          loadRange(filterStart, filterEnd),
-          prevRange ? loadRange(prevRange.start, prevRange.end) : Promise.resolve(null),
-        ])
+        const current = await loadRange(filterStart, filterEnd)
         if (ignore) return
-        if (currentRes.status === 'rejected') throw currentRes.reason
-        setReport(currentRes.value)
-        setPrevReport(previousRes.status === 'fulfilled' ? previousRes.value : null)
+        setReport(current)
+        setLoading(false)
+        if (!prevRange) {
+          setPrevReport(null)
+          return
+        }
+        try {
+          const previous = await loadRange(prevRange.start, prevRange.end)
+          if (!ignore) setPrevReport(previous)
+        } catch {
+          if (!ignore) setPrevReport(null)
+        }
       } catch (err) {
         if (!ignore) {
           setReport(null)
           setPrevReport(null)
           setNeedsScope(Boolean(err.needsScope))
           setError(err.message || 'Gagal memuat laporan Shopify.')
+          setLoading(false)
         }
-      } finally {
-        if (!ignore) setLoading(false)
       }
     }
     load()
     return () => { ignore = true }
-  }, [filterStart, filterEnd])
+  }, [rangeReady, filterStart, filterEnd])
 
   function setRange(start, end) {
     const range = clampDateRange(start, end)
@@ -327,6 +337,88 @@ export default function WebsiteTrafficPage() {
     name: [row.source, row.campaign].filter((part) => part && part !== '(kosong)').join(' · ').slice(0, 24) || '(tanpa UTM)',
     sessions: row.sessions,
   }))
+  const prevReferrers = new Map(
+    (prevReport?.referrers || []).map((row) => [`${row.source}|${row.name}`, row])
+  )
+  const exportSheets = [
+    {
+      name: 'Ringkasan',
+      columns: SUMMARY_COLUMNS,
+      rows: [
+        summaryRow('Sessions', funnel.sessions || 0, prevFunnel?.sessions || 0, sessionGrowth(funnel.sessions, prevFunnel?.sessions)),
+        summaryRow('Organic', funnel.organicSessions || 0, prevFunnel?.organicSessions || 0, sessionGrowth(funnel.organicSessions, prevFunnel?.organicSessions)),
+        summaryRow('Ads', funnel.adsSessions || 0, prevFunnel?.adsSessions || 0, sessionGrowth(funnel.adsSessions, prevFunnel?.adsSessions)),
+        summaryRow('Social', funnel.socialSessions || 0, prevFunnel?.socialSessions || 0, sessionGrowth(funnel.socialSessions, prevFunnel?.socialSessions)),
+        summaryRow('Omzet per referrer', revenueTotal.revenue, revenueTotal.prevRevenue, growthPct(revenueTotal.revenue, revenueTotal.prevRevenue)),
+        summaryRow('Pesanan per referrer', revenueTotal.orders, revenueTotal.prevOrders, growthPct(revenueTotal.orders, revenueTotal.prevOrders)),
+      ],
+    },
+    {
+      name: 'Harian',
+      columns: [
+        { label: 'Tanggal', key: 'tanggal' },
+        { label: 'Sessions', value: (row) => Number(row.sessions) || 0 },
+        { label: 'Visitors', value: (row) => Number(row.visitors) || 0 },
+        { label: 'Organic', value: (row) => Number(row.organicSessions) || 0 },
+        { label: 'Ads', value: (row) => Number(row.adsSessions) || 0 },
+        { label: 'Social', value: (row) => Number(row.socialSessions) || 0 },
+        { label: 'Add to cart', value: (row) => Number(row.addToCart) || 0 },
+        { label: 'Add to cart rate %', value: (row) => Number(row.addToCartRate) || 0 },
+        { label: 'Checkout', value: (row) => Number(row.checkout) || 0 },
+        { label: 'Checkout rate %', value: (row) => Number(row.checkoutRate) || 0 },
+        { label: 'Omzet', value: (row) => Number(row.revenue) || 0 },
+        { label: 'Pesanan', value: (row) => Number(row.orders) || 0 },
+      ],
+      rows: report?.daily || [],
+    },
+    {
+      name: 'Omzet referrer',
+      columns: [
+        { label: 'Referrer', value: (row) => prettyReferrer(row.name) },
+        { label: 'Omzet', value: (row) => Number(row.revenue) || 0 },
+        { label: 'Omzet lalu', value: (row) => Number(row.prevRevenue) || 0 },
+        { label: 'Pesanan', value: (row) => Number(row.orders) || 0 },
+        { label: 'Pesanan lalu', value: (row) => Number(row.prevOrders) || 0 },
+        { label: 'Growth %', value: (row) => Number(growthPct(row.revenue, row.prevRevenue).toFixed(2)) },
+      ],
+      rows: revenueRows,
+    },
+    {
+      name: 'Halaman masuk',
+      columns: [
+        { label: 'Referrer', value: (row) => prettyReferrer(row.referrer) },
+        { label: 'Halaman', value: (row) => prettyPath(row.path) },
+        { label: 'Sessions', value: (row) => Number(row.sessions) || 0 },
+        { label: 'Share %', value: (row) => landingTotal > 0 ? Number((((Number(row.sessions) || 0) / landingTotal) * 100).toFixed(1)) : 0 },
+        { label: 'Sessions lalu', value: (row) => Number(row.prevSessions) || 0 },
+        { label: 'Growth %', value: (row) => Number(growthPct(row.sessions, row.prevSessions).toFixed(2)) },
+      ],
+      rows: landingRows,
+    },
+    {
+      name: 'Referrer',
+      columns: [
+        { label: 'Sumber', key: 'source' },
+        { label: 'Referrer', value: (row) => prettyReferrer(row.name) },
+        { label: 'Kelompok', value: (row) => row.bucket === 'organic' ? 'Organic' : row.bucket === 'ads' ? 'Ads' : row.bucket === 'social' ? 'Social' : '' },
+        { label: 'Sessions', value: (row) => Number(row.sessions) || 0 },
+        { label: 'Visitors', value: (row) => Number(row.visitors) || 0 },
+        { label: 'Sessions lalu', value: (row) => Number(prevReferrers.get(`${row.source}|${row.name}`)?.sessions) || 0 },
+      ],
+      rows: report?.referrers || [],
+    },
+    {
+      name: 'UTM',
+      columns: [
+        { label: 'UTM Source', key: 'source' },
+        { label: 'UTM Medium', key: 'medium' },
+        { label: 'UTM Campaign', key: 'campaign' },
+        { label: 'Sessions', value: (row) => Number(row.sessions) || 0 },
+        { label: 'Visitors', value: (row) => Number(row.visitors) || 0 },
+      ],
+      rows: report?.utm || [],
+    },
+  ]
   return (
     <div className="ds-page" style={ui.page}>
       <WebsiteReportTabs />
@@ -354,6 +446,13 @@ export default function WebsiteTrafficPage() {
             </button>
           )
         })}
+        <div className="filter-toolbar-actions">
+          <ExportButtons
+            filename="website-traffic"
+            sheets={exportSheets}
+            disabled={loading || !report}
+          />
+        </div>
       </FilterBar>
 
       {loading ? (
@@ -408,7 +507,7 @@ export default function WebsiteTrafficPage() {
                   <tbody>
                     {revenueRows.length ? revenueRows.map((row) => (
                       <tr key={row.name}>
-                        <td className="is-name" style={{ fontWeight: 600 }}>{prettyReferrer(row.name)}</td>
+                        <td className="is-name">{prettyReferrer(row.name)}</td>
                         <td className="is-num">{fmtRp(row.revenue)}</td>
                         <td className="is-num">{fmtRp(row.prevRevenue)}</td>
                         <td className="is-num">{fmt(row.orders)}</td>
@@ -479,11 +578,11 @@ export default function WebsiteTrafficPage() {
                 <tbody>
                     {landingRows.length ? landingRows.map((row) => (
                     <tr key={row.key}>
-                      <td className="is-name" style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{prettyReferrer(row.referrer)}</td>
+                      <td className="is-name" style={{ whiteSpace: 'nowrap' }}>{prettyReferrer(row.referrer)}</td>
                       <td>
                         <span className="traffic-path" title={row.url || row.path}>{prettyPath(row.path)}</span>
                       </td>
-                      <td className="is-num" style={{ fontWeight: 600 }}>{fmt(row.sessions)}</td>
+                      <td className="is-num" style={{ fontWeight: 500 }}>{fmt(row.sessions)}</td>
                       <td className="is-num">{landingShare(row.sessions)}</td>
                       <td className="is-num"><GrowthPill curr={row.sessions} prev={row.prevSessions} /></td>
                     </tr>

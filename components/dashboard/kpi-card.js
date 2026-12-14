@@ -1,9 +1,11 @@
 import Link from 'next/link'
 import { GrowthBadge } from '../ui'
+import { IconBubble } from '../icon-bubble'
+import { metricIconFor } from '../../lib/dashboard/metricIcons'
 import { SubtleNumberDisplay } from './subtle-number'
 
 export function KpiCard({
-  icon: _icon,
+  icon,
   color: _color,
   label,
   value,
@@ -16,9 +18,15 @@ export function KpiCard({
   sub,
   className = '',
 }) {
+  const Icon = metricIconFor(label, icon)
   const inner = (
-    <article className={`dash-kpi ${warning ? 'is-warning' : ''} ${className}`.trim()}>
-      {label ? <p className="kpi-tile-label" title={label}>{label}</p> : null}
+    <article className={`dash-kpi kpi-tile ${warning ? 'is-warning' : ''} ${className}`.trim()}>
+      {label ? (
+        <p className="kpi-tile-label" title={label}>
+          <IconBubble icon={Icon} />
+          <span className="kpi-tile-label-text">{label}</span>
+        </p>
+      ) : null}
       <p className={`kpi-tile-value${warning ? ' is-warning' : ''}`} title={value == null ? undefined : String(value)}>
         <SubtleNumberDisplay value={value} />
       </p>

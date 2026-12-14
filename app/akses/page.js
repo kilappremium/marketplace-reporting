@@ -1,10 +1,10 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { FileSpreadsheet, UserCog, UserPlus } from 'lucide-react'
+import { UserCog, UserPlus } from 'lucide-react'
 import { DASHBOARD_ROLES } from '../../lib/access/roles'
-import { SectionCard } from '../../components/ui'
-import { downloadRows } from '../../components/ExportButtons'
+import { SectionCard, rowAction } from '../../components/ui'
+import { ExportMenu } from '../../components/ExportButtons'
 
 const EMPTY_FORM = {
   name: '',
@@ -286,31 +286,25 @@ export default function AksesPage() {
             <UserCog size={18} color="var(--accent-primary)" />
             <h2 className="widget-title" style={{ margin: 0 }}>User terdaftar</h2>
           </div>
-          <button
-            type="button"
-            className="filter-toolbar-cta"
+          <ExportMenu
+            filename="akses-user"
             disabled={loading || !users.length}
-            onClick={() => {
-              const issued = readIssuedPasswords()
-              downloadRows({
-                filename: 'akses-user',
-                columns: [
-                  { label: 'Email', key: 'email' },
-                  {
-                    label: 'Password',
-                    value: (row) => row.access_password
-                      || issued[String(row.email || '').toLowerCase()]
-                      || '',
-                  },
-                  { label: 'Status', value: (row) => (row.disabled ? 'Nonaktif' : 'Aktif') },
-                ],
-                rows: users,
-                format: 'xlsx',
-              })
-            }}
-          >
-            <FileSpreadsheet size={14} /> Export Excel
-          </button>
+            rows={users}
+            columns={[
+              { label: 'Nama', value: (row) => row.name || '' },
+              { label: 'Email', key: 'email' },
+              { label: 'Role', value: (row) => roles.find((role) => role.id === row.role)?.label || row.role || '' },
+              { label: 'Jobdesk', value: (row) => row.jobdesk || '' },
+              { label: 'Masuk terakhir', value: (row) => fmtWhen(row.last_sign_in_at) },
+              { label: 'Status', value: (row) => (row.disabled ? 'Nonaktif' : 'Aktif') },
+              {
+                label: 'Password',
+                value: (row) => row.access_password
+                  || readIssuedPasswords()[String(row.email || '').toLowerCase()]
+                  || '',
+              },
+            ]}
+          />
         </div>
 
         {error ? (
@@ -335,7 +329,7 @@ export default function AksesPage() {
                 {users.map((row) => (
                   <tr key={row.id}>
                     <td>
-                      <p style={{ margin: 0, fontWeight: 600, color: 'var(--text-primary)' }}>{row.name || '—'}</p>
+                      <p style={{ margin: 0, fontWeight: 500, color: 'var(--text-primary)' }}>{row.name || '—'}</p>
                       <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--text-muted)' }}>{row.email}</p>
                     </td>
                     <td>
@@ -357,7 +351,7 @@ export default function AksesPage() {
                     <td className="tabular-nums" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
                       {fmtWhen(row.last_sign_in_at)}
                     </td>
-                    <td style={{ fontSize: 12, fontWeight: 600, color: row.disabled ? 'var(--status-negative)' : 'var(--status-positive)' }}>
+                    <td style={{ fontSize: 12, fontWeight: 500, color: row.disabled ? 'var(--status-negative)' : 'var(--status-positive)' }}>
                       {row.disabled ? 'Nonaktif' : 'Aktif'}
                     </td>
                     <td>
@@ -372,7 +366,7 @@ export default function AksesPage() {
                             patchUser(row.id, { password: next }, 'Password diperbarui.')
                           }}
                           style={{
-                            padding: '6px 10px', borderRadius: 10, fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                            ...rowAction, cursor: 'pointer',
                             border: '1px solid var(--border-default)', background: 'var(--bg-elevated)',
                             color: 'var(--accent-primary)',
                           }}
@@ -388,7 +382,7 @@ export default function AksesPage() {
                             row.disabled ? 'User diaktifkan kembali.' : 'User dinonaktifkan.',
                           )}
                           style={{
-                            padding: '6px 10px', borderRadius: 10, fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                            ...rowAction, cursor: 'pointer',
                             border: '1px solid var(--border-default)',
                             background: row.disabled ? 'var(--accent-soft)' : 'var(--status-negative-bg)',
                             color: row.disabled ? 'var(--accent-primary)' : 'var(--status-negative)',

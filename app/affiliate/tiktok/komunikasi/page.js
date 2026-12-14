@@ -1,8 +1,8 @@
 'use client'
 import { useEffect, useState } from 'react'
 import TiktokNav from '../../TiktokNav'
-import { MetricCard, fmt, pageShellStyle } from '../TiktokAffiliateUi'
-import ExportButtons from '../../../../components/ExportButtons'
+import { KpiStage, fmt, pageShellStyle } from '../TiktokAffiliateUi'
+import ExportButtons, { SUMMARY_COLUMNS, summaryRow } from '../../../../components/ExportButtons'
 
 export default function TiktokKomunikasiPage() {
   const [data, setData] = useState(null)
@@ -42,12 +42,25 @@ export default function TiktokKomunikasiPage() {
           />
           <ExportButtons
             filename="tiktok-affiliate-komunikasi"
-            columns={[
-              { label: 'Username', key: 'username' },
-              { label: 'ID percakapan', key: 'id' },
-              { label: 'Belum dibaca', value: (row) => Number(row.unread) || 0 },
+            sheets={[
+              {
+                name: 'Ringkasan',
+                columns: SUMMARY_COLUMNS,
+                rows: [
+                  summaryRow('Percakapan', Number(data?.total) || 0),
+                  summaryRow('Belum dibaca', Number(data?.unread) || 0),
+                ],
+              },
+              {
+                name: 'Percakapan',
+                columns: [
+                  { label: 'Username', key: 'username' },
+                  { label: 'ID percakapan', key: 'id' },
+                  { label: 'Belum dibaca', value: (row) => Number(row.unread) || 0 },
+                ],
+                rows: rows,
+              },
             ]}
-            rows={rows}
             disabled={loading}
           />
         </div>
@@ -55,10 +68,12 @@ export default function TiktokKomunikasiPage() {
 
       {error ? <p style={{ color: 'var(--status-negative)', fontSize: 13 }}>{error}</p> : null}
 
-      <div className="tilt-grid kpi-grid kpi-grid-4" style={{ marginBottom: 16 }}>
-        <MetricCard label="Percakapan" value={fmt(data?.total || 0)} highlight />
-        <MetricCard label="Belum dibaca" value={fmt(data?.unread || 0)} sub="Unread Affiliate Center" />
-      </div>
+      <KpiStage
+        lead={{ label: 'Percakapan', value: fmt(data?.total || 0) }}
+        items={[
+          { label: 'Belum dibaca', value: fmt(data?.unread || 0), sub: 'Unread Affiliate Center' },
+        ]}
+      />
 
       <div className="glass-box" style={{ padding: 8 }}>
         {loading ? (

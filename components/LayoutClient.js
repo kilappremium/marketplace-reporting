@@ -254,7 +254,11 @@ export default function LayoutClient({ children }) {
   }, [user, access, pathname, publicGuest])
 
   if (pathname === '/login') {
-    return <>{children}</>
+    return (
+      <div key={pathname} className="page-enter">
+        {children}
+      </div>
+    )
   }
 
   if (!authChecked || (user && !access && !publicGuest && pathname !== '/maintenance')) {

@@ -6,15 +6,18 @@ export async function POST(request) {
     const { prompt } = body
     const requested = Number(body.max_tokens)
     const max_tokens = Number.isFinite(requested)
-      ? Math.min(4000, Math.max(200, requested))
-      : 2000
+      ? Math.min(8192, Math.max(200, requested))
+      : 4096
+    const systemPrompt = typeof body.system === 'string' && body.system.trim()
+      ? body.system.trim()
+      : undefined
 
     if (!prompt) {
       return Response.json({ error: 'Prompt tidak boleh kosong' }, { status: 400 })
     }
 
     try {
-      const result = await generateAiText(prompt, { max_tokens })
+      const result = await generateAiText(prompt, { max_tokens, systemPrompt })
       return Response.json({ text: result.text, model_used: result.model_used })
     } catch (err) {
       const status = err.status || 500

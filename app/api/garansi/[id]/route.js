@@ -30,7 +30,7 @@ export async function PATCH(request, { params }) {
       resi_garansi: formData.get('resi_garansi'),
       catatan: formData.get('catatan'),
       file,
-    }, { requireImage: false })
+    }, { requireImage: false, allowFormerAdmins: true })
     const row = await updateGaransi({
       id,
       fields,

@@ -2,6 +2,7 @@
 import Link from 'next/link'
 import { SubtleNumberDisplay } from './dashboard/subtle-number'
 import { IconBubble } from './icon-bubble'
+import { metricIconFor } from '../lib/dashboard/metricIcons'
 
 export const layout = {
   sidebar: 280,
@@ -123,9 +124,9 @@ export function ghostBtn(color = ui.accent) {
 export { IconBubble }
 
 export const GROWTH_TONE = {
-  up: { color: 'var(--status-positive)', background: 'transparent', sign: '+' },
-  down: { color: 'var(--status-negative)', background: 'transparent', sign: '−' },
-  flat: { color: 'var(--text-secondary)', background: 'transparent', sign: '' },
+  up: { key: 'up', color: 'var(--status-positive)', background: 'var(--status-positive-bg)', sign: '+' },
+  down: { key: 'down', color: 'var(--status-negative)', background: 'var(--status-negative-bg)', sign: '−' },
+  flat: { key: 'flat', color: 'var(--text-secondary)', background: 'var(--bg-subtle)', sign: '' },
 }
 
 export function growthToneOf(value) {
@@ -148,37 +149,41 @@ export function GrowthBadge({ value, days, lowerIsBetter }) {
     ? `vs ${dayCount.toLocaleString('id-ID')} hari sebelumnya`
     : 'vs periode sebelumnya'
   return (
-    <span
-      className="trend-pill kpi-number"
-      style={{ color: tone.color, width: 'fit-content', alignSelf: 'flex-start' }}
-    >
+    <span className={`trend-pill kpi-number is-${tone.key}`}>
       {tone.sign}{Math.abs(n).toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%
       <span className="trend-pill-vs">{versus}</span>
     </span>
   )
 }
 
-export function HeroStat({ label, value, growth, hint, lowerIsBetter, days, warning, action }) {
+export function HeroStat({ label, value, growth, hint, lowerIsBetter, days, warning, action, icon }) {
+  const Icon = metricIconFor(label, icon)
   return (
-    <div className={`dash-kpi dash-kpi-hero kpi-lead${warning ? ' is-warning' : ''}`}>
-      <div className="widget-head" style={{ marginBottom: 0 }}>
-        <h2 className="widget-title">{label}</h2>
-        {action || (hint ? <p className="widget-meta">{hint}</p> : null)}
-      </div>
+    <article className={`dash-kpi dash-kpi-hero kpi-lead${warning ? ' is-warning' : ''}`}>
+      <p className="kpi-tile-label kpi-lead-label" title={label}>
+        <IconBubble icon={Icon} tone="page" />
+        <span className="kpi-tile-label-text">{label}</span>
+        {action}
+      </p>
       <p className={`kpi-lead-value${warning ? ' is-warning' : ''}`} title={value == null ? undefined : String(value)}>
         <SubtleNumberDisplay value={value} />
       </p>
       <div className="kpi-lead-meta">
         <GrowthBadge value={growth} lowerIsBetter={lowerIsBetter} days={days} />
+        {hint ? <p className="kpi-lead-hint">{hint}</p> : null}
       </div>
-    </div>
+    </article>
   )
 }
 
-export function CompactStat({ label, value, growth, lowerIsBetter, days, warning, icon: _icon, color: _color, href, action }) {
+export function CompactStat({ label, value, growth, lowerIsBetter, days, warning, icon, color: _color, href, action }) {
+  const Icon = metricIconFor(label, icon)
   const inner = (
     <>
-      <p className="kpi-tile-label" title={label}>{label}</p>
+      <p className="kpi-tile-label" title={label}>
+        <IconBubble icon={Icon} />
+        <span className="kpi-tile-label-text">{label}</span>
+      </p>
       <p className={`kpi-tile-value${warning ? ' is-warning' : ''}`} title={value == null ? undefined : String(value)}>
         <SubtleNumberDisplay value={value} />
       </p>
@@ -203,34 +208,39 @@ export function CompactStat({ label, value, growth, lowerIsBetter, days, warning
 }
 
 export function KpiStage({ lead, items = [], days, hint }) {
-  const tiles = [
-    lead ? { ...lead, sub: lead.sub || hint || lead.hint } : null,
-    ...items,
-  ].filter(Boolean)
+  const tiles = [lead, ...items].filter(Boolean)
+  if (!tiles.length) return null
   return (
-    <div className="tilt-grid kpi-grid kpi-grid-4">
-      {tiles.map((item) => (
-        <MetricCard
-          key={item.label}
-          label={item.label}
-          value={item.value}
-          growth={item.growth}
-          sub={item.sub}
-          warning={item.warning}
-          lowerIsBetter={item.lowerIsBetter}
-          color={item.color}
-          days={days}
-          href={item.href}
-        />
-      ))}
+    <div className="kpi-stage">
+      {hint ? <p className="kpi-stage-hint">{hint}</p> : null}
+      <div className="kpi-grid kpi-grid-4">
+        {tiles.map((item) => (
+          <MetricCard
+            key={item.label}
+            icon={item.icon}
+            label={item.label}
+            value={item.value}
+            growth={item.growth}
+            sub={item.sub}
+            warning={item.warning}
+            lowerIsBetter={item.lowerIsBetter}
+            days={days}
+            href={item.href}
+          />
+        ))}
+      </div>
     </div>
   )
 }
 
-export function StatCard({ label, value, growth, hint, lowerIsBetter, days }) {
+export function StatCard({ label, value, growth, hint, lowerIsBetter, days, icon }) {
+  const Icon = metricIconFor(label, icon)
   return (
     <div className="dash-kpi kpi-tile">
-      <p className="kpi-tile-label">{label}</p>
+      <p className="kpi-tile-label" title={label}>
+        <IconBubble icon={Icon} />
+        <span className="kpi-tile-label-text">{label}</span>
+      </p>
       <p className="kpi-tile-value"><SubtleNumberDisplay value={value} /></p>
       <GrowthBadge value={growth} lowerIsBetter={lowerIsBetter} days={days} />
       {hint ? <p className="kpi-tile-sub">{hint}</p> : null}
@@ -238,13 +248,16 @@ export function StatCard({ label, value, growth, hint, lowerIsBetter, days }) {
   )
 }
 
-export function MetricCard({ icon: _icon, label, value, growth, sub, warning, lowerIsBetter, color: _color, dense, balanced, days, href }) {
+export function MetricCard({ icon, label, value, growth, sub, warning, lowerIsBetter, color: _color, dense, balanced, days, href }) {
+  const Icon = metricIconFor(label, icon)
   const inner = (
     <article
-      className={`dash-kpi kpi-tile${warning ? ' is-warning' : ''}${dense ? ' is-dense' : ''}`}
-      style={dense ? { padding: '14px 16px', minHeight: 112 } : undefined}
+      className={`dash-kpi kpi-tile${warning ? ' is-warning' : ''}${dense ? ' is-dense' : ''}${balanced ? ' is-balanced' : ''}`}
     >
-      <p className="kpi-tile-label" style={balanced ? { minHeight: '2.6em' } : undefined} title={label}>{label}</p>
+      <p className="kpi-tile-label" title={label}>
+        <IconBubble icon={Icon} />
+        <span className="kpi-tile-label-text">{label}</span>
+      </p>
       <p className={`kpi-tile-value${warning ? ' is-warning' : ''}`} title={value == null ? undefined : String(value)}>
         <SubtleNumberDisplay value={value} />
       </p>
@@ -350,6 +363,16 @@ export const tableCell = {
   fontVariantNumeric: 'tabular-nums',
 }
 
+/** Small action inside a table row: one height, radius and type size everywhere. */
+export const rowAction = {
+  height: 28,
+  padding: '0 12px',
+  fontSize: 12,
+  fontWeight: 500,
+  borderRadius: 8,
+  whiteSpace: 'nowrap',
+}
+
 export function thStyle(align = 'left', extra = {}) {
   return { ...tableHead, textAlign: align, ...extra }
 }
@@ -360,7 +383,7 @@ export function tdStyle(align = 'left', extra = {}) {
     ...tableCell,
     textAlign: align,
     color: danger ? 'var(--status-negative)' : strong ? 'var(--text-primary)' : 'var(--text-secondary)',
-    fontWeight: strong ? 600 : 500,
+    fontWeight: strong ? 500 : 400,
     whiteSpace: nowrap ? 'nowrap' : 'normal',
     ...rest,
   }

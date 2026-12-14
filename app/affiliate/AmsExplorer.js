@@ -7,11 +7,10 @@ import ContentDetailModal from './ContentDetailModal'
 import { cachedFetchJson, peekQuery } from '../../lib/clientQueryCache'
 import { shopeeVideoWatchUrl } from '../../lib/shopeeVideo'
 import { useAmsFilters } from './useAmsFilters'
-import { MetricCard } from '../../components/ui'
+import { KpiStage } from '../../components/ui'
 import { ExportMenu } from '../../components/ExportButtons'
 import { SearchField, SortMark, PaginationBar, TableScroll } from '../../components/dashboard/data-table'
 import { FilterToolbar, FilterToolbarRow } from '../../components/dashboard/filter-toolbar'
-import { Eye, Heart, MessageCircle, Package, ShoppingBag, Wallet } from 'lucide-react'
 
 const ORDER_TYPES = [
   { id: 'ConfirmedOrder', label: 'Pesanan Dikonfirmasi' },
@@ -140,7 +139,7 @@ function affiliateProfileUrl(row) {
 }
 
 function avatarColor(name) {
-  const colors = ['var(--accent-primary)', 'var(--accent-hover)', 'var(--status-positive)', '#D99A2B', 'var(--accent-hover)', 'var(--status-positive)']
+  const colors = ['var(--accent-primary)', 'var(--accent-hover)', 'var(--status-positive)', 'var(--status-warning)', 'var(--accent-hover)', 'var(--status-positive)']
   const value = String(name || '')
   let hash = 0
   for (let i = 0; i < value.length; i += 1) hash = (hash + value.charCodeAt(i)) % colors.length
@@ -928,7 +927,7 @@ export default function AmsExplorer({ type }) {
                 {data?.source === 'archive' ? ' · arsip lokal' : ''}
               </span>
             ) : null}
-            <ExportMenu excelHref={exportHref('xlsx')} csvHref={exportHref('csv')} />
+            <ExportMenu excelHref={exportHref('xlsx')} csvHref={exportHref('csv')} mdHref={exportHref('md')} />
           </div>
         </FilterToolbarRow>
         {config.channels.length > 0 ? (
@@ -952,6 +951,46 @@ export default function AmsExplorer({ type }) {
           </FilterToolbarRow>
         ) : null}
       </FilterToolbar>
+
+      <AmsAiPanel
+        title={`Analisis ${config.title}`}
+        subtitle={[data?.periodLabel, `${fmtDate(data?.dateStart)} – ${fmtDate(data?.dateEnd)}`, `${total.toLocaleString('id-ID')} baris`].filter(Boolean).join(' · ')}
+        disabled={loading || !rows.length}
+        contextKey={`${type}-${period}-${channel}-${orderType}-${page}-${search}-${verifiedStatus}-${orderStatus}-${data?.dateStart || ''}`}
+        sampleQuestions={explorerQuestions(type)}
+        buildPrompt={(mode) => {
+          if (!rows.length) return ''
+          const orderLabel = ORDER_TYPES.find((item) => item.id === orderType)?.label || orderType
+          const channelName = [...ALL_CHANNELS, ...CONTENT_CHANNELS].find((item) => item.id === channel)?.label || channel
+          const base = `Kamu adalah analis affiliate AMS Shopee untuk brand Kilap Premium.
+Gunakan HANYA data di bawah. Jangan mengarang. Jangan membulatkan menjadi JT/RB.
+Bahasa Indonesia. Gunakan **bold** untuk angka penting.
+
+Laporan: ${config.title}
+Periode: ${data?.periodLabel || period} (${data?.dateStart || '-'} s/d ${data?.dateEnd || '-'})
+Channel: ${type === 'commission' ? 'semua channel pesanan' : channelName}
+Tipe pesanan: ${type === 'commission' ? '-' : orderLabel}
+${search ? `Filter cari: ${search}\n` : ''}Total data: ${total}
+Halaman ini: ${rows.length} baris
+
+DATA HALAMAN:
+${serializeExplorerRows(type, rows)}`
+          if (mode === 'chat') {
+            return `${base}
+
+Jawab pertanyaan user berdasarkan data di atas. Jika ditanya di luar data halaman ini, katakan data tersebut tidak tampil di halaman saat ini.`
+          }
+          return `${base}
+
+${reportAnalysisFormat({
+  reportName: config.title,
+  highlight: 'Cakup baris terkuat dan terlemah pada tabel ini, plus total periode.',
+  issue: 'Temuan harus berasal dari baris yang tampil. Jangan menyimpulkan data di luar halaman ini.',
+  note: 'Ini membaca data halaman yang sedang tampil, bukan seluruh arsip.',
+})}`
+        }}
+      />
+
       <p style={{
         margin: '0 0 12px',
         padding: '10px 12px',
@@ -1096,14 +1135,16 @@ export default function AmsExplorer({ type }) {
         </div>
       )}
       {type === 'content' && data?.totals && (
-        <div className="tilt-grid kpi-grid" style={{ marginBottom: 12 }}>
-          <MetricCard icon={Eye} color="var(--accent-hover)" label="Dilihat" value={fmtNum(data.totals.views)} />
-          <MetricCard icon={Heart} color="var(--text-secondary)" label="Suka" value={fmtNum(data.totals.likes)} />
-          <MetricCard icon={MessageCircle} color="var(--accent-hover)" label="Komentar" value={fmtNum(data.totals.comments)} />
-          <MetricCard icon={Wallet} color="var(--accent-primary)" label="Penjualan" value={fmtRp(data.totals.sales)} />
-          <MetricCard icon={ShoppingBag} color="var(--status-positive)" label="Pesanan" value={fmtNum(data.totals.orders)} />
-          <MetricCard icon={Package} color="var(--accent-primary)" label="Produk Terjual" value={fmtNum(data.totals.items_sold)} />
-        </div>
+        <KpiStage
+          lead={{ label: 'Penjualan', value: fmtRp(data.totals.sales) }}
+          items={[
+            { label: 'Dilihat', value: fmtNum(data.totals.views) },
+            { label: 'Suka', value: fmtNum(data.totals.likes) },
+            { label: 'Komentar', value: fmtNum(data.totals.comments) },
+            { label: 'Pesanan', value: fmtNum(data.totals.orders) },
+            { label: 'Produk Terjual', value: fmtNum(data.totals.items_sold) },
+          ]}
+        />
       )}
 
       <div className="glass-box" style={{ overflow: 'hidden' }}>
@@ -1266,45 +1307,6 @@ export default function AmsExplorer({ type }) {
         </PaginationBar>
       </div>
 
-      <AmsAiPanel
-        title={`Analisis ${config.title}`}
-        subtitle={`${data?.periodLabel || ''} · ${fmtDate(data?.dateStart)} – ${fmtDate(data?.dateEnd)} · ${total.toLocaleString('id-ID')} data`}
-        emptyHint={`ringkasan, highlight, issue, dan next plan dari ${config.title.toLowerCase()}`}
-        disabled={loading || !rows.length}
-        contextKey={`${type}-${period}-${channel}-${orderType}-${page}-${search}-${verifiedStatus}-${orderStatus}-${data?.dateStart || ''}`}
-        sampleQuestions={explorerQuestions(type)}
-        buildPrompt={(mode) => {
-          if (!rows.length) return ''
-          const orderLabel = ORDER_TYPES.find((item) => item.id === orderType)?.label || orderType
-          const channelName = [...ALL_CHANNELS, ...CONTENT_CHANNELS].find((item) => item.id === channel)?.label || channel
-          const base = `Kamu adalah analis affiliate AMS Shopee untuk brand Kilap Premium.
-Gunakan HANYA data di bawah. Jangan mengarang. Jangan membulatkan menjadi JT/RB.
-Bahasa Indonesia. Gunakan **bold** untuk angka penting.
-
-Laporan: ${config.title}
-Periode: ${data?.periodLabel || period} (${data?.dateStart || '-'} s/d ${data?.dateEnd || '-'})
-Channel: ${type === 'commission' ? 'semua channel pesanan' : channelName}
-Tipe pesanan: ${type === 'commission' ? '-' : orderLabel}
-${search ? `Filter cari: ${search}\n` : ''}Total data: ${total}
-Halaman ini: ${rows.length} baris
-
-DATA HALAMAN:
-${serializeExplorerRows(type, rows)}`
-          if (mode === 'chat') {
-            return `${base}
-
-Jawab pertanyaan user berdasarkan data di atas. Jika ditanya di luar data halaman ini, katakan data tersebut tidak tampil di halaman saat ini.`
-          }
-          return `${base}
-
-${reportAnalysisFormat({
-  reportName: config.title,
-  highlight: 'Cakup baris terkuat dan terlemah pada tabel ini, plus total periode.',
-  issue: 'Temuan harus berasal dari baris yang tampil. Jangan menyimpulkan data di luar halaman ini.',
-  note: 'Ini membaca data halaman yang sedang tampil, bukan seluruh arsip.',
-})}`
-        }}
-      />
       {type === 'content' && detailIndex >= 0 ? (
         <ContentDetailModal
           rows={rows}

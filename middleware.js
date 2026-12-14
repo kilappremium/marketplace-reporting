@@ -87,8 +87,7 @@ export async function middleware(request) {
     return NextResponse.redirect(dest);
   }
 
-  // User sudah login tidak perlu buka halaman login lagi.
-  // `/` masih halaman tabel Data Penjualan lama; Dashboard Utama ada di /penjualan.
+  // Logged-in users skip /login and `/`. Home is /penjualan (or /garansi for CS).
   const access = user ? accessFromUser(user) : null;
   if (user && (isLoginPage || pathname === "/")) {
     const homeUrl = request.nextUrl.clone();

@@ -84,12 +84,13 @@ export function DashStat({ icon, label, value, growth, days, href }) {
   )
 }
 
-export function ExportActions({ filename, columns, rows, disabled }) {
+export function ExportActions({ filename, columns, rows, sheets, disabled }) {
   return (
     <ExportMenu
       filename={filename}
       columns={columns}
       rows={rows}
+      sheets={sheets}
       disabled={disabled}
     />
   )

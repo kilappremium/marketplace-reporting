@@ -12,72 +12,17 @@ import {
   Video,
   Wallet,
 } from 'lucide-react'
+import ExportButtons, { SUMMARY_COLUMNS, summaryRow } from '../../components/ExportButtons'
 import { KpiStage, ui } from '../../components/ui'
-import { computeLiveMetrics, growthPct, liveWindowsFromSessions } from '../../lib/liveMetrics'
+import { ProductPdpCell } from '../../components/product-pdp-cell'
+import { computeLiveMetrics, growthPct, LIVE_DAILY_COLUMNS, liveDailyRows, liveWindowsFromSessions } from '../../lib/liveMetrics'
 import { rangeDayCount } from '../../lib/marketplace/pengunjungPeriode'
 
 const fmt = (n) => (!n && n !== 0) ? '-' : Number(n).toLocaleString('id-ID')
 const fmtRp = (n) => (!n && n !== 0) ? '-' : 'Rp ' + Number(n).toLocaleString('id-ID')
 const fmtPct = (n) => (!n && n !== 0) ? '-' : Number(n).toFixed(2) + '%'
 
-function ProductPdpCell({ item }) {
-  const skuLine = item.variant
-    ? `SKU: ${item.sku || '—'} · ${item.variant}`
-    : item.sku
-      ? `SKU: ${item.sku}`
-      : ''
-  const inner = (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, maxWidth: 420, width: '100%' }}>
-      <div className="product-thumb" style={{
-        width: 56,
-        height: 56,
-        borderRadius: 8,
-        overflow: 'hidden',
-        flex: '0 0 56px',
-      }}>
-        {item.image ? (
-          <img
-            src={item.image}
-            alt={item.name || ''}
-            referrerPolicy="no-referrer"
-            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-          />
-        ) : null}
-      </div>
-      <div style={{ minWidth: 0 }}>
-        <p style={{
-          margin: 0,
-          fontWeight: 600,
-          color: ui.ink,
-          fontSize: 13,
-          lineHeight: 1.35,
-          display: '-webkit-box',
-          WebkitLineClamp: 2,
-          WebkitBoxOrient: 'vertical',
-          overflow: 'hidden',
-        }}>{item.name || '—'}</p>
-        {skuLine ? (
-          <p style={{ margin: '3px 0 0', fontSize: 11, color: ui.faint, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {skuLine}
-          </p>
-        ) : null}
-      </div>
-    </div>
-  )
-  if (!item.pdpUrl) return inner
-  return (
-    <a
-      href={item.pdpUrl}
-      target="_blank"
-      rel="noreferrer"
-      style={{ textDecoration: 'none', color: 'inherit', display: 'inline-block' }}
-    >
-      {inner}
-    </a>
-  )
-}
-
-function applyOfficialLive(base, official) {
+export function applyOfficialLive(base, official) {
   if (!(Number(official?.gmv) > 0)) return base
   const gmv = Number(official.gmv) || 0
   const pesanan = Number(official.skuOrders) || 0
@@ -261,6 +206,56 @@ export default function LiveMetricsPanel({
       <div className="glass-box" style={{ padding: 22 }}>
         <div className="widget-head">
           <h2 className="widget-title">Produk terlaris</h2>
+          <ExportButtons
+            filename={platform === 'TikTok Shop' ? 'tiktok-live-produk' : 'shopee-live-produk'}
+            sheets={[
+              {
+                name: 'Ringkasan',
+                columns: SUMMARY_COLUMNS,
+                rows: [
+                  summaryRow('GMV', metrics.gmv, prev.gmv, growthPct(metrics.gmv, prev.gmv)),
+                  summaryRow('CTR %', metrics.ctr, prev.ctr, growthPct(metrics.ctr, prev.ctr)),
+                  summaryRow(platform === 'Shopee' ? 'ERR Shopee %' : 'ERR TikTok %', metrics.err, prev.err, growthPct(metrics.err, prev.err)),
+                  summaryRow('Views', metrics.views, prev.views, growthPct(metrics.views, prev.views)),
+                  summaryRow('GPM', metrics.gpm, prev.gpm, growthPct(metrics.gpm, prev.gpm)),
+                  summaryRow('CVR %', metrics.cvr, prev.cvr, growthPct(metrics.cvr, prev.cvr)),
+                  summaryRow('Jumlah pesanan', metrics.pesanan, prev.pesanan, growthPct(metrics.pesanan, prev.pesanan)),
+                  summaryRow('Jumlah sesi', metrics.sesi, prev.sesi, growthPct(metrics.sesi, prev.sesi)),
+                  summaryRow('Durasi jam', metrics.durasi, prev.durasi, growthPct(metrics.durasi, prev.durasi)),
+                  summaryRow('AOV', metrics.aov, prev.aov, growthPct(metrics.aov, prev.aov)),
+                ],
+              },
+              {
+                name: 'Harian',
+                columns: LIVE_DAILY_COLUMNS,
+                rows: liveDailyRows(rows),
+              },
+              {
+                name: 'Produk',
+                columns: [
+                  { label: 'Peringkat', value: (_row, index) => index + 1 },
+                  { label: 'Produk', value: (row) => row.name || '' },
+                  { label: 'Terjual', value: (row) => Number(row.qty) || 0 },
+                  ...(platform === 'TikTok Shop' ? [{ label: 'Pesanan SKU', value: (row) => Number(row.skuOrders || row.orders) || 0 }] : []),
+                  { label: 'GMV', value: (row) => Math.round(Number(row.gmv) || 0) },
+                  ...(platform === 'TikTok Shop' ? [{ label: 'Take Rate %', value: (row) => row.takeRate == null ? '' : Number(row.takeRate) }] : []),
+                ],
+                rows: products,
+              },
+              {
+                name: 'SKU',
+                columns: [
+                  { label: 'Peringkat', value: (_row, index) => index + 1 },
+                  { label: 'SKU', value: (row) => row.sku || row.name || '' },
+                  { label: 'Terjual', value: (row) => Number(row.qty) || 0 },
+                  { label: 'GMV', value: (row) => Math.round(Number(row.gmv) || 0) },
+                  { label: 'Take Rate %', value: (row) => row.takeRate == null ? '' : Number(row.takeRate) },
+                ],
+                rows: skus,
+              },
+            ]}
+            disabled={productLoading && !products.length && !skus.length}
+          />
         </div>
         {productLoading ? (
           <p style={{ margin: 0, fontSize: 13, color: ui.muted }}>Memuat produk terlaris...</p>
@@ -275,7 +270,7 @@ export default function LiveMetricsPanel({
                     ? ['#', 'Produk', 'Terjual', 'Pesanan SKU', 'GMV', 'Take Rate']
                     : ['#', 'Produk', 'Terjual', 'GMV']
                   ).map((head) => (
-                    <th key={head} style={{
+                    <th key={head} className={head === '#' ? 'is-rank' : undefined} style={{
                       textAlign: head === 'Produk' ? 'left' : 'right',
                       padding: '10px 12px',
                       color: ui.muted,
@@ -289,17 +284,17 @@ export default function LiveMetricsPanel({
               <tbody>
                 {products.map((item, idx) => (
                   <tr key={item.id || item.name} style={{ borderBottom: `0.5px solid ${ui.line}` }}>
-                    <td style={{ padding: '10px 12px', textAlign: 'right', color: ui.muted, width: 36, verticalAlign: 'middle' }}>{idx + 1}</td>
+                    <td className="is-rank">{idx + 1}</td>
                     <td style={{ padding: '10px 12px' }}>
                       <ProductPdpCell item={item} />
                     </td>
-                    <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 600 }}>{fmt(item.qty)}</td>
+                    <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 500 }}>{fmt(item.qty)}</td>
                     {platform === 'TikTok Shop' && (
                       <td style={{ padding: '10px 12px', textAlign: 'right' }}>{fmt(item.skuOrders || item.orders)}</td>
                     )}
-                    <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 600 }}>{fmtRp(Math.round(item.gmv))}</td>
+                    <td style={{ padding: '10px 12px', textAlign: 'right' }}>{fmtRp(Math.round(item.gmv))}</td>
                     {platform === 'TikTok Shop' && (
-                      <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 600 }}>
+                      <td style={{ padding: '10px 12px', textAlign: 'right' }}>
                         {item.takeRate == null ? '-' : fmtPct(item.takeRate)}
                       </td>
                     )}
@@ -317,7 +312,7 @@ export default function LiveMetricsPanel({
                 <thead>
                   <tr>
                     {['#', 'SKU', 'Terjual', 'GMV', 'Take Rate'].map((head) => (
-                      <th key={head} style={{
+                      <th key={head} className={head === '#' ? 'is-rank' : undefined} style={{
                         textAlign: head === 'SKU' ? 'left' : 'right',
                         padding: '10px 12px',
                         color: ui.muted,
@@ -331,13 +326,13 @@ export default function LiveMetricsPanel({
                 <tbody>
                   {skus.map((item, idx) => (
                     <tr key={item.id || item.sku} style={{ borderBottom: `0.5px solid ${ui.line}` }}>
-                      <td style={{ padding: '10px 12px', textAlign: 'right', color: ui.muted, width: 36, verticalAlign: 'middle' }}>{idx + 1}</td>
+                      <td className="is-rank">{idx + 1}</td>
                       <td style={{ padding: '10px 12px' }}>
                         <ProductPdpCell item={item} />
                       </td>
-                      <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 600 }}>{fmt(item.qty)}</td>
-                      <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 600 }}>{fmtRp(Math.round(item.gmv))}</td>
-                      <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 600 }}>
+                      <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 500 }}>{fmt(item.qty)}</td>
+                      <td style={{ padding: '10px 12px', textAlign: 'right' }}>{fmtRp(Math.round(item.gmv))}</td>
+                      <td style={{ padding: '10px 12px', textAlign: 'right' }}>
                         {item.takeRate == null ? '-' : fmtPct(item.takeRate)}
                       </td>
                     </tr>

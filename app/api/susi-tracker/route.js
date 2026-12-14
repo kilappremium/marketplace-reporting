@@ -22,7 +22,7 @@ export async function GET(request) {
       const summary = await summarySusi()
       return Response.json({ summary }, { headers: { 'Cache-Control': 'no-store' } })
     }
-    const format = ['xlsx', 'csv'].includes(String(searchParams.get('export') || ''))
+    const format = ['xlsx', 'csv', 'md'].includes(String(searchParams.get('export') || ''))
       ? searchParams.get('export')
       : ''
     const result = await listSusi({

@@ -3,11 +3,11 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   CalendarDays,
-  LayoutDashboard,
+  Wallet,
   Store,
   Megaphone,
   Users,
-  Video,
+  Radio,
   Settings,
   Shield,
   Menu,
@@ -15,11 +15,11 @@ import {
   UserRound,
 } from 'lucide-react'
 import ChannelLogo from './ChannelLogo'
-import { IconBubble } from './icon-bubble'
+import { IconBubble, KilapIcon } from './icon-bubble'
 import { ThemeSwitcher } from './theme-switcher'
 
 const PAGE_TITLES = {
-  '/penjualan': { title: 'Penjualan harian', sub: 'Ringkasan GMV Shopee, TikTok Shop, website, dan live', icon: LayoutDashboard },
+  '/penjualan': { title: 'Penjualan harian', sub: 'Ringkasan GMV Shopee, TikTok Shop, website, dan live', icon: Wallet },
   '/ads': { title: 'Laporan iklan', sub: 'Shopee Ads · TikTok GMV Max · Meta Ads', icon: Megaphone },
   '/affiliate': { title: 'Laporan affiliate', sub: 'Pilih platform Shopee atau TikTok', icon: Users },
   '/affiliate/shopee': { title: 'Shopee Affiliate', sub: 'Metrik utama AMS Seller Centre', icon: Users },
@@ -36,12 +36,12 @@ const PAGE_TITLES = {
   '/affiliate/affiliates': { title: 'Performa affiliate', sub: 'Kontributor, GMV, dan estimasi komisi', icon: Users },
   '/affiliate/konten': { title: 'Performa konten', sub: 'Video dan live yang menghasilkan pesanan', icon: Users },
   '/affiliate/komisi': { title: 'Performa komisi', sub: 'Pesanan, produk, dan komisi affiliate', icon: Users },
-  '/livestream': { title: 'Laporan live', sub: 'Performa sesi live per platform', icon: Video },
+  '/livestream': { title: 'Laporan live', sub: 'Performa sesi live per platform', icon: Radio },
   '/livestream/shopee': { title: 'Shopee Live', sub: 'Laporan harian host · 2026', logo: 'Shopee' },
   '/livestream/tiktok': { title: 'TikTok Live', sub: 'Input dan laporan sesi live TikTok', logo: 'TikTok' },
   '/livestream/tiktok-shop': { title: 'TikTok Shop Live', sub: 'Data Seller Center, diperbarui otomatis', logo: 'TikTok' },
-  '/livestream/tiktok-shop/live': { title: 'Live berjalan', sub: 'Preview live TikTok Shop yang sedang berjalan', logo: 'TikTok' },
-  '/shopee-live-auth': { title: 'Hubungkan Shopee Live', sub: 'Hubungkan app live ke toko seller', icon: Video },
+  '/livestream/tiktok-shop/live': { title: 'Live realtime', sub: 'Preview live Shopee dan TikTok Shop yang sedang berjalan', icon: Radio },
+  '/shopee-live-auth': { title: 'Hubungkan Shopee Live', sub: 'Hubungkan app live ke toko seller', icon: Radio },
   '/shopee-ams-auth': { title: 'Hubungkan Shopee Affiliate', sub: 'Hubungkan app affiliate ke toko seller', icon: Users },
   '/analytics': { title: 'Laporan marketplace', sub: 'Penjualan harian per marketplace', icon: Store },
   '/analytics/shopee': { title: 'Shopee', sub: 'Detail laporan penjualan harian Shopee', logo: 'Shopee' },
@@ -62,11 +62,11 @@ const PAGE_TITLES = {
 
 export default function Topbar({ navOpen = false, onOpenNav, access = null }) {
   const pathname = usePathname()
-  const page = PAGE_TITLES[pathname] || { title: 'Kilap Reporting', sub: '', icon: LayoutDashboard }
+  const page = PAGE_TITLES[pathname] || { title: 'Kilap Reporting', sub: '', icon: Wallet }
   const tgl = new Date().toLocaleDateString('id-ID', {
     weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
   })
-  const Icon = page.icon || LayoutDashboard
+  const Icon = page.icon || Wallet
   const whoName = String(access?.name || access?.handle || '').trim()
   const whoLetter = (whoName || 'A').charAt(0).toUpperCase()
   const whoRole = String(access?.label || '').trim()
@@ -82,12 +82,18 @@ export default function Topbar({ navOpen = false, onOpenNav, access = null }) {
           aria-controls="app-sidebar"
           onClick={onOpenNav}
         >
-          <Menu size={18} strokeWidth={2.1} />
+          <KilapIcon icon={Menu} tone="nav" />
         </button>
-        {page.logo ? (
+        {Array.isArray(page.logos) && page.logos.length ? (
+          <span className="topbar-logos" aria-hidden="true">
+            {page.logos.map((channel) => (
+              <ChannelLogo key={channel} channel={channel} size={28} />
+            ))}
+          </span>
+        ) : page.logo ? (
           <ChannelLogo channel={page.logo} size={36} />
         ) : (
-          <IconBubble icon={Icon} color="var(--accent-primary)" size={36} />
+          <IconBubble icon={Icon} tone="page" />
         )}
         <div className="app-topbar-copy">
           <p className="app-topbar-title">{page.title}</p>
@@ -98,7 +104,7 @@ export default function Topbar({ navOpen = false, onOpenNav, access = null }) {
       <div className="topbar-actions">
         <ThemeSwitcher />
         <div className="topbar-date">
-          <CalendarDays size={14} />
+          <KilapIcon icon={CalendarDays} tone="nav" />
           <span>{tgl}</span>
         </div>
         {whoName ? (

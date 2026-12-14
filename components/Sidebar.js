@@ -3,11 +3,11 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
-  LayoutDashboard,
+  Wallet,
   Store,
   Megaphone,
   Users,
-  Video,
+  Radio,
   Globe,
   Settings,
   LogOut,
@@ -17,6 +17,7 @@ import {
   UserCog,
   UserRound,
 } from 'lucide-react'
+import { KilapIcon } from './icon-bubble'
 import { supabase } from '../lib/supabase'
 import { menuItemAllowed } from '../lib/access/roles'
 import ChannelLogo from './ChannelLogo'
@@ -34,7 +35,7 @@ const MENU = [
   {
     group: 'Overview',
     items: [
-      { label: 'Dashboard utama', href: '/penjualan', icon: LayoutDashboard },
+      { label: 'Dashboard utama', href: '/penjualan', icon: Wallet },
     ],
   },
   {
@@ -73,11 +74,11 @@ const MENU = [
       {
         label: 'Livestream report',
         href: '/livestream',
-        icon: Video,
+        icon: Radio,
         submenu: [
           { label: 'Shopee Live', href: '/livestream/shopee', tone: 'shopee' },
           { label: 'TikTok Shop', href: '/livestream/tiktok-shop', tone: 'tiktok', exact: true },
-          { label: 'Live realtime', href: '/livestream/tiktok-shop/live', tone: 'tiktok' },
+          { label: 'Live realtime', href: '/livestream/tiktok-shop/live', icon: Radio },
         ],
       },
       { label: 'Website report', href: '/website-sales', icon: Globe },
@@ -96,7 +97,7 @@ const MENU = [
 function MenuGlyph({ icon: Icon }) {
   return (
     <span className="nav-glyph" aria-hidden="true">
-      {Icon ? <Icon size={17} strokeWidth={2.1} /> : null}
+      <KilapIcon icon={Icon} tone="nav" />
     </span>
   )
 }
@@ -262,8 +263,9 @@ export default function Sidebar({
                     >
                       <MenuGlyph icon={Icon} />
                       <span className="nav-label">{item.label}</span>
-                      <ChevronDown
-                        size={14}
+                      <KilapIcon
+                        icon={ChevronDown}
+                        tone="nav"
                         className={`nav-chevron${isOpen ? ' is-open' : ''}`}
                       />
                     </div>
@@ -309,7 +311,7 @@ export default function Sidebar({
                               {logo ? (
                                 <ChannelLogo channel={logo} size={16} />
                               ) : SubIcon ? (
-                                <SubIcon size={14} className="nav-sub-icon" />
+                                <KilapIcon icon={SubIcon} tone="nav" className="nav-sub-icon" />
                               ) : (
                                 <span className="nav-dot" />
                               )}
@@ -357,7 +359,7 @@ export default function Sidebar({
             onMouseEnter={(event) => showTip(event, 'Keluar')}
             onMouseLeave={hideTip}
           >
-            <LogOut size={14} />
+            <KilapIcon icon={LogOut} tone="nav" />
             <span className="sidebar-foot-label">Keluar</span>
           </button>
         </div>
@@ -374,7 +376,7 @@ export default function Sidebar({
           onMouseEnter={(event) => showTip(event, collapsed ? 'Bentangkan' : 'Ciutkan')}
           onMouseLeave={hideTip}
         >
-          <ChevronLeft size={16} className="sidebar-toggle-icon" />
+          <KilapIcon icon={ChevronLeft} tone="nav" className="sidebar-toggle-icon" />
           <span className="sidebar-foot-label">Ciutkan</span>
         </button>
         <p className="sidebar-version tabular-nums">v{branding?.version || '1.0.0'}</p>

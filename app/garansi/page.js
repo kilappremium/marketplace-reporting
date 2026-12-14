@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from 'react'
 import MarketplaceNav from '../analytics/MarketplaceNav'
 import {
-  GARANSI_ADMINS,
+  garansiAdminFilterOptions,
+  garansiAdminSelectOptions,
   GARANSI_HISTORY_PAGE_SIZE,
   GARANSI_KATEGORI,
   GARANSI_MAX_BYTES,
@@ -13,7 +14,8 @@ import {
 } from '../../lib/garansi/constants'
 import { daysBetweenJakarta, resiStatusLabel } from '../../lib/garansi/status'
 import { downloadRows } from '../../components/ExportButtons'
-import { LoadingState } from '../../components/ui'
+import { LoadingState, rowAction } from '../../components/ui'
+import KategoriDonut from './KategoriDonut'
 
 function todayJakarta() {
   return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' })
@@ -70,6 +72,18 @@ const inputStyle = {
 }
 
 const selectStyle = { ...inputStyle, cursor: 'pointer' }
+
+/** `2026-11-29` shown the same way as the input time column: `29 Nov 2026`. */
+function formatTanggal(iso) {
+  const date = new Date(`${String(iso || '').slice(0, 10)}T00:00:00Z`)
+  if (Number.isNaN(date.getTime())) return iso || '-'
+  return date.toLocaleDateString('id-ID', {
+    timeZone: 'UTC',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  })
+}
 
 function formatWaktu(iso) {
   if (!iso) return '-'
@@ -203,7 +217,7 @@ function validateImageFile(file) {
 
 function platformTone(platform) {
   if (platform === 'Shopee') return { background: '#FFF0E6', color: '#993C1D' }
-  if (platform === 'TikTok') return { background: 'var(--bg-elevated)', color: '#250A33' }
+  if (platform === 'TikTok') return { background: 'var(--bg-elevated)', color: 'var(--text-primary)' }
   if (platform === 'Whatsapp') return { background: '#ECFDF5', color: '#065F46' }
   return { background: '#EEF2FF', color: '#3730A3' }
 }
@@ -270,6 +284,7 @@ export default function GaransiPage() {
 
   const [rows, setRows] = useState([])
   const [total, setTotal] = useState(0)
+  const [kategoriCounts, setKategoriCounts] = useState([])
   const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -417,6 +432,7 @@ export default function GaransiPage() {
       if (!res.ok) throw new Error(json.error || 'Gagal memuat data.')
       setRows(json.rows || [])
       setTotal(json.total || 0)
+      setKategoriCounts(Array.isArray(json.kategoriCounts) ? json.kategoriCounts : [])
       setCanManage(Boolean(json.canManage))
       setError('')
     } catch (err) {
@@ -424,6 +440,7 @@ export default function GaransiPage() {
         setError(err.message)
         setRows([])
         setTotal(0)
+        setKategoriCounts([])
       }
     }
     if (!silent) setLoading(false)
@@ -689,6 +706,7 @@ export default function GaransiPage() {
   }
 
   const totalPage = Math.max(1, Math.ceil(total / GARANSI_PAGE_SIZE))
+  const ratioTotal = kategoriCounts.reduce((sum, entry) => sum + (Number(entry.total) || 0), 0)
   const historyTotalPage = Math.max(1, Math.ceil(historyTotal / GARANSI_HISTORY_PAGE_SIZE))
 
   return (
@@ -777,7 +795,7 @@ export default function GaransiPage() {
                 <select name="admin_proses" value={form.admin_proses}
                   onChange={handleChange} style={selectStyle}>
                   <option value="">Pilih admin</option>
-                  {GARANSI_ADMINS.map((name) => (
+                  {garansiAdminSelectOptions(form.admin_proses).map((name) => (
                     <option key={name} value={name}>{name}</option>
                   ))}
                 </select>
@@ -1008,6 +1026,17 @@ export default function GaransiPage() {
               }}>
               Export CSV
             </button>
+            <button type="button" disabled={exporting || total === 0}
+              onClick={() => exportGaransi('md')}
+              style={{
+                ...btnGhost(),
+                padding: '8px 12px',
+                fontSize: 12,
+                opacity: exporting || total === 0 ? 0.5 : 1,
+                cursor: exporting || total === 0 ? 'default' : 'pointer',
+              }}>
+              Export Markdown
+            </button>
           </div>
         </div>
 
@@ -1024,7 +1053,7 @@ export default function GaransiPage() {
           <select value={filterAdmin} onChange={(e) => { setFilterAdmin(e.target.value); setPage(1) }}
             name="filter_admin" aria-label="Filter admin" style={selectStyle}>
             <option value="">Semua admin</option>
-            {GARANSI_ADMINS.map((name) => <option key={name} value={name}>{name}</option>)}
+            {garansiAdminFilterOptions().map((name) => <option key={name} value={name}>{name}</option>)}
           </select>
           <select value={filterPlatform} onChange={(e) => { setFilterPlatform(e.target.value); setPage(1) }}
             name="filter_platform" aria-label="Filter platform" style={selectStyle}>
@@ -1055,6 +1084,20 @@ export default function GaransiPage() {
             Cari
           </button>
         </div>
+
+        {ratioTotal > 0 || loading ? (
+          <section className="garansi-ratio" aria-label="Rasio kategori garansi">
+            <div className="garansi-ratio-head">
+              <p className="garansi-ratio-title">Rasio kategori</p>
+              <p className="garansi-ratio-hint">Klik kategori untuk memfilter daftar</p>
+            </div>
+            <KategoriDonut
+              counts={kategoriCounts}
+              selected={filterKategori}
+              onSelect={(name) => { setFilterKategori(name); setPage(1) }}
+            />
+          </section>
+        ) : null}
 
         {loading ? (
           <LoadingState label="Memuat data..." />
@@ -1095,7 +1138,7 @@ export default function GaransiPage() {
                         background: waiting ? 'var(--status-warning-bg)' : 'transparent',
                       }}>
                         <td style={{ padding: '10px 12px', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
-                          {row.tanggal_proses}
+                          {formatTanggal(row.tanggal_proses)}
                         </td>
                         <td style={{ padding: '10px 12px', color: 'var(--text-primary)' }}>{row.admin_proses}</td>
                         <td style={{ padding: '10px 12px' }}>
@@ -1105,7 +1148,7 @@ export default function GaransiPage() {
                           <span style={{ color: 'var(--text-secondary)' }}>{row.kategori_garansi || '-'}</span>
                         </td>
                         <td style={{ padding: '10px 12px' }}>
-                          <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{row.nama_penerima}</div>
+                          <div style={{ fontWeight: 500, color: 'var(--text-primary)' }}>{row.nama_penerima}</div>
                           <div style={{ color: 'var(--text-muted)', marginTop: 2 }}>{row.username}</div>
                         </td>
                         <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>
@@ -1126,9 +1169,9 @@ export default function GaransiPage() {
                           {row.has_bukti ? (
                             <button type="button" onClick={() => setPreviewRow(row)}
                               style={{
-                                fontSize: 11, color: 'var(--accent-primary)', background: 'var(--bg-elevated)',
-                                padding: '4px 10px', borderRadius: 6, border: 'none', cursor: 'pointer',
-                                fontWeight: 600,
+                                ...rowAction,
+                                color: 'var(--accent-primary)', background: 'var(--bg-elevated)',
+                                border: 'none', cursor: 'pointer',
                               }}>
                               Lihat
                             </button>
@@ -1156,28 +1199,27 @@ export default function GaransiPage() {
                         <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>
                           <button type="button" onClick={() => openResiModal(row)}
                             style={{
-                              fontSize: 11, padding: '5px 10px', borderRadius: 6,
+                              ...rowAction,
                               border: 'none',
                               background: waiting ? 'var(--accent-primary)' : 'var(--bg-elevated)',
                               color: waiting ? 'var(--primary-foreground)' : 'var(--text-secondary)',
-                              cursor: 'pointer', marginRight: 6, fontWeight: 600,
+                              cursor: 'pointer', marginRight: 8,
                             }}>
                             {waiting ? 'Tambah resi' : 'Ubah resi'}
                           </button>
                           <button type="button" onClick={() => openHistory(row)}
                             style={{
-                              fontSize: 11, padding: '5px 10px', borderRadius: 6,
+                              ...rowAction,
                               border: '1px solid var(--border-default)', background: 'var(--bg-surface)',
-                              cursor: 'pointer', marginRight: 6, color: 'var(--text-secondary)',
-                              fontWeight: 600,
+                              cursor: 'pointer', marginRight: 8, color: 'var(--text-secondary)',
                             }}>
                             History
                           </button>
                           <button type="button" onClick={() => startEdit(row)}
                             style={{
-                              fontSize: 11, padding: '5px 10px', borderRadius: 6,
+                              ...rowAction,
                               border: '1px solid var(--border-default)', background: 'var(--bg-surface)',
-                              cursor: 'pointer', marginRight: 6, color: 'var(--text-primary)',
+                              cursor: 'pointer', marginRight: 8, color: 'var(--text-primary)',
                             }}>
                             Edit
                           </button>
@@ -1185,7 +1227,7 @@ export default function GaransiPage() {
                             <button type="button" onClick={() => handleDelete(row)}
                               disabled={deletingId === row.id}
                               style={{
-                                fontSize: 11, padding: '5px 10px', borderRadius: 6,
+                                ...rowAction,
                                 border: '1px solid var(--status-negative)', background: 'var(--status-negative-bg)',
                                 color: 'var(--status-negative)',
                                 cursor: deletingId === row.id ? 'default' : 'pointer',
@@ -1259,7 +1301,7 @@ export default function GaransiPage() {
           <select value={historyAdmin} onChange={(e) => { setHistoryAdmin(e.target.value); setHistoryPage(1) }}
             name="history_admin" aria-label="Filter admin history" style={selectStyle}>
             <option value="">Semua admin</option>
-            {GARANSI_ADMINS.map((name) => <option key={name} value={name}>{name}</option>)}
+            {garansiAdminFilterOptions().map((name) => <option key={name} value={name}>{name}</option>)}
           </select>
           <select value={historyAction} onChange={(e) => { setHistoryAction(e.target.value); setHistoryPage(1) }}
             name="history_aktivitas" aria-label="Filter aktivitas history" style={selectStyle}>
