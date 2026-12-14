@@ -9,7 +9,7 @@ Diperbarui 14 Desember 2026. Supabase tidak diubah. Belum ada dump, restore, ata
 | API Auth, REST, Storage | HTTP 402 `exceed_egress_quota`. Gateway Supabase masih terkunci. |
 | Postgres langsung `db.mjishphclozdxwpydxmi.supabase.co:5432` | Host hanya IPv6. Port terbuka. Login percobaan tanpa sandi ditolak, jadi database hidup dan tidak ikut terkunci seperti API. |
 | `SUPABASE_DB_URL` di server | Tidak ada. Yang ada hanya URL REST, anon key, dan service role. |
-| PostgreSQL di VPS | Hanya client 16.16. Server database belum terpasang, port 5432 lokal tidak mendengar. |
+| PostgreSQL di VPS | Server 19.0 terpasang. Mendengar hanya di localhost. Database kosong `appdb` dan `appdb_staging` milik `app_owner`. Role `anon`, `authenticated`, dan `service_role` sudah ada. Port 5432 tidak dibuka di firewall. |
 | Realtime (`.channel`) | Tidak dipakai. Kata "realtime" di aplikasi adalah layar live TikTok/Shopee. |
 | Edge Functions (`.functions.invoke`) | Tidak dipakai. |
 | `auth.uid()` / `auth.jwt()` di SQL repo | Tidak ada. |

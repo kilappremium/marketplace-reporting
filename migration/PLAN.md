@@ -5,7 +5,7 @@ Supabase tetap menjadi sumber rollback. Tidak ada penulisan, penghapusan, atau p
 ## Urutan
 
 1. Inventaris baca-saja. Skripnya `migration/scripts/01_inventory.sh`. Terhenti karena sandi database belum ada di `.env`.
-2. Setelah versi Postgres sumber diketahui, pasang server Postgres di VPS dengan versi mayor yang sama atau lebih baru. Dengar hanya di localhost, sandi `scram-sha-256`, tidak dibuka ke internet.
+2. Server Postgres 19.0 sudah terpasang di VPS, hanya localhost, sandi `scram-sha-256`, tidak dibuka ke internet. Kalau sumber ternyata lebih baru dari 19, langkah ini diulang sebelum restore.
 3. Buat database `appdb_staging` dan role `anon`, `authenticated`, `service_role`.
 4. `pg_dump` skema `public` saja, format custom, `--no-owner --no-privileges`. Jangan dump skema internal Supabase.
 5. Restore ke staging dengan `--exit-on-error`. Bandingkan jumlah baris.
