@@ -39,4 +39,4 @@ Inventaris baca-saja pada 14 Desember 2026: Postgres sumber 17.12, ukuran databa
 
 `auth.users` berisi 6 akun dan `storage.objects` berisi 222 file. Isi file storage belum terunduh karena API storage masih HTTP 402. Tabel `garansi_tracker`, `ai_insight`, `screenshots`, dan `affiliate_susi_tracker` tidak ada di database sumber.
 
-Aplikasi live masih memakai URL Supabase. Login belum pindah.
+Aplikasi live memakai `https://reporting.kilappremium.com` untuk login dan data. Enam akun disalin ke database lokal. 222 file storage (bukti garansi, Susi, dan konten AMS) tidak ikut karena API storage Supabase masih terkunci. Upload baru tersimpan di VPS.
