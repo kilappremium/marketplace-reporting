@@ -11,6 +11,7 @@ export async function GET(request) {
       dateEnd: searchParams.get('dateEnd') || undefined,
       detail: searchParams.get('detail') === '1',
       products: searchParams.get('products') === '0' ? '0' : undefined,
+      dailySources: searchParams.get('dailySources') === '1',
     })
     return Response.json(result, { headers: { 'Cache-Control': 'no-store' } })
   } catch (err) {
