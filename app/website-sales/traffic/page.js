@@ -407,11 +407,11 @@ export default function WebsiteTrafficPage() {
       name: 'Harian sumber',
       columns: [
         { label: 'Tanggal', key: 'tanggal' },
+        { label: 'Total sessions', value: (row) => Number(row.total) || 0 },
         ...dailySource.sources.map((name) => ({
           label: prettyReferrer(name),
           value: (row) => Number(row.values?.[name]) || 0,
         })),
-        { label: 'Total sessions', value: (row) => Number(row.total) || 0 },
       ],
       rows: dailyMissing ? [] : dailySource.rows,
     },
@@ -579,20 +579,20 @@ export default function WebsiteTrafficPage() {
                   <thead>
                     <tr>
                       <th className="is-name">Tanggal</th>
+                      <th className="is-num">Total</th>
                       {dailySource.sources.map((name) => (
                         <th key={name} className="is-num">{prettyReferrer(name)}</th>
                       ))}
-                      <th className="is-num">Total</th>
                     </tr>
                   </thead>
                   <tbody>
                     {visibleDaily.map((row) => (
                       <tr key={row.tanggal}>
                         <td className="is-name" style={{ fontWeight: 600 }}>{row.tanggal}</td>
+                        <td className="is-num" style={{ fontWeight: 600 }}>{fmt(row.total)}</td>
                         {dailySource.sources.map((name) => (
                           <td key={name} className="is-num">{fmt(row.values[name])}</td>
                         ))}
-                        <td className="is-num" style={{ fontWeight: 600 }}>{fmt(row.total)}</td>
                       </tr>
                     ))}
                   </tbody>
