@@ -32,6 +32,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -42,6 +43,7 @@ next-env.d.ts
 
 .vercel
 .env*
+!.env.example
 
 # Livestream Google Sheet URL stored after first sync
 /data/livestream-google-sheet.json
@@ -79,6 +81,12 @@ next-env.d.ts
 /tmp-sync-*.json
 /tmp-test-*.mjs
 /scripts/tmp-*
+
+# Supabase to VPS migration artifacts. Dumps can contain customer data.
+/migration/dumps/
+/migration/logs/
+/migration/storage/
+
 /data/tiktok-live-minutes.json
 /data/*.xlsx
 /Order september 1-28
