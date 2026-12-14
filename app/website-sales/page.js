@@ -544,13 +544,6 @@ ${WEBSITE_ANALYSIS_FORMAT}`
         { label: 'Tanggal', key: 'tanggal' },
         { label: 'Brand', key: 'brand' },
         { label: 'Channel', value: (row) => row.channel || CHANNEL },
-        { label: 'Pesanan', key: 'pesanan_masuk' },
-        { label: 'Pesanan batal', key: 'pesanan_batal' },
-        { label: 'Produk', key: 'jumlah_produk_terjual' },
-        { label: 'Cancel Rate', value: (row) => Number(row.cancel_rate || 0) },
-        { label: 'Penjualan Dibatalkan', value: (row) => omzetBatalOf(row) },
-        { label: 'Expired', value: (row) => pesananExpiredOf(row) },
-        { label: 'Omzet Expired', value: (row) => omzetExpiredOf(row) },
         { label: 'Visitors', value: (row) => dailyMetric(row, 'visitors') },
         { label: 'Add to Cart', value: (row) => dailyMetric(row, 'addToCart') },
         { label: 'Checkout', value: (row) => dailyMetric(row, 'checkout') },
@@ -562,6 +555,13 @@ ${WEBSITE_ANALYSIS_FORMAT}`
         { label: 'Traffic Source (Organic)', value: (row) => dailyMetric(row, 'organicSessions') },
         { label: 'Traffic Source (Ads)', value: (row) => dailyMetric(row, 'adsSessions') },
         { label: 'Traffic Source (Social)', value: (row) => dailyMetric(row, 'socialSessions') },
+        { label: 'Pesanan', key: 'pesanan_masuk' },
+        { label: 'Pesanan batal', key: 'pesanan_batal' },
+        { label: 'Produk', key: 'jumlah_produk_terjual' },
+        { label: 'Cancel Rate', value: (row) => Number(row.cancel_rate || 0) },
+        { label: 'Penjualan Dibatalkan', value: (row) => omzetBatalOf(row) },
+        { label: 'Expired', value: (row) => pesananExpiredOf(row) },
+        { label: 'Omzet Expired', value: (row) => omzetExpiredOf(row) },
       ],
       rows: filtered,
     },
@@ -979,10 +979,10 @@ ${WEBSITE_ANALYSIS_FORMAT}`
                   fontSize:12 }}>
                   <thead>
                     <tr>
-                      {['Tanggal','Brand','Channel','Pesanan','Produk',
-                        'Cancel Rate','Penjualan Dibatalkan','Expired','Omzet Expired',
+                      {['Tanggal','Brand','Channel',
                         'Visitors','Add to Cart','Checkout','CO Rate','Purchases','Conv Rate','GMV','AOV',
-                        'Traffic Source (Organic)','Traffic Source (Ads)','Traffic Source (Social)'].map(h => (
+                        'Traffic Source (Organic)','Traffic Source (Ads)','Traffic Source (Social)',
+                        'Pesanan','Produk','Cancel Rate','Penjualan Dibatalkan','Expired','Omzet Expired'].map(h => (
                         <th key={h} style={{ padding:'8px 10px',
                           color:'var(--text-muted)', fontWeight:500, fontSize:11,
                           whiteSpace:'nowrap',
@@ -1006,6 +1006,22 @@ ${WEBSITE_ANALYSIS_FORMAT}`
                             {row.channel || CHANNEL}
                           </span>
                         </td>
+                        <td style={trafficCell}>{dailyText(row, 'visitors', fmt)}</td>
+                        <td style={trafficCell}>{dailyText(row, 'addToCart', fmt)}</td>
+                        <td style={trafficCell}>{dailyText(row, 'checkout', fmt)}</td>
+                        <td style={trafficCell}>{dailyText(row, 'checkoutRate', fmtPct)}</td>
+                        <td style={trafficCell}>{dailyText(row, 'purchases', fmt)}</td>
+                        <td style={trafficCell}>{dailyText(row, 'conversionRate', fmtPct)}</td>
+                        <td style={{ padding:'7px 10px', textAlign:'right',
+                          fontWeight:500, color:'var(--text-primary)', whiteSpace:'nowrap' }}
+                          className="tabular-nums">
+                          {fmtRp(row.omzet)}</td>
+                        <td style={{ padding:'7px 10px', textAlign:'right',
+                          color:'var(--text-secondary)', whiteSpace:'nowrap' }} className="tabular-nums">
+                          {fmtRp(aovOf(row))}</td>
+                        <td style={trafficCell}>{dailyText(row, 'organicSessions', fmt)}</td>
+                        <td style={trafficCell}>{dailyText(row, 'adsSessions', fmt)}</td>
+                        <td style={trafficCell}>{dailyText(row, 'socialSessions', fmt)}</td>
                         <td style={{ padding:'7px 10px', textAlign:'right',
                           color:'var(--text-secondary)' }} className="tabular-nums">{fmt(row.pesanan_masuk)}</td>
                         <td style={{ padding:'7px 10px', textAlign:'right',
@@ -1026,22 +1042,6 @@ ${WEBSITE_ANALYSIS_FORMAT}`
                           color: omzetExpiredOf(row) > 0 ? 'var(--status-negative)' : 'var(--text-secondary)',
                           whiteSpace:'nowrap' }} className="tabular-nums">
                           {fmtRp(omzetExpiredOf(row))}</td>
-                        <td style={trafficCell}>{dailyText(row, 'visitors', fmt)}</td>
-                        <td style={trafficCell}>{dailyText(row, 'addToCart', fmt)}</td>
-                        <td style={trafficCell}>{dailyText(row, 'checkout', fmt)}</td>
-                        <td style={trafficCell}>{dailyText(row, 'checkoutRate', fmtPct)}</td>
-                        <td style={trafficCell}>{dailyText(row, 'purchases', fmt)}</td>
-                        <td style={trafficCell}>{dailyText(row, 'conversionRate', fmtPct)}</td>
-                        <td style={{ padding:'7px 10px', textAlign:'right',
-                          fontWeight:500, color:'var(--text-primary)', whiteSpace:'nowrap' }}
-                          className="tabular-nums">
-                          {fmtRp(row.omzet)}</td>
-                        <td style={{ padding:'7px 10px', textAlign:'right',
-                          color:'var(--text-secondary)', whiteSpace:'nowrap' }} className="tabular-nums">
-                          {fmtRp(aovOf(row))}</td>
-                        <td style={trafficCell}>{dailyText(row, 'organicSessions', fmt)}</td>
-                        <td style={trafficCell}>{dailyText(row, 'adsSessions', fmt)}</td>
-                        <td style={trafficCell}>{dailyText(row, 'socialSessions', fmt)}</td>
                       </tr>
                     ))}
                   </tbody>
