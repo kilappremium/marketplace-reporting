@@ -28,7 +28,7 @@ const CHANNELS = [
 
 const COMPOSITION_COLORS = {
   LiveStreaming: 'var(--chart-shopee)',
-  ShopeeVideo: 'var(--accent-primary)',
+  ShopeeVideo: 'var(--chart-brand)',
   SocialMedia: 'var(--chart-website)',
 }
 

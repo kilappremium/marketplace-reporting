@@ -519,12 +519,12 @@ function Board({ sheet }) {
           border-radius: var(--radius-card);
           overflow: auto;
           max-height: calc(100vh - 280px);
-          scrollbar-color: var(--kilap-purple-soft) var(--kilap-purple-background);
+          scrollbar-color: var(--border) var(--bg-canvas);
         }
         .susi-sheet-scroller::-webkit-scrollbar { width: 10px; height: 10px; }
-        .susi-sheet-scroller::-webkit-scrollbar-track { background: var(--kilap-purple-background); border-radius: 10px; }
-        .susi-sheet-scroller::-webkit-scrollbar-thumb { background: var(--kilap-purple-soft); border-radius: 10px; }
-        .susi-sheet-scroller::-webkit-scrollbar-thumb:hover { background: var(--kilap-purple-accent); }
+        .susi-sheet-scroller::-webkit-scrollbar-track { background: var(--bg-canvas); border-radius: 10px; }
+        .susi-sheet-scroller::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+        .susi-sheet-scroller::-webkit-scrollbar-thumb:hover { background: var(--muted-foreground); }
         .susi-sheet-table {
           width: max-content;
           min-width: 100%;

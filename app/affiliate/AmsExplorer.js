@@ -139,7 +139,7 @@ function affiliateProfileUrl(row) {
 }
 
 function avatarColor(name) {
-  const colors = ['var(--accent-primary)', 'var(--accent-hover)', 'var(--status-positive)', 'var(--status-warning)', 'var(--accent-hover)', 'var(--status-positive)']
+  const colors = ['var(--accent-primary)', 'var(--accent-hover)', 'var(--brand-soft)']
   const value = String(name || '')
   let hash = 0
   for (let i = 0; i < value.length; i += 1) hash = (hash + value.charCodeAt(i)) % colors.length
@@ -193,7 +193,7 @@ function VideoThumb({ row }) {
         alignItems: 'center',
         justifyContent: 'center',
         background: 'linear-gradient(180deg, transparent 45%, rgba(0,0,0,.38))',
-        color: 'var(--primary-foreground)',
+        color: '#FFFFFF',
         fontSize: 11,
         pointerEvents: 'none',
         textShadow: '0 1px 2px rgba(0,0,0,.45)',

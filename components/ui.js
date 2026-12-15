@@ -64,8 +64,8 @@ export const ui = {
 export const CHANNEL_TONE = {
   shopee: { bg: 'var(--accent-soft)', text: 'var(--text-primary)', color: 'var(--chart-shopee)' },
   tiktok: { bg: 'var(--accent-soft)', text: 'var(--text-secondary)', color: 'var(--chart-tiktok)' },
-  meta: { bg: 'var(--accent-soft)', text: 'var(--text-primary)', color: 'var(--accent-primary)' },
-  lazada: { bg: 'var(--accent-soft)', text: 'var(--text-secondary)', color: 'var(--accent-hover)' },
+  meta: { bg: 'var(--accent-soft)', text: 'var(--text-primary)', color: 'var(--chart-brand)' },
+  lazada: { bg: 'var(--accent-soft)', text: 'var(--text-secondary)', color: 'var(--chart-brand-hover)' },
   website: { bg: 'var(--accent-soft)', text: 'var(--text-primary)', color: 'var(--chart-website)' },
 }
 

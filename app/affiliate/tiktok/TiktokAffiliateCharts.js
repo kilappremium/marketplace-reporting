@@ -56,7 +56,7 @@ export function TiktokGmvPie({
           {rows.map((row) => (
             <Cell
               key={row.key}
-              fill={colors[row.key] || 'var(--accent-primary)'}
+              fill={colors[row.key] || 'var(--chart-brand)'}
               stroke="var(--bg-surface)"
               strokeWidth={activeSlice === row.key || selectedKey === row.key ? 2 : 1}
               opacity={!activeSlice || activeSlice === row.key ? 1 : 0.4}

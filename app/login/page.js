@@ -58,7 +58,7 @@ export default function LoginPage() {
   return (
     <div style={{
       minHeight: '100vh',
-      background: 'var(--kilap-purple-background)',
+      background: 'var(--bg-canvas)',
       display: 'flex', alignItems: 'center',
       justifyContent: 'center', padding: 24,
     }}>
@@ -68,10 +68,10 @@ export default function LoginPage() {
         <div style={{ textAlign: 'center', marginBottom: 32 }}>
           <div aria-hidden="true" style={{
             width: 60, height: 60, borderRadius: 16,
-            background: brand.logoUrl ? 'var(--bg-widget)' : 'var(--kilap-purple-primary)',
+            background: brand.logoUrl ? 'var(--bg-widget)' : 'var(--accent-primary)',
             display: 'flex', alignItems: 'center',
             justifyContent: 'center', fontSize: 28,
-            color: brand.logoUrl ? 'var(--accent-primary)' : 'var(--text-inverse)', fontWeight: 600,
+            color: brand.logoUrl ? 'var(--text-accent)' : 'var(--primary-foreground)', fontWeight: 600,
             margin: '0 auto 12px',
             overflow: 'hidden',
             boxShadow: 'none',
@@ -174,8 +174,8 @@ export default function LoginPage() {
               borderRadius: 10, border: 'none',
               background: loading
                 ? 'var(--brand-soft)'
-                : 'var(--kilap-purple-primary)',
-              color: 'var(--text-inverse)', fontSize: 15, fontWeight: 600,
+                : 'var(--accent-primary)',
+              color: 'var(--primary-foreground)', fontSize: 15, fontWeight: 600,
               cursor: loading ? 'default' : 'pointer',
               boxShadow: 'none',
               transition: 'background-color 150ms var(--motion-ease-out), opacity 150ms var(--motion-ease-out)',

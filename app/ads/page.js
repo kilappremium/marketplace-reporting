@@ -1133,9 +1133,9 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
       {(() => {
         const chartData = grafikHarian[activeTab] || []
         const platformColor = {
-          shopee: { gmv: 'var(--chart-shopee)', biaya: 'var(--status-negative)', roas: 'var(--accent-primary)' },
-          tiktok: { gmv: 'var(--chart-tiktok)', biaya: 'var(--status-negative)', roas: 'var(--accent-primary)' },
-          meta:   { gmv: 'var(--accent-primary)', biaya: 'var(--status-negative)', roas: 'var(--chart-website)' },
+          shopee: { gmv: 'var(--chart-shopee)', biaya: 'var(--status-negative)', roas: 'var(--chart-brand)' },
+          tiktok: { gmv: 'var(--chart-tiktok)', biaya: 'var(--status-negative)', roas: 'var(--chart-brand)' },
+          meta:   { gmv: 'var(--chart-brand)', biaya: 'var(--status-negative)', roas: 'var(--chart-website)' },
         }[activeTab]
 
         return (

@@ -74,7 +74,7 @@ export default function ShopeeLiveAuthPage() {
 
   return (
     <div style={{ maxWidth: 600, margin: '40px auto', fontFamily: 'sans-serif', padding: '0 16px' }}>
-      <div style={{ background: '#6C2296', borderRadius: 12, padding: '20px 24px', marginBottom: 24, color: '#fff' }}>
+      <div style={{ background: 'var(--accent-primary)', borderRadius: 12, padding: '20px 24px', marginBottom: 24, color: 'var(--primary-foreground)' }}>
         <p style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>Shopee Livestream API</p>
         <p style={{ margin: 0, fontSize: 13, opacity: 0.8 }}>
           Authorize app Live khusus ke toko. Koneksi penjualan dan Ads tidak diganti.
@@ -91,7 +91,7 @@ export default function ShopeeLiveAuthPage() {
       </div>
 
       {status && (
-        <div style={{ background: '#F3E4FB', border: '1px solid #D9AEF1', borderRadius: 12, padding: '12px 16px', marginBottom: 16, fontSize: 13, color: '#993C1D' }}>
+        <div style={{ background: 'var(--accent-soft)', border: '1px solid var(--border-default)', borderRadius: 12, padding: '12px 16px', marginBottom: 16, fontSize: 13, color: '#993C1D' }}>
           <p style={{ margin: '0 0 4px' }}>
             Partner ID Live: <strong>{status.live_partner_id || '-'}</strong>
           </p>
@@ -120,7 +120,7 @@ export default function ShopeeLiveAuthPage() {
       )}
 
       {step >= 1 && (
-        <div style={{ background: '#fff', border: '1px solid #D9AEF1', borderRadius: 12, padding: 20, marginBottom: 16 }}>
+        <div style={{ background: '#fff', border: '1px solid var(--border-default)', borderRadius: 12, padding: 20, marginBottom: 16 }}>
           <p style={{ margin: '0 0 4px', fontWeight: 600, fontSize: 14, color: '#1A1A1A' }}>
             Langkah 1 — Buat URL otorisasi
           </p>
@@ -128,14 +128,14 @@ export default function ShopeeLiveAuthPage() {
             Pakai Partner ID app Livestream, bukan app penjualan atau Ads.
           </p>
           <button onClick={generateAuthUrl} disabled={loading || step > 1}
-            style={{ padding: '10px 24px', borderRadius: 8, border: 'none', background: step > 1 ? '#E5E7EB' : '#6C2296', color: step > 1 ? '#999' : '#fff', cursor: step > 1 ? 'default' : 'pointer', fontSize: 13, fontWeight: 600 }}>
+            style={{ padding: '10px 24px', borderRadius: 8, border: 'none', background: step > 1 ? '#E5E7EB' : 'var(--accent-primary)', color: step > 1 ? '#999' : 'var(--primary-foreground)', cursor: step > 1 ? 'default' : 'pointer', fontSize: 13, fontWeight: 600 }}>
             {loading && step === 1 ? 'Membuat URL' : step > 1 ? 'URL otorisasi dibuat' : 'Buat URL otorisasi'}
           </button>
         </div>
       )}
 
       {step >= 2 && (
-        <div style={{ background: '#fff', border: '1px solid #D9AEF1', borderRadius: 12, padding: 20, marginBottom: 16 }}>
+        <div style={{ background: '#fff', border: '1px solid var(--border-default)', borderRadius: 12, padding: 20, marginBottom: 16 }}>
           <p style={{ margin: '0 0 4px', fontWeight: 600, fontSize: 14, color: '#1A1A1A' }}>
             Langkah 2 — Login akun seller, lalu Authorize
           </p>
@@ -149,7 +149,7 @@ export default function ShopeeLiveAuthPage() {
           {shopAuthUrl ? (
             <div>
               <a href={shopAuthUrl} rel="noreferrer"
-                style={{ fontSize: 13, color: '#6C2296', fontWeight: 600 }}>
+                style={{ fontSize: 13, color: 'var(--text-accent)', fontWeight: 600 }}>
                 Atau Authorize via Shop OAuth
               </a>
             </div>
@@ -158,7 +158,7 @@ export default function ShopeeLiveAuthPage() {
       )}
 
       {step >= 3 && !result && (
-        <div style={{ background: '#fff', border: '1px solid #D9AEF1', borderRadius: 12, padding: 20, marginBottom: 16 }}>
+        <div style={{ background: '#fff', border: '1px solid var(--border-default)', borderRadius: 12, padding: 20, marginBottom: 16 }}>
           <p style={{ margin: '0 0 4px', fontWeight: 600, fontSize: 14, color: '#1A1A1A' }}>
             Langkah 3 — Menyimpan koneksi Live
           </p>

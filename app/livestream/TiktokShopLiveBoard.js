@@ -776,7 +776,7 @@ export default function TiktokShopLiveBoard() {
                               <span style={{
                                 fontSize: 11,
                                 fontWeight: 600,
-                                color: 'var(--primary-foreground)',
+                                color: '#FFFFFF',
                                 background: 'var(--status-negative)',
                                 borderRadius: 8,
                                 padding: '1px 6px',

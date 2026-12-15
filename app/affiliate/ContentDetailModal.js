@@ -28,7 +28,7 @@ function profileUrl(row) {
 }
 
 function avatarColor(name) {
-  const colors = ['var(--accent-primary)', 'var(--accent-hover)', 'var(--status-positive)', 'var(--status-warning)', 'var(--accent-hover)', 'var(--status-positive)']
+  const colors = ['var(--accent-primary)', 'var(--accent-hover)', 'var(--brand-soft)']
   const value = String(name || '')
   let hash = 0
   for (let i = 0; i < value.length; i += 1) hash = (hash + value.charCodeAt(i)) % colors.length
@@ -102,7 +102,7 @@ function Preview({ row }) {
   const label = row.channel === 'Instagram' ? 'IG' : row.channel === 'Facebook' ? 'f' : row.channel === 'LiveStreaming' ? 'LIVE' : '▶'
   return (
     <div className="content-detail-preview" style={{
-      background: 'var(--kilap-purple-dark)',
+      background: '#111110',
       position: 'relative',
       display: 'flex',
       alignItems: 'center',
@@ -122,8 +122,8 @@ function Preview({ row }) {
           width: '100%',
           height: '100%',
           minHeight: 480,
-          background: 'var(--kilap-purple-dark)',
-          color: 'var(--primary-foreground)',
+          background: '#111110',
+          color: '#F5F3EE',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
@@ -164,7 +164,7 @@ function Preview({ row }) {
           height: 54,
           borderRadius: '50%',
           background: 'rgba(0,0,0,.45)',
-          color: 'var(--primary-foreground)',
+          color: '#FFFFFF',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',

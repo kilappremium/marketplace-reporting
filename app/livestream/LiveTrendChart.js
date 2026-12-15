@@ -83,7 +83,7 @@ export default function LiveTrendChart({
             {...chartLineProps(1)}
             yAxisId="durasi"
             dataKey="durasi"
-            stroke="var(--accent-primary)"
+            stroke="var(--chart-brand)"
             strokeOpacity={dim('durasi')}
             hide={Boolean(hidden.durasi)}
           />

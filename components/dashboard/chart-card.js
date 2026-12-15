@@ -45,7 +45,7 @@ export function ChartHairline({ points, x, y, width, height }) {
         y1={start.y}
         x2={end.x}
         y2={end.y}
-        stroke="var(--accent-primary)"
+        stroke="var(--chart-brand)"
         strokeWidth={1}
         pointerEvents="none"
       />
@@ -59,7 +59,7 @@ export function ChartHairline({ points, x, y, width, height }) {
         y={y}
         width={width}
         height={height}
-        fill="color-mix(in srgb, var(--accent-primary) 14%, transparent)"
+        fill="color-mix(in srgb, var(--chart-brand) 14%, transparent)"
         pointerEvents="none"
       />
     )
@@ -109,7 +109,7 @@ export function ChartTooltip({
             <li key={String(key)} className="chart-tooltip-row">
               <span
                 className="chart-tooltip-swatch"
-                style={{ background: item.color || item.fill || item.stroke || 'var(--accent-primary)' }}
+                style={{ background: item.color || item.fill || item.stroke || 'var(--chart-brand)' }}
               />
               <span className="chart-tooltip-name">{name}</span>
               <span className="chart-tooltip-value">{value}</span>

@@ -99,7 +99,7 @@ export function AmsCompositionPie({ composition = [], colors = {} }) {
           strokeWidth={2}
         >
           {composition.map((row) => (
-            <Cell key={row.id} fill={colors[row.id] || 'var(--accent-hover)'} cursor="pointer" />
+            <Cell key={row.id} fill={colors[row.id] || 'var(--chart-brand-hover)'} cursor="pointer" />
           ))}
         </Pie>
         <Tooltip {...CHART_TOOLTIP_PROPS} content={<CompositionTooltip />} />

@@ -101,7 +101,7 @@ export default function TiktokKomunikasiPage() {
             </div>
             {row.unread > 0 ? (
               <span style={{
-                minWidth: 22, height: 22, borderRadius: 99, background: '#FE2C55', color: 'var(--primary-foreground)',
+                minWidth: 22, height: 22, borderRadius: 99, background: '#FE2C55', color: '#FFFFFF',
                 fontSize: 11, fontWeight: 600, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                 padding: '0 6px',
               }}>{row.unread}</span>

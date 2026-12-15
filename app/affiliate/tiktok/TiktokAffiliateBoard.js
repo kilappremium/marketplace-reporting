@@ -33,13 +33,13 @@ const TiktokGmvTrend = dynamic(
 )
 
 const COLLAB_COLORS = {
-  open: 'var(--accent-primary)',
+  open: 'var(--chart-brand)',
   target: '#3B82F6',
   partner: '#A855F7',
 }
 
 const CONTENT_COLORS = {
-  VIDEO: 'var(--accent-primary)',
+  VIDEO: 'var(--chart-brand)',
   LIVE: '#3B82F6',
   LINKSHARE: '#F59E0B',
   SHOP: '#A855F7',
@@ -711,7 +711,7 @@ export function TiktokAffiliatePage({ mode = 'performa' } = {}) {
           </p>
           <a href="/tiktok-shop-auth" style={{
             display: 'inline-block', padding: '10px 18px', borderRadius: 8,
-            background: '#FE2C55', color: 'var(--primary-foreground)', fontWeight: 600, fontSize: 13,
+            background: '#FE2C55', color: '#FFFFFF', fontWeight: 600, fontSize: 13,
             textDecoration: 'none',
           }}>
             Hubungkan TikTok Shop
