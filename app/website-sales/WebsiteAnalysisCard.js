@@ -1,68 +1,160 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 import AskAiPanel from '../../components/AskAiPanel'
-import { reportAnalysisFormat } from '../../lib/ai/reportFormat'
+import { FilterInlineField } from '../../components/dashboard/filter-toolbar'
 
-export const WEBSITE_ANALYSIS_FORMAT = reportAnalysisFormat({
-  reportName: 'Website',
-  highlight: 'Cakup traffic, konversi, GMV bersama AOV dan produk terjual, serta pesanan expired/cancel.',
-  issue: 'Hitung drop-off checkout ke konversi dan ATC ke checkout dari data. Konversi = jumlah pesanan fulfilled, sama dengan daftar pesanan. AOV = total omzet dibagi angka konversi itu. Kartu Sessions = total sesi Visitors over time Shopify, human dan bot. Add to cart rate, checkout rate, dan CVR dibagi sesi itu. Add to cart dan checkout = sesi human. Ongkir, metode bayar, atau form checkout boleh disebut sebagai hal yang perlu dicek, bukan sebagai fakta.',
-})
+function todayWib() {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' })
+}
 
-export default function WebsiteAnalysisCard({
-  contextKey = '',
-  subtitle = '',
-  disabled = false,
-  buildPrompt,
-}) {
-  const [aiLoading, setAiLoading] = useState(false)
-  const [aiText, setAiText] = useState('')
-  const [aiError, setAiError] = useState('')
+function addDays(iso, days) {
+  const d = new Date(`${iso}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + days)
+  return d.toISOString().slice(0, 10)
+}
+
+/** Running week (Monday to today) vs the previous Monday–Sunday week. */
+function defaultPeriods() {
+  const today = todayWib()
+  const sinceMonday = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7
+  const curStart = addDays(today, -sinceMonday)
+  return { curStart, curEnd: today, prevStart: addDays(curStart, -7), prevEnd: addDays(curStart, -1) }
+}
+
+const FIELDS = [
+  ['curStart', 'curEnd', 'Periode ini'],
+  ['prevStart', 'prevEnd', 'Pembanding'],
+]
+
+const markdownComponents = {
+  table: (props) => (
+    <div className="ask-ai-table-wrap">
+      <table {...props} />
+    </div>
+  ),
+}
+
+function savedLabel(createdAt) {
+  if (!createdAt) return 'Hasil tersimpan'
+  const when = new Date(createdAt).toLocaleString('id-ID', {
+    timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+  })
+  return `Hasil tersimpan · ${when}`
+}
+
+export default function WebsiteAnalysisCard({ subtitle = '', disabled = false }) {
+  const [periods, setPeriods] = useState(defaultPeriods)
+  const [loading, setLoading] = useState(false)
+  const [result, setResult] = useState(null)
+  const [error, setError] = useState('')
+  const [copied, setCopied] = useState(false)
   const requestId = useRef(0)
+  const today = todayWib()
 
-  useEffect(() => {
+  function updatePeriod(key, value) {
     requestId.current += 1
-    setAiText('')
-    setAiError('')
-    setAiLoading(false)
-  }, [contextKey])
+    setPeriods((prev) => ({ ...prev, [key]: value }))
+    setResult(null)
+    setError('')
+    setLoading(false)
+  }
 
-  async function generateAI() {
-    if (disabled || aiLoading) return
-    const prompt = buildPrompt?.()
-    if (!prompt) {
-      setAiError('Data periode ini belum siap')
-      return
-    }
+  async function generate(force = false) {
+    if (disabled || loading) return
     const id = ++requestId.current
-    setAiLoading(true)
-    setAiError('')
+    setLoading(true)
+    setError('')
+    setCopied(false)
     try {
-      const res = await fetch('/api/ai-analysis', {
+      const res = await fetch('/api/analysis', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt, max_tokens: 4096 }),
+        body: JSON.stringify({ ...periods, force }),
       })
-      const json = await res.json()
+      const json = await res.json().catch(() => ({}))
       if (id !== requestId.current) return
-      if (json.error) throw new Error(json.error)
-      setAiText(json.text || '')
+      if (!res.ok || json.error) throw new Error(json.error || `Gagal membuat analisis (${res.status}).`)
+      setResult({ text: json.result || '', cached: Boolean(json.cached), createdAt: json.createdAt || null })
     } catch (err) {
       if (id !== requestId.current) return
-      setAiError(err.message || 'Gagal memuat analisis')
+      setError(err.message || 'Gagal membuat analisis.')
     }
-    if (id === requestId.current) setAiLoading(false)
+    if (id === requestId.current) setLoading(false)
+  }
+
+  async function copyResult() {
+    if (!result?.text) return
+    try {
+      await navigator.clipboard.writeText(result.text)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 2000)
+    } catch {
+      setError('Gagal menyalin. Salin manual dari kotak hasil.')
+    }
   }
 
   return (
     <AskAiPanel
       title="Analisis website"
       subtitle={subtitle}
-      report={aiText}
-      reportLoading={aiLoading}
-      reportError={aiError}
-      onGenerate={generateAI}
+      report={result?.text || ''}
+      reportContent={result?.text ? (
+        <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+          {result.text}
+        </ReactMarkdown>
+      ) : null}
+      reportLoading={loading}
+      reportError={error}
+      onGenerate={() => generate(false)}
       generateDisabled={disabled}
-    />
+      generateLabel={loading ? 'Menganalisa' : 'Buat analisis'}
+      copied={copied}
+      onCopy={copyResult}
+    >
+      <div className="ask-ai-extra ask-ai-period">
+        {FIELDS.map(([startKey, endKey, label]) => (
+          <div key={startKey} className="ask-ai-period-group">
+            <span className="filter-date-prefix">{label}</span>
+            <FilterInlineField id={`ai-${startKey}`}>
+              <input
+                id={`ai-${startKey}`}
+                type="date"
+                value={periods[startKey]}
+                max={periods[endKey] || today}
+                aria-label={`${label} mulai`}
+                disabled={loading}
+                onChange={(e) => updatePeriod(startKey, e.target.value)}
+              />
+            </FilterInlineField>
+            <span className="filter-date-dash" aria-hidden="true">—</span>
+            <FilterInlineField id={`ai-${endKey}`}>
+              <input
+                id={`ai-${endKey}`}
+                type="date"
+                value={periods[endKey]}
+                min={periods[startKey]}
+                max={today}
+                aria-label={`${label} akhir`}
+                disabled={loading}
+                onChange={(e) => updatePeriod(endKey, e.target.value)}
+              />
+            </FilterInlineField>
+          </div>
+        ))}
+      </div>
+
+      {loading ? <p className="ask-ai-pending">Claude sedang menganalisa… (30–60 detik)</p> : null}
+
+      {result?.cached && !loading ? (
+        <div className="ask-ai-chat-bar ask-ai-cached">
+          <span className="ask-ai-chat-meta">{savedLabel(result.createdAt)}</span>
+          <button type="button" className="ask-ai-text-btn" onClick={() => generate(true)} disabled={disabled}>
+            Analisa ulang
+          </button>
+        </div>
+      ) : null}
+    </AskAiPanel>
   )
 }

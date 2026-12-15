@@ -20,6 +20,9 @@ export default function AskAiPanel({
   extraOpen = false,
   onToggleExtra,
   report = '',
+  reportContent = null,
+  generateLabel = '',
+  children = null,
   reportLoading = false,
   reportError = '',
   onGenerate,
@@ -87,16 +90,20 @@ export default function AskAiPanel({
             onClick={onGenerate}
             disabled={reportLoading || generateDisabled}
           >
-            {reportLoading ? 'Menyusun' : report ? 'Perbarui' : 'Buat analisis'}
+            {generateLabel || (reportLoading ? 'Menyusun' : report ? 'Perbarui' : 'Buat analisis')}
           </button>
         </div>
       </header>
 
       {extra && extraOpen ? <div className="ask-ai-extra">{extra}</div> : null}
 
+      {children}
+
       {reportError ? <p className="ask-ai-error">{reportError}</p> : null}
 
-      {report ? (
+      {report && reportContent ? (
+        <div className="ask-ai-report ask-ai-markdown">{reportContent}</div>
+      ) : report ? (
         <div
           className="ask-ai-report"
           dangerouslySetInnerHTML={{ __html: analysisToHtml(report) }}

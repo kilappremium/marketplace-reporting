@@ -12,7 +12,7 @@ import { KpiStage, PageHeader, SectionCard, ui } from '../../components/ui'
 import { FilterInlineField, FilterToolbar, FilterToolbarRow } from '../../components/dashboard/filter-toolbar'
 import { toastClass, toastText } from '../../components/dashboard/toast'
 import WebsiteReportTabs from './WebsiteReportTabs'
-import WebsiteAnalysisCard, { WEBSITE_ANALYSIS_FORMAT } from './WebsiteAnalysisCard'
+import WebsiteAnalysisCard from './WebsiteAnalysisCard'
 import { ArrowDown, ArrowUp, Link2, Minus } from 'lucide-react'
 import { cachedFetchJson } from '../../lib/clientQueryCache'
 import { fetchShopifyPenjualan, peekShopifyPenjualan } from '../../lib/penjualanHarianQuery'
@@ -424,87 +424,6 @@ export default function WebsiteSalesPage() {
     (shopifySkuPrev?.products || []).map((row) => [productTitleKey(row.title), row])
   )
 
-  const pctText = (n) => (n === undefined || n === null || Number.isNaN(Number(n)) ? '—' : `${Number(n).toFixed(1)}%`)
-  function buildSalesPrompt() {
-    const days = [...filtered].sort((a, b) => String(a.tanggal || '').localeCompare(String(b.tanggal || '')))
-    const dayLines = days.map((row) => [
-      row.tanggal,
-      Math.trunc(Number(row.omzet) || 0),
-      Number(row.pesanan_masuk) || 0,
-      Number(row.jumlah_produk_terjual) || 0,
-      pesananExpiredOf(row),
-      Number(row.pesanan_batal) || 0,
-    ].join('\t')).join('\n')
-    const products = (shopifySales?.products || []).slice(0, 8).map((row) => {
-      const take = productTakeRate(row.net, productNetTotal)
-      const asli = productPriceOriginal(row)
-      const diskon = productPriceDiscounted(row)
-      const prev = prevProductByTitle.get(productTitleKey(row.title))
-      const trend = skuNetTrend(row.net, prev)
-      return `${row.title}: net ${fmtRp(row.net)}, harga asli ${asli == null ? '-' : fmtRp(asli)}, harga diskon ${diskon == null ? '-' : fmtRp(diskon)}, take rate ${take == null ? '-' : fmtPct(take)}, pesanan ${fmt(row.orders)}, qty ${fmt(row.items)}, vs bulan lalu ${trend.dir}${trend.pct == null ? '' : ` ${trend.pct.toFixed(1)}%`}`
-    }).join('\n')
-    const belumFulfilled = Math.max(0, seluruhPesanan - pesananMasuk - pesananExpired - pesananBatal)
-    const produkPerPesanan = seluruhPesanan > 0 ? (produkTerjual / seluruhPesanan).toFixed(1) : '0'
-    const atcToCheckout = addToCart > 0 ? (checkout / addToCart) * 100 : 0
-    const checkoutToConv = checkout > 0 ? (konversi / checkout) * 100 : 0
-    const referrerLines = (shopifySales?.referrers || []).slice(0, 8).map((row) => {
-      const prev = (shopifyPrev?.referrers || []).find((item) => item.name === row.name && item.source === row.source)
-      return `${row.source || '-'}\t${row.name}\t${row.bucket || '-'}\t${Number(row.sessions) || 0}\t${Number(prev?.sessions) || 0}`
-    }).join('\n')
-    const revenueLines = (shopifySales?.revenueByReferrer || []).slice(0, 8).map((row) => {
-      const prev = (shopifyPrev?.revenueByReferrer || []).find((item) => item.name === row.name)
-      return `${row.name}\t${Math.round(Number(row.revenue) || 0)}\t${Number(row.orders) || 0}\t${Math.round(Number(prev?.revenue) || 0)}\t${Number(prev?.orders) || 0}`
-    }).join('\n')
-    const landingLines = (shopifySales?.landingPages || []).slice(0, 8).map((row) => (
-      `${row.referrer}\t${row.path}\t${Number(row.sessions) || 0}`
-    )).join('\n')
-    return `Analisis performa website Shopify berikut dalam Bahasa Indonesia. Satu analisis ini mencakup sales, funnel, dan traffic. Jangan mengarang spend atau ROI.
-
-Periode: ${periodeLabel}
-Pembanding jumlah hari yang sama: ${compareLabel || 'tidak ada'}
-Brand: ${filterBrand || 'Semua Brand'}
-GMV = omzet pesanan Fulfilled, tanggal order WIB. Konversi = jumlah pesanan fulfilled, sama dengan daftar pesanan. CVR = konversi ÷ sesi. AOV = total omzet ÷ konversi. Sesi = total sessions pada Visitors over time Shopify, human dan bot. Add to cart rate = add to cart ÷ sesi. Checkout rate = checkout ÷ sesi. Add to cart dan checkout = sesi human. Sessions by referrer = sesi human dan bot, dikelompokkan referrer_source dan referrer_name. Organic = sesi Google. Ads = sesi Facebook. Social = sesi Instagram.
-
-Funnel dan penjualan
-- Sesi: ${sessionNum(sessions)} (sebelumnya ${fmt(prevSessions)}, growth ${pctText(sessionGrowth(sessions, prevSessions))})
-- Organic: ${fmt(funnel?.organicSessions)} sesi (sebelumnya ${fmt(prevFunnel?.organicSessions)}, growth ${pctText(sessionGrowth(funnel?.organicSessions, prevFunnel?.organicSessions))})
-- Ads: ${fmt(funnel?.adsSessions)} sesi (sebelumnya ${fmt(prevFunnel?.adsSessions)}, growth ${pctText(sessionGrowth(funnel?.adsSessions, prevFunnel?.adsSessions))})
-- Social: ${fmt(funnel?.socialSessions)} sesi (sebelumnya ${fmt(prevFunnel?.socialSessions)}, growth ${pctText(sessionGrowth(funnel?.socialSessions, prevFunnel?.socialSessions))})
-- Add to Cart: ${sessionNum(addToCart)} (sebelumnya ${fmt(prevAddToCart)}, growth ${pctText(sessionGrowth(addToCart, prevAddToCart))})
-- Add to Cart Rate: ${sessionPct(addToCartRate)} (sebelumnya ${fmtPct(prevAddToCartRate)}, growth ${pctText(sessionGrowth(addToCartRate, prevAddToCartRate))})
-- Checkout: ${sessionNum(checkout)} (sebelumnya ${fmt(prevCheckout)}, growth ${pctText(sessionGrowth(checkout, prevCheckout))})
-- Checkout Rate: ${sessionPct(checkoutRate)} (sebelumnya ${fmtPct(prevCheckoutRate)}, growth ${pctText(sessionGrowth(checkoutRate, prevCheckoutRate))})
-- ATC ke Checkout: ${fmtPct(atcToCheckout)}
-- Konversi: ${fmt(konversi)} pesanan fulfilled (sebelumnya ${fmt(prevKonversi)}, growth ${pctText(growthPct(konversi, prevKonversi))})
-- Checkout ke Konversi: ${fmtPct(checkoutToConv)}
-- CVR: ${sessionPct(cvr)} (sebelumnya ${fmtPct(prevCvr)}, growth ${pctText(sessions > 0 && prevSessions > 0 ? growthPct(cvr, prevCvr) : undefined)})
-- GMV: ${fmtRp(totalGmv)} (sebelumnya ${fmtRp(prevGmv)}, growth ${pctText(growthPct(totalGmv, prevGmv))})
-- AOV: ${fmtRp(Math.round(aovOrder))} (total omzet ÷ ${fmt(konversi)} pesanan fulfilled; sebelumnya ${fmtRp(Math.round(prevAov))} ÷ ${fmt(prevKonversi)}, growth ${pctText(growthPct(aovOrder, prevAov))})
-- Produk Terjual: ${fmt(produkTerjual)} (sebelumnya ${fmt(prevProduk)}, growth ${pctText(growthPct(produkTerjual, prevProduk))})
-- Produk per seluruh pesanan: ${produkPerPesanan}
-- Pesanan fulfilled: ${fmt(pesananMasuk)} (sebelumnya ${fmt(prevPesanan)})
-- Seluruh pesanan: ${fmt(seluruhPesanan)} (fulfilled ${fmt(pesananMasuk)}, expired ${fmt(pesananExpired)}, batal ${fmt(pesananBatal)}, belum fulfilled ${fmt(belumFulfilled)})
-- Expired/Cancel: ${fmt(expiredCancel)} (${fmt(pesananExpired)} expired, ${fmt(pesananBatal)} batal; sebelumnya ${fmt(prevExpiredCancel)})
-
-Produk teratas:
-${products || '-'}
-
-Harian: tanggal, omzet, pesanan fulfilled, produk, expired, batal
-${dayLines || '-'}
-
-Referrer sesi: sumber, nama, kelompok, sessions, sessions sebelumnya
-${referrerLines || '-'}
-
-Revenue source by referrer, net sales fulfilled: nama, omzet, pesanan, omzet sebelumnya, pesanan sebelumnya
-${revenueLines || '-'}
-
-Landing page: referrer, halaman masuk, sessions
-${landingLines || '-'}
-Total sessions: ${fmt(funnel?.sessions)}
-
-${WEBSITE_ANALYSIS_FORMAT}`
-  }
-
   const exportSheets = [
     {
       name: 'Ringkasan',
@@ -784,10 +703,8 @@ ${WEBSITE_ANALYSIS_FORMAT}`
       </FilterToolbar>
 
       <WebsiteAnalysisCard
-        contextKey={`${activeRange.start}|${activeRange.end}|${filterBrand}`}
-        subtitle={`${periodeLabel}${compareLabel ? ` · vs ${compareLabel}` : ''}${filterBrand ? ` · ${filterBrand}` : ''}`}
+        subtitle="Semua brand · angka dari Shopify dan penjualan website"
         disabled={loading}
-        buildPrompt={buildSalesPrompt}
       />
 
       {loading ? (
