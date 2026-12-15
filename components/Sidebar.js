@@ -34,7 +34,7 @@ function submenuLogo(sub) {
 
 const MENU = [
   {
-    group: 'Overview',
+    group: 'Ringkasan',
     items: [
       { label: 'Dashboard utama', href: '/penjualan', icon: Wallet },
     ],

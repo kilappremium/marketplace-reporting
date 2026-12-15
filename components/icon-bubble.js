@@ -1,9 +1,9 @@
-const STROKE = 1.75
+const STROKE = 1.5
 
 const SIZE = {
   kpi: 16,
-  nav: 18,
-  page: 20,
+  nav: 16,
+  page: 16,
 }
 
 export function KilapIcon({ icon: Icon, tone = 'kpi', className }) {

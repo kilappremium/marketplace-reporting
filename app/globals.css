@@ -876,11 +876,11 @@ input[readonly] {
 
 .page-enter {
   min-width: 0;
-  animation: pageEnter var(--motion-duration-enter, 320ms) var(--motion-ease) both;
+  animation: pageEnter 180ms var(--motion-ease) both;
 }
 
 @keyframes pageEnter {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
@@ -936,7 +936,7 @@ button:focus-visible {
 .widget-card,
 .card,
 .metric-card {
-  transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+  transition: box-shadow 180ms ease, border-color 180ms ease, background-color 180ms ease;
 }
 
 .kpi-card:not(.kpi-plain):hover,
@@ -970,20 +970,11 @@ button:focus-visible {
   to { opacity: 1; transform: translateY(-50%); }
 }
 
-.kpi-grid > :nth-child(2) .kpi-card,
-.kpi-grid > :nth-child(2).kpi-card { animation-delay: 50ms; }
-.kpi-grid > :nth-child(3) .kpi-card,
-.kpi-grid > :nth-child(3).kpi-card { animation-delay: 100ms; }
-.kpi-grid > :nth-child(4) .kpi-card,
-.kpi-grid > :nth-child(4).kpi-card { animation-delay: 150ms; }
-.kpi-grid > :nth-child(5) .kpi-card,
-.kpi-grid > :nth-child(5).kpi-card { animation-delay: 200ms; }
-.kpi-grid > :nth-child(6) .kpi-card,
-.kpi-grid > :nth-child(6).kpi-card { animation-delay: 250ms; }
-.kpi-grid > :nth-child(7) .kpi-card,
-.kpi-grid > :nth-child(7).kpi-card { animation-delay: 300ms; }
-.kpi-grid > :nth-child(n+8) .kpi-card,
-.kpi-grid > :nth-child(n+8).kpi-card { animation-delay: 340ms; }
+.kpi-grid > .kpi-card,
+.kpi-grid > :nth-child(n) .kpi-card {
+  animation: none;
+  animation-delay: 0s;
+}
 
 .kpi-stage {
   display: flex;
@@ -1208,7 +1199,7 @@ button:focus-visible {
 }
 
 .empty-enter {
-  animation: pageEnter 320ms var(--motion-ease);
+  animation: pageEnter 180ms var(--motion-ease);
 }
 
 .overlay-enter {
@@ -3189,7 +3180,7 @@ kbd.keycap,
 }
 
 @keyframes pageEnter {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
@@ -3214,7 +3205,7 @@ kbd.keycap,
 }
 
 .page-enter {
-  animation: pageEnter var(--motion-duration-enter, 320ms) var(--motion-ease) both;
+  animation: pageEnter 180ms var(--motion-ease) both;
   pointer-events: auto;
 }
 
@@ -5361,6 +5352,10 @@ button:active:not(:disabled),
   overflow: visible;
 }
 
+.app-main .kpi-grid-lead > :first-child {
+  grid-column: span 2;
+}
+
 .app-main .kpi-grid > *,
 .app-main .kpi-grid-4 > *,
 .app-main .sales-existing > * {
@@ -5501,6 +5496,9 @@ button:active:not(:disabled),
   .app-main .kpi-grid > :last-child:nth-child(odd),
   .app-main .kpi-grid-4 > :last-child:nth-child(odd),
   .app-main .sales-existing > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .app-main .kpi-grid-lead > :first-child {
     grid-column: 1 / -1;
   }
 }
@@ -6985,7 +6983,7 @@ html.dark[data-profile-accent="contrast"] {
   }
 }
 
-/* KPI widgets: equal 4-col tiles */
+/* KPI widgets: lead tile is wider, the rest stay compact */
 .app-main .kpi-grid .dash-kpi.kpi-tile,
 .app-main .kpi-grid-4 .dash-kpi.kpi-tile,
 .kpi-grid .dash-kpi.kpi-tile,
@@ -7507,7 +7505,7 @@ a.creator-name:hover { text-decoration: underline; }
 .kpi-tile-value,
 .kpi-lead-value,
 .hero-kpi-metric-value {
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
@@ -7518,10 +7516,10 @@ a.creator-name:hover { text-decoration: underline; }
 }
 
 .sidebar-group-label {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--muted-foreground);
 }
 
