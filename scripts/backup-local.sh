@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Nightly local backup: appdb (pg_dump custom format) + the app's data/ folder.
+# Nightly local backup: appdb (pg_dump custom format) + data/ and the local storage gateway files.
 # Keeps the last 14 days in /var/backups/marketplace-reporting. Runs as root from cron.
 set -euo pipefail
 
 APP_DIR=/var/www/marketplace-reporting
+STORAGE_DIR=/var/lib/marketplace-reporting/storage
 DEST=/var/backups/marketplace-reporting
 KEEP_DAYS=14
 STAMP=$(date +%F_%H%M)
@@ -19,7 +20,7 @@ runuser -u postgres -- pg_dump --format=custom --compress=6 appdb > "$db_file.pa
 pg_restore --list "$db_file.part" > /dev/null
 mv "$db_file.part" "$db_file"
 
-tar -czf "$data_file.part" -C "$APP_DIR" data
+tar -czf "$data_file.part" -C / "${APP_DIR#/}/data" "${STORAGE_DIR#/}"
 tar -tzf "$data_file.part" > /dev/null
 mv "$data_file.part" "$data_file"
 
