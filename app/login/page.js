@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
+import Image from 'next/image'
 import { Eye, EyeOff } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 
@@ -20,7 +21,7 @@ export default function LoginPage() {
   const [loading, setLoading]   = useState(false)
   const [error, setError]       = useState('')
   const [showPass, setShowPass] = useState(false)
-  const [brand, setBrand] = useState({ name: 'KILAP', tagline: 'Marketplace Reporting', logoUrl: '' })
+  const [brand, setBrand] = useState({ name: 'KILAP', tagline: 'Marketplace Reporting' })
 
   useEffect(() => {
     fetch('/api/branding', { cache: 'no-store' })
@@ -30,7 +31,6 @@ export default function LoginPage() {
         setBrand({
           name: json.name,
           tagline: json.tagline || 'Marketplace Reporting',
-          logoUrl: json.logoUrl || '',
         })
       })
       .catch(() => {})
@@ -66,19 +66,9 @@ export default function LoginPage() {
         width: '100%', maxWidth: 420,
       }}>
         <div style={{ textAlign: 'center', marginBottom: 32 }}>
-          <div aria-hidden="true" style={{
-            width: 60, height: 60, borderRadius: 16,
-            background: brand.logoUrl ? 'var(--bg-widget)' : 'var(--accent-primary)',
-            display: 'flex', alignItems: 'center',
-            justifyContent: 'center', fontSize: 28,
-            color: brand.logoUrl ? 'var(--text-accent)' : 'var(--primary-foreground)', fontWeight: 600,
-            margin: '0 auto 12px',
-            overflow: 'hidden',
-            boxShadow: 'none',
-          }}>
-            {brand.logoUrl ? (
-              <img src={brand.logoUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-            ) : brand.name.charAt(0)}
+          <div aria-hidden="true" style={{ width: 160, margin: '0 auto 16px' }}>
+            <Image src="/brand/kilap-logo-dark.png" alt="" width={160} height={164} priority className="brand-variant-light" />
+            <Image src="/brand/kilap-logo-cream.png" alt="" width={160} height={164} priority className="brand-variant-dark" />
           </div>
           <p style={{ margin: 0, fontSize: 22, fontWeight: 600,
             color: 'var(--text-primary)' }}>{brand.name}</p>
@@ -173,7 +163,7 @@ export default function LoginPage() {
               width: '100%', padding: '12px 0',
               borderRadius: 10, border: 'none',
               background: loading
-                ? 'var(--brand-soft)'
+                ? 'var(--primary-hover)'
                 : 'var(--accent-primary)',
               color: 'var(--primary-foreground)', fontSize: 15, fontWeight: 600,
               cursor: loading ? 'default' : 'pointer',

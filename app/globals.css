@@ -42,7 +42,7 @@
   --text-primary: #1A1A1A;
   --text-secondary: #57534B;
   --text-muted: #6B675E;
-  --text-accent: #8A6A1E;
+  --text-accent: #6E6028;
   --text-inverse: #FFFFFF;
   --status-success: #0A7A00;
   --status-success-bg: #E7F3E6;
@@ -66,7 +66,7 @@
   --glass-data: #FFFFFF;
   --sheet-fill: var(--kilap-surface);
   --kilap-purple-mid: #B09AEC;
-  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --sidebar-width: 280px;
   --sidebar-collapsed: 64px;
   --topbar-height: 64px;
@@ -107,24 +107,24 @@
   --popover: var(--kilap-surface);
   --popover-foreground: var(--text-primary);
   --primary: var(--accent-primary);
-  --primary-foreground: #1A1A1A;
+  --primary-foreground: #EBE4BE;
   --secondary: var(--bg-elevated);
   --secondary-foreground: var(--text-secondary);
   --muted: var(--bg-subtle);
   --muted-foreground: var(--text-muted);
   --accent: var(--accent-soft);
-  --accent-foreground: var(--text-accent);
+  --accent-foreground: var(--text-primary);
   --destructive: var(--status-danger);
   --destructive-foreground: var(--text-inverse);
   --border: var(--widget-border);
   --input: var(--widget-border);
-  --ring: var(--accent-primary);
+  --ring: var(--brand-text);
   --success: var(--status-success);
   --warning: var(--status-warning);
   --info: var(--status-info);
   --danger: var(--status-danger);
   --brand-accent: var(--accent-primary);
-  --brand-soft: #D9BC6E;
+  --brand-soft: #F1ECD3;
   --brand-ink: var(--text-primary);
   --sidebar: var(--sidebar-bg);
 
@@ -152,8 +152,8 @@
   --bg-surface: var(--kilap-surface);
   --bg-elevated: #F1EFE8;
   --bg-subtle: #F1EFE8;
-  --bg-hover: rgba(184, 151, 58, 0.08);
-  --bg-active: rgba(184, 151, 58, 0.14);
+  --bg-hover: rgba(26, 26, 26, 0.04);
+  --bg-active: rgba(26, 26, 26, 0.08);
   --bg-overlay: rgba(26, 26, 26, 0.46);
   --bg-page: var(--bg-canvas);
   --bg-widget: var(--bg-surface);
@@ -162,14 +162,15 @@
   --border-default: var(--widget-border);
   --border-strong: #D6D1C5;
 
-  --accent-primary: #B8973A;
-  --accent-hover: #A6852F;
+  --accent-primary: #1A1A1A;
+  --accent-hover: #2E2D29;
   --primary-hover: var(--accent-hover);
-  --accent-soft: rgba(184, 151, 58, 0.12);
+  --brand-text: #6E6028;
+  --accent-soft: #F1ECD3;
   --accent-gradient: var(--accent-primary);
   --accent-gradient-soft: var(--accent-soft);
-  --accent-ring: rgba(184, 151, 58, 0.35);
-  --border-focus: var(--accent-primary);
+  --accent-ring: rgba(110, 96, 40, 0.35);
+  --border-focus: var(--ring);
 
   --status-positive: var(--status-success);
   --status-positive-bg: var(--status-success-bg);
@@ -180,8 +181,8 @@
   --sidebar-border: #E7E4DC;
   --sidebar-fg: #1A1A1A;
   --sidebar-item-hover: rgba(26, 26, 26, 0.04);
-  --sidebar-item-active-bg: rgba(184, 151, 58, 0.12);
-  --sidebar-item-active-text: #8A6A1E;
+  --sidebar-item-active-bg: var(--accent-soft);
+  --sidebar-item-active-text: var(--accent-foreground);
   --channel-tiktok-bg: #2A2E4B;
 
   --chart-shopee: #EE4D2D;
@@ -226,17 +227,17 @@
   --card: var(--bg-surface);
   --card-foreground: var(--text-primary);
   --primary: var(--accent-primary);
-  --primary-foreground: #1A1A1A;
+  --primary-foreground: #EBE4BE;
   --secondary: var(--bg-elevated);
   --secondary-foreground: var(--text-secondary);
   --muted: var(--bg-subtle);
   --muted-foreground: var(--text-muted);
   --accent: var(--accent-soft);
-  --accent-foreground: var(--text-accent);
+  --accent-foreground: var(--text-primary);
   --border: var(--border-default);
   --input: var(--border-default);
-  --ring: var(--accent-primary);
-  --text-accent: #8A6A1E;
+  --ring: var(--brand-text);
+  --text-accent: #6E6028;
   color-scheme: light;
   /* PHASE1-TOKENS-END */
 }
@@ -260,16 +261,17 @@
   --text-secondary: #C9C4B9;
   --text-muted: #A39E93;
   --text-inverse: #111110;
-  --text-accent: #D9BC6E;
+  --text-accent: #EBE4BE;
 
-  --accent-primary: #C9A54A;
-  --accent-hover: #D9BC6E;
+  --accent-primary: #EBE4BE;
+  --accent-hover: #F4EFD6;
   --primary-hover: var(--accent-hover);
-  --accent-soft: rgba(201, 165, 74, 0.14);
+  --brand-text: #EBE4BE;
+  --accent-soft: rgba(235, 228, 190, 0.10);
   --accent-gradient: var(--accent-primary);
   --accent-gradient-soft: var(--accent-soft);
-  --accent-ring: rgba(201, 165, 74, 0.5);
-  --border-focus: var(--accent-primary);
+  --accent-ring: rgba(235, 228, 190, 0.45);
+  --border-focus: var(--ring);
 
   --status-positive: color-mix(in srgb, #46A783 80%, #FFFFFF);
   --status-positive-bg: rgba(70, 167, 131, 0.16);
@@ -283,8 +285,8 @@
   --sidebar-border: #2E2C27;
   --sidebar-fg: #F5F3EE;
   --sidebar-item-hover: rgba(245, 243, 238, 0.05);
-  --sidebar-item-active-bg: rgba(201, 165, 74, 0.14);
-  --sidebar-item-active-text: #D9BC6E;
+  --sidebar-item-active-bg: var(--accent-soft);
+  --sidebar-item-active-text: var(--accent-foreground);
   --channel-tiktok-bg: #0E0F11;
 
   --chart-shopee: #EE4D2D;
@@ -316,10 +318,10 @@
   --muted: var(--bg-subtle);
   --muted-foreground: var(--text-muted);
   --accent: var(--accent-soft);
-  --accent-foreground: var(--text-accent);
+  --accent-foreground: #EBE4BE;
   --border: var(--border-default);
   --input: var(--border-default);
-  --ring: var(--accent-primary);
+  --ring: #EBE4BE;
   --kilap-purple-background: var(--bg-canvas);
   --kilap-surface: var(--bg-surface);
   --widget-border: var(--border-default);
@@ -332,7 +334,7 @@
   --sidebar: var(--sidebar-bg);
   --brand-ink: var(--text-primary);
   --brand-accent: var(--accent-primary);
-  --brand-soft: #D9BC6E;
+  --brand-soft: #F4EFD6;
   --sheet-fill: var(--bg-elevated);
   --destructive: var(--status-danger);
   --destructive-foreground: #FFFFFF;
@@ -360,7 +362,7 @@ html {
 }
 
 body {
-  font-family: var(--font-inter, var(--font-sans));
+  font-family: var(--font-sans);
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
   min-height: 100%;
@@ -421,7 +423,7 @@ svg.lucide {
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--accent-primary) 30%, transparent);
+  background: rgba(235, 228, 190, 0.35);
   color: var(--text-primary);
 }
 
@@ -1657,6 +1659,8 @@ textarea:focus-visible {
   --color-accent-primary: var(--accent-primary);
   --color-accent-hover: var(--accent-hover);
   --color-accent-soft: var(--accent-soft);
+  --color-primary-hover: var(--primary-hover);
+  --color-brand-text: var(--brand-text);
   --color-status-positive: var(--status-positive);
   --color-status-negative: var(--status-negative);
   --color-sidebar: var(--sidebar-bg);
@@ -2770,8 +2774,8 @@ kbd.keycap,
 
 .filter-seg.is-active {
   background: var(--accent-soft);
-  color: var(--text-accent);
-  border-color: color-mix(in srgb, var(--accent-primary) 35%, transparent);
+  color: var(--accent-foreground);
+  border-color: color-mix(in srgb, var(--brand-text) 35%, transparent);
   box-shadow: none;
   font-weight: 500;
 }
@@ -2800,8 +2804,8 @@ kbd.keycap,
 
 .channel-seg .filter-seg.is-active {
   background: var(--accent-soft);
-  color: var(--text-accent);
-  border-color: color-mix(in srgb, var(--accent-primary) 35%, transparent);
+  color: var(--accent-foreground);
+  border-color: color-mix(in srgb, var(--brand-text) 35%, transparent);
   box-shadow: none;
 }
 
@@ -4947,8 +4951,8 @@ button:active:not(:disabled),
 
 .dark .app-main .filter-seg.is-active {
   background: var(--accent-soft);
-  color: var(--text-accent);
-  border-color: color-mix(in srgb, var(--accent-primary) 35%, transparent);
+  color: var(--accent-foreground);
+  border-color: color-mix(in srgb, var(--brand-text) 35%, transparent);
 }
 
 .dark .app-main .filter-toolbar input,
@@ -5556,23 +5560,23 @@ button:active:not(:disabled),
 }
 
 html[data-profile-accent="soft"] {
-  --bg-elevated: color-mix(in srgb, #B8973A 10%, #FFFFFF);
-  --accent-soft: color-mix(in srgb, #B8973A 10%, #FFFFFF);
+  --bg-elevated: color-mix(in srgb, #EBE4BE 35%, #FFFFFF);
+  --accent-soft: color-mix(in srgb, #EBE4BE 35%, #FFFFFF);
 }
 
 html[data-profile-accent="contrast"] {
   --text-muted: var(--text-secondary);
-  --border-default: color-mix(in srgb, #B8973A 28%, #FFFFFF);
+  --border-default: color-mix(in srgb, #6E6028 28%, #FFFFFF);
 }
 
 html.dark[data-profile-accent="soft"] {
-  --bg-elevated: color-mix(in srgb, #C9A54A 14%, #1A1916);
-  --accent-soft: color-mix(in srgb, #C9A54A 14%, #1A1916);
+  --bg-elevated: color-mix(in srgb, #EBE4BE 10%, #1A1916);
+  --accent-soft: color-mix(in srgb, #EBE4BE 10%, #1A1916);
 }
 
 html.dark[data-profile-accent="contrast"] {
   --text-muted: var(--text-secondary);
-  --border-default: color-mix(in srgb, #C9A54A 32%, #1A1916);
+  --border-default: color-mix(in srgb, #EBE4BE 28%, #1A1916);
 }
 
 .topbar-who {
@@ -5660,8 +5664,8 @@ html.dark[data-profile-accent="contrast"] {
 
 .sidebar-brand-mark.is-white {
   background: #FFFFFF;
-  color: #8A6A1E;
-  border: 1px solid color-mix(in srgb, #FFFFFF 70%, #B8973A);
+  color: #6E6028;
+  border: 1px solid color-mix(in srgb, #FFFFFF 70%, #6E6028);
   overflow: hidden;
   padding: 0;
 }
@@ -5724,7 +5728,7 @@ html.dark[data-profile-accent="contrast"] {
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0;
-  color: #8A6A1E;
+  color: #6E6028;
 }
 
 .maintenance-title {
@@ -5747,7 +5751,7 @@ html.dark[data-profile-accent="contrast"] {
   margin: 18px 0 0;
   font-size: 13px;
   font-weight: 600;
-  color: #8A6A1E;
+  color: #6E6028;
 }
 
 /* SIDEBAR-SURFACE
@@ -6030,8 +6034,8 @@ html.dark[data-profile-accent="contrast"] {
 .filter-seg.is-active,
 .channel-seg .filter-seg.is-active {
   background: var(--accent-soft);
-  color: var(--text-accent);
-  border-color: color-mix(in srgb, var(--accent-primary) 35%, transparent);
+  color: var(--accent-foreground);
+  border-color: color-mix(in srgb, var(--brand-text) 35%, transparent);
   box-shadow: none;
   font-weight: 500;
 }
@@ -6039,8 +6043,8 @@ html.dark[data-profile-accent="contrast"] {
 .filter-seg.is-active:hover,
 .channel-seg .filter-seg.is-active:hover {
   background: var(--accent-soft);
-  color: var(--text-accent);
-  border-color: color-mix(in srgb, var(--accent-primary) 35%, transparent);
+  color: var(--accent-foreground);
+  border-color: color-mix(in srgb, var(--brand-text) 35%, transparent);
 }
 
 .export-menu-trigger,
@@ -6222,7 +6226,7 @@ html.dark[data-profile-accent="contrast"] {
   bottom: 8px;
   width: 2px;
   border-radius: var(--radius-full);
-  background: var(--accent-primary);
+  background: var(--brand-text);
 }
 
 .app-sidebar .nav-item.is-active .nav-glyph,
@@ -7379,3 +7383,86 @@ a.creator-name:hover { text-decoration: underline; }
 }
 
 .creator-table-scroll { container-type: inline-size; }
+
+/* TYPOGRAPHY — Plus Jakarta Sans scale */
+.app-topbar-title {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.app-topbar-sub {
+  font-weight: 400;
+  letter-spacing: normal;
+  color: var(--muted-foreground);
+}
+
+.widget-title,
+.ds-table-head .widget-title,
+.chart-card-title {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.kpi-tile-label,
+.kpi-lead-label {
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--muted-foreground);
+}
+
+.kpi-tile-value,
+.kpi-lead-value,
+.hero-kpi-metric-value {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.trend-pill {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.sidebar-group-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+/* Brand marks: both theme variants render, CSS hides one so reloads never flash. */
+.brand-variant-dark {
+  display: none;
+}
+
+.dark .brand-variant-light {
+  display: none;
+}
+
+.dark .brand-variant-dark {
+  display: block;
+}
+
+.sidebar-brand-shield {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+}
+
+.sidebar-brand-shield img {
+  width: 32px;
+  height: 32px;
+}
+
+.sidebar-brand .sidebar-brand-name {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+}
+
+.sidebar-brand .sidebar-brand-sub {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}

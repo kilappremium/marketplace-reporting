@@ -355,7 +355,7 @@ function Board({ sheet }) {
   }
 
   return (
-    <div className="ds-page" style={{ maxWidth: sheet === 'paid_con' ? 1100 : '100%', margin: '0 auto', padding: '4px 4px 48px', fontFamily: 'sans-serif', color: 'var(--text-primary)' }}>
+    <div className="ds-page" style={{ maxWidth: sheet === 'paid_con' ? 1100 : '100%', margin: '0 auto', padding: '4px 4px 48px', fontFamily: 'inherit', color: 'var(--text-primary)' }}>
       <SusiNav activeSheet={sheet} />
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, alignItems: 'flex-end', marginBottom: 18, flexWrap: 'wrap' }}>
         <div>

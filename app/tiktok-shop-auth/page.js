@@ -98,7 +98,7 @@ export default function TiktokShopAuthPage() {
   const redirectUri = status?.redirect_uri || 'https://reporting.kilappremium.com/tiktok-shop-auth'
 
   return (
-    <div style={{ maxWidth: 640, margin: '40px auto', fontFamily: 'sans-serif', padding: '0 16px' }}>
+    <div style={{ maxWidth: 640, margin: '40px auto', fontFamily: 'inherit', padding: '0 16px' }}>
       <div style={{ background: '#111827', borderRadius: 12, padding: '20px 24px', marginBottom: 24, color: '#fff' }}>
         <p style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>TikTok Shop</p>
         <p style={{ margin: '6px 0 0', fontSize: 13, opacity: 0.85 }}>
