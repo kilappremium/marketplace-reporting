@@ -10,6 +10,7 @@ import {
 import ExportButtons, { SUMMARY_COLUMNS, summaryRow } from '../../components/ExportButtons'
 import { DataReveal, KpiStage, LoadingState, PageHeader, SectionCard, ui } from '../../components/ui'
 import { FilterInlineField, FilterPill, FilterSegGroup, FilterToolbar, FilterToolbarRow } from '../../components/dashboard/filter-toolbar'
+import { useUndo } from '../../components/undo-toast'
 import { toastClass, toastText } from '../../components/dashboard/toast'
 import WebsiteReportTabs from './WebsiteReportTabs'
 import WebsiteAnalysisCard from './WebsiteAnalysisCard'
@@ -225,6 +226,7 @@ export default function WebsiteSalesPage() {
   const [shopifyPrev, setShopifyPrev] = useState(null)
   const [shopifySkuPrev, setShopifySkuPrev] = useState(null)
   const [rangeReady, setRangeReady] = useState(false)
+  const { push: pushUndo } = useUndo()
 
   useEffect(() => {
     fetchAll()
@@ -672,12 +674,22 @@ export default function WebsiteSalesPage() {
                 type="button"
                 className="filter-toolbar-ghost"
                 onClick={() => {
+                  const snap = { filterStart, filterEnd, filterBrand }
                   const start = previousMonthStartIso(todayWib())
                   const end = todayWib()
                   setFilterStart(start)
                   setFilterEnd(end)
                   setFilterBrand('')
                   writeDashboardDates(start, end)
+                  pushUndo({
+                    label: 'Filter direset',
+                    restore: () => {
+                      setFilterStart(snap.filterStart)
+                      setFilterEnd(snap.filterEnd)
+                      setFilterBrand(snap.filterBrand)
+                      writeDashboardDates(snap.filterStart, snap.filterEnd)
+                    },
+                  })
                 }}
               >
                 Reset

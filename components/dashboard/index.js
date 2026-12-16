@@ -3,7 +3,7 @@ export { SubtleNumberDisplay } from './subtle-number'
 export { ChartCard, ChartSkeleton, CHART_GRID, CHART_TICK, CHART_TOOLTIP_STYLE, useChartSeries } from './chart-card'
 export { GmvContribution } from './gmv-contribution'
 export { chartColorOf } from './channel-style'
-export { FilterToolbar, FilterToolbarRow, FilterCluster, ChannelSegment, FilterInlineField, FilterSegGroup, FilterPill } from './filter-toolbar'
+export { FilterToolbar, FilterToolbarRow, FilterCluster, ChannelSegment, FilterInlineField, FilterSegGroup, FilterPill, FilterChip, FilterChipBar } from './filter-toolbar'
 export {
   TableScroll,
   TableSkeleton,

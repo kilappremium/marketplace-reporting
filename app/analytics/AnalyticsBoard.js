@@ -33,6 +33,7 @@ import {
   writeDashboardDates,
 } from '../../lib/dashboard/dateFilter'
 import { cachedFetchJson } from '../../lib/clientQueryCache'
+import { useUndo } from '../../components/undo-toast'
 
 const fmtRp  = n => 'Rp ' + (Number(n)||0).toLocaleString('id-ID')
 const fmt    = n => (Number(n)||0).toLocaleString('id-ID')
@@ -97,6 +98,7 @@ export default function AnalyticsBoard({ lockedChannel = 'Shopee', refreshKey = 
   const [rowLimit, setRowLimit] = useState('100')
   const [shopMetrics, setShopMetrics] = useState(null)
   const [prevShopMetrics, setPrevShopMetrics] = useState(null)
+  const { push: pushUndo } = useUndo()
 
   useEffect(() => {
     const stored = readDashboardDatesFromUrl() || readDashboardDates()
@@ -433,10 +435,22 @@ export default function AnalyticsBoard({ lockedChannel = 'Shopee', refreshKey = 
 
         {(filterStart || filterEnd || filterBrand || filterPesanan !== DEFAULT_SELLER_CENTRE_FILTER) && (
           <button onClick={() => {
+            const snap = { filterStart, filterEnd, filterBrand, filterPesanan }
             setFilterStart(''); setFilterEnd('')
             setFilterBrand('')
             setFilterPesanan(DEFAULT_SELLER_CENTRE_FILTER)
             clearDashboardDates()
+            pushUndo({
+              label: 'Filter direset',
+              restore: () => {
+                setFilterStart(snap.filterStart)
+                setFilterEnd(snap.filterEnd)
+                setFilterBrand(snap.filterBrand)
+                setFilterPesanan(snap.filterPesanan)
+                if (snap.filterStart && snap.filterEnd) writeDashboardDates(snap.filterStart, snap.filterEnd)
+                else clearDashboardDates()
+              },
+            })
           }}
             className="filter-toolbar-ghost">
             Reset

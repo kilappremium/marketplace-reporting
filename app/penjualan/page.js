@@ -38,7 +38,8 @@ import { MotionRow, useRankHighlight } from '../../components/motion-row'
 import { ChartSkeleton, useChartSeries } from '../../components/dashboard/chart-card'
 import { GmvContribution } from '../../components/dashboard/gmv-contribution'
 import { CardContent, CardHeader, DashboardCard, DataTableCard } from '../../components/dashboard/shell'
-import { ChannelSegment, FilterSegGroup, FilterToolbar, FilterToolbarRow } from '../../components/dashboard/filter-toolbar'
+import { ChannelSegment, FilterChip, FilterChipBar, FilterSegGroup, FilterToolbar, FilterToolbarRow } from '../../components/dashboard/filter-toolbar'
+import { useUndo } from '../../components/undo-toast'
 import { TableScroll } from '../../components/dashboard/data-table'
 import {
   Button,
@@ -164,6 +165,37 @@ export default function DashboardPage() {
   const [aiStart, setAiStart]         = useState('')
   const [aiEnd, setAiEnd]             = useState('')
   const [aiOpen, setAiOpen]           = useState(false)
+  const { push: pushUndo } = useUndo()
+
+  function snapshotFilters() {
+    return {
+      filterStart,
+      filterEnd,
+      filterBrand,
+      filterChannel,
+      filterPesanan,
+      showMoreFilters,
+      aiStart,
+      aiEnd,
+      aiText,
+      aiError,
+    }
+  }
+
+  function restoreFilters(snap) {
+    setFilterStart(snap.filterStart)
+    setFilterEnd(snap.filterEnd)
+    setFilterBrand(snap.filterBrand)
+    setFilterChannel(snap.filterChannel)
+    setFilterPesanan(snap.filterPesanan)
+    setShowMoreFilters(snap.showMoreFilters)
+    setAiStart(snap.aiStart)
+    setAiEnd(snap.aiEnd)
+    setAiText(snap.aiText)
+    setAiError(snap.aiError)
+    if (snap.filterStart && snap.filterEnd) writeDashboardDates(snap.filterStart, snap.filterEnd)
+    else clearDashboardDates()
+  }
 
   const fetchAll = useCallback(async ({ force = false } = {}) => {
     const cachedSales = peekPenjualanHarian()
@@ -960,15 +992,20 @@ ${reportAnalysisFormat({
                 </div>
               )}
             </ExpandingShell>
-            {(filterStart || filterEnd || extraFilterCount > 0) && (
+            {(filterStart || filterEnd || extraFilterCount > 0 || filterChannel) && (
               <FilterPill
                 onClick={() => {
+                  const snap = snapshotFilters()
                   setFilterStart(''); setFilterEnd('')
                   setFilterBrand(''); setFilterChannel('')
                   setFilterPesanan(DEFAULT_SELLER_CENTRE_FILTER)
                   setShowMoreFilters(false)
                   clearDashboardDates()
                   setAiStart(''); setAiEnd(''); setAiText(''); setAiError('')
+                  pushUndo({
+                    label: 'Filter direset',
+                    restore: () => restoreFilters(snap),
+                  })
                 }}
               >
                 Reset
@@ -1067,6 +1104,56 @@ ${reportAnalysisFormat({
           </ChannelSegment>
         </FilterToolbarRow>
       </FilterToolbar>
+      {(filterBrand || filterChannel || filterPesanan !== DEFAULT_SELLER_CENTRE_FILTER) ? (
+        <FilterChipBar>
+          {filterChannel ? (
+            <FilterChip
+              key="chip-channel"
+              id="chip-channel"
+              label={channelMetaOf(filterChannel).label}
+              onRemove={() => {
+                const snap = snapshotFilters()
+                setFilterChannel('')
+                pushUndo({
+                  label: `Filter ${channelMetaOf(filterChannel).label} dihapus`,
+                  restore: () => restoreFilters(snap),
+                })
+              }}
+            />
+          ) : null}
+          {filterBrand ? (
+            <FilterChip
+              key="chip-brand"
+              id="chip-brand"
+              label={filterBrand}
+              onRemove={() => {
+                const snap = snapshotFilters()
+                setFilterBrand('')
+                pushUndo({
+                  label: `Filter ${filterBrand} dihapus`,
+                  restore: () => restoreFilters(snap),
+                })
+              }}
+            />
+          ) : null}
+          {filterPesanan !== DEFAULT_SELLER_CENTRE_FILTER ? (
+            <FilterChip
+              key="chip-pesanan"
+              id="chip-pesanan"
+              label={SELLER_CENTRE_ORDER_FILTERS.find((item) => item.id === filterPesanan)?.label || filterPesanan}
+              onRemove={() => {
+                const snap = snapshotFilters()
+                const label = SELLER_CENTRE_ORDER_FILTERS.find((item) => item.id === filterPesanan)?.label || filterPesanan
+                setFilterPesanan(DEFAULT_SELLER_CENTRE_FILTER)
+                pushUndo({
+                  label: `Filter ${label} dihapus`,
+                  restore: () => restoreFilters(snap),
+                })
+              }}
+            />
+          ) : null}
+        </FilterChipBar>
+      ) : null}
 
       {aiWidget}
 

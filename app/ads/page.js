@@ -7,6 +7,7 @@ import { previousComparisonRange, rangeDayCount } from '../../lib/marketplace/pe
 import ExportButtons, { SUMMARY_COLUMNS, summaryRow } from '../../components/ExportButtons'
 import { DataReveal, KpiStage, LoadingState, rowAction, tdStyle, thStyle, ui } from '../../components/ui'
 import { ChannelSegment, FilterInlineField, FilterPill, FilterSegGroup, FilterToolbar, FilterToolbarRow } from '../../components/dashboard/filter-toolbar'
+import { useUndo } from '../../components/undo-toast'
 import { toastClass } from '../../components/dashboard/toast'
 import { ChartSkeleton, useChartSeries } from '../../components/dashboard/chart-card'
 import {
@@ -371,6 +372,7 @@ export default function AdsPage() {
   const [adsAuthStatus, setAdsAuthStatus] = useState(null)
   const [filterStart, setFilterStart] = useState(firstDayOfMonth)
   const [filterEnd, setFilterEnd] = useState(lastDayOfMonth)
+  const { push: pushUndo } = useUndo()
   const BARIS_PER_HALAMAN = 10
 
   useEffect(() => {
@@ -949,7 +951,20 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
               <button
                 type="button"
                 className="filter-toolbar-ghost"
-                onClick={() => { setFilterStart(firstDayOfMonth); setFilterEnd(lastDayOfMonth); setFilterJenisShopee('semua') }}
+                onClick={() => {
+                  const snap = { filterStart, filterEnd, filterJenisShopee }
+                  setFilterStart(firstDayOfMonth)
+                  setFilterEnd(lastDayOfMonth)
+                  setFilterJenisShopee('semua')
+                  pushUndo({
+                    label: 'Filter direset',
+                    restore: () => {
+                      setFilterStart(snap.filterStart)
+                      setFilterEnd(snap.filterEnd)
+                      setFilterJenisShopee(snap.filterJenisShopee)
+                    },
+                  })
+                }}
               >
                 Reset
               </button>

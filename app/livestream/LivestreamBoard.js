@@ -23,6 +23,7 @@ import ExportButtons, { SUMMARY_COLUMNS, summaryRow } from '../../components/Exp
 import { computeLiveMetrics, growthPct, LIVE_DAILY_COLUMNS, liveDailyRows } from '../../lib/liveMetrics'
 import { DataReveal, LoadingState, rowAction } from '../../components/ui'
 import { FilterInlineField, FilterPill, FilterSegGroup, FilterToolbar, FilterToolbarRow } from '../../components/dashboard/filter-toolbar'
+import { useUndo } from '../../components/undo-toast'
 import { ChartSkeleton, useChartSeries } from '../../components/dashboard/chart-card'
 
 const LiveTrendChart = dynamic(
@@ -181,6 +182,7 @@ export default function LivestreamBoard({ lockedPlatform = 'Shopee' }) {
   const [filterStart, setFilterStart]       = useState(() => lockedPlatform === 'Shopee' ? firstOfWibMonth() : '')
   const [filterEnd, setFilterEnd]           = useState(() => lockedPlatform === 'Shopee' ? wibIsoDate(0) : '')
   const [livePeriod, setLivePeriod]         = useState(lockedPlatform === 'Shopee' ? 'month' : '')
+  const { push: pushUndo } = useUndo()
 
   // Pagination
   const [halamanHost, setHalamanHost] = useState(1)
@@ -1119,10 +1121,22 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
               type="button"
               className="filter-toolbar-ghost"
               onClick={() => {
+                const snap = { filterHost, filterBrand, filterSesi, filterStart, filterEnd, livePeriod }
                 setFilterHost(''); setFilterBrand('')
                 setFilterSesi('')
                 if (isShopee) applyLivePeriod('month')
                 else { setFilterStart(''); setFilterEnd('') }
+                pushUndo({
+                  label: 'Filter direset',
+                  restore: () => {
+                    setFilterHost(snap.filterHost)
+                    setFilterBrand(snap.filterBrand)
+                    setFilterSesi(snap.filterSesi)
+                    setFilterStart(snap.filterStart)
+                    setFilterEnd(snap.filterEnd)
+                    setLivePeriod(snap.livePeriod)
+                  },
+                })
               }}
             >
               Reset

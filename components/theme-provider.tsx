@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { MotionConfig } from 'motion/react'
 import { ThemeProvider as NextThemesProvider } from 'next-themes'
+import { UndoProvider } from './undo-toast'
 
 export function ThemeProvider({
   children,
@@ -17,7 +18,9 @@ export function ThemeProvider({
       scriptProps={{ suppressHydrationWarning: true }}
       {...props}
     >
-      <MotionConfig reducedMotion="user">{children}</MotionConfig>
+      <MotionConfig reducedMotion="user">
+        <UndoProvider>{children}</UndoProvider>
+      </MotionConfig>
     </NextThemesProvider>
   )
 }

@@ -1,6 +1,9 @@
 'use client'
 
-import { TabGroup, FilterPill } from '../motion-ui'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { X } from 'lucide-react'
+import { TabGroup, FilterPill, PRESSABLE_CLASS } from '../motion-ui'
+import { spring } from '../../lib/motion'
 
 export { FilterPill }
 
@@ -46,6 +49,40 @@ export function ChannelSegment({ children, label = 'Channel', group = 'channel' 
         {children}
       </div>
     </TabGroup>
+  )
+}
+
+export function FilterChipBar({ children }) {
+  return (
+    <div className="filter-chip-bar">
+      <AnimatePresence initial={false} mode="popLayout">
+        {children}
+      </AnimatePresence>
+    </div>
+  )
+}
+
+export function FilterChip({ id, label, onRemove }) {
+  const reduced = useReducedMotion()
+  return (
+    <motion.span
+      layout={!reduced}
+      className="filter-chip"
+      initial={reduced ? false : { opacity: 0, scale: 0.96 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
+      transition={spring.snappy}
+    >
+      <span className="filter-chip-label">{label}</span>
+      <button
+        type="button"
+        className={`filter-chip-x ${PRESSABLE_CLASS}`}
+        aria-label={`Hapus filter ${label}`}
+        onClick={onRemove}
+      >
+        <X size={12} strokeWidth={2.2} />
+      </button>
+    </motion.span>
   )
 }
 

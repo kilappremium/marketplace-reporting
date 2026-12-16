@@ -32,6 +32,7 @@ import LiveMetricsPanel from './LiveMetricsPanel'
 import ExportButtons, { SUMMARY_COLUMNS, summaryRow } from '../../components/ExportButtons'
 import { DataReveal, LoadingState, ui } from '../../components/ui'
 import { FilterInlineField, FilterPill, FilterSegGroup, FilterToolbar, FilterToolbarRow } from '../../components/dashboard/filter-toolbar'
+import { useUndo } from '../../components/undo-toast'
 import { previousComparisonRange, rangeDayCount } from '../../lib/marketplace/pengunjungPeriode'
 
 const PLATFORM = 'TikTok Shop'
@@ -205,6 +206,7 @@ export default function TiktokShopLiveBoard() {
   const [minuteSeries, setMinuteSeries] = useState(null)
   const [minuteState, setMinuteState] = useState('loading')
   const [sessionPage, setSessionPage] = useState(1)
+  const { push: pushUndo } = useUndo()
 
   function applyPeriod(nextPeriod) {
     setPeriod(nextPeriod)
@@ -639,11 +641,24 @@ export default function TiktokShopLiveBoard() {
               type="button"
               className="filter-toolbar-ghost"
               onClick={() => {
+                const snap = { filterHost, filterAccount, filterShift, filterSession, filterStart, filterEnd, period }
                 setFilterHost('')
                 setFilterAccount('')
                 setFilterShift('')
                 setFilterSession('')
                 applyPeriod('month')
+                pushUndo({
+                  label: 'Filter direset',
+                  restore: () => {
+                    setFilterHost(snap.filterHost)
+                    setFilterAccount(snap.filterAccount)
+                    setFilterShift(snap.filterShift)
+                    setFilterSession(snap.filterSession)
+                    setPeriod(snap.period)
+                    setFilterStart(snap.filterStart)
+                    setFilterEnd(snap.filterEnd)
+                  },
+                })
               }}
             >
               Reset
