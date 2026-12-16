@@ -6,6 +6,7 @@ import { motion } from 'motion/react'
 import { Monitor, Moon, Sun } from 'lucide-react'
 import { pressProps, spring } from '@/lib/motion'
 import { PRESSABLE_CLASS } from '@/components/motion-ui'
+import { applyThemeWithTransition } from '@/lib/theme-transition'
 
 const OPTIONS = [
   { value: 'light', label: 'Terang', Icon: Sun },
@@ -36,7 +37,10 @@ export function ThemeSwitcher() {
             className={`theme-switcher-btn ${PRESSABLE_CLASS}`}
             aria-label={label}
             aria-pressed={pressed}
-            onClick={() => setTheme(value)}
+            onClick={(event) => {
+              if (theme === value) return
+              applyThemeWithTransition(setTheme, value, event)
+            }}
             {...pressProps('icon')}
           >
             {pressed ? (

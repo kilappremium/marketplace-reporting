@@ -44,7 +44,7 @@ export function DateField({ id, label, className, ...props }) {
   )
 }
 
-export function FilterSelect({ id, label, children, ...props }) {
+export function FilterSelect({ id, label, children, ref, ...props }) {
   return (
     <div className="flex items-center gap-2">
       <Label htmlFor={id} className="whitespace-nowrap text-xs font-semibold text-muted-foreground">
@@ -52,6 +52,7 @@ export function FilterSelect({ id, label, children, ...props }) {
       </Label>
       <select
         id={id}
+        ref={ref}
         className="h-9 rounded-[var(--radius-md)] border border-input bg-card px-3 text-xs text-foreground"
         {...props}
       >

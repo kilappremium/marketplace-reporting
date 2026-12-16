@@ -70,7 +70,7 @@ export default function AskAiPanel({
 
   const generateIcon = reportLoading ? Loader2 : succeeded ? Check : Sparkles
   const generateIconKey = reportLoading ? 'spin' : succeeded ? 'ok' : 'idle'
-  const generateText = generateLabel || (reportLoading ? 'Menyusun' : succeeded ? 'Selesai' : report ? 'Perbarui' : 'Buat analisis')
+  const generateText = generateLabel || (reportLoading ? 'Mengantre…' : succeeded ? 'Selesai' : report ? 'Perbarui' : 'Buat analisis')
 
   return (
     <section className={`widget-card widget-card-static ask-ai ${className}`.trim()}>
@@ -117,10 +117,12 @@ export default function AskAiPanel({
           ) : null}
           <motion.button
             type="button"
+            layout
             className={`ask-ai-btn ask-ai-btn-primary ${PRESSABLE_CLASS}`}
             onClick={onGenerate}
             disabled={generateBusy}
-            {...(generateBusy ? {} : pressProps('button'))}
+            whileTap={generateBusy ? undefined : { scale: 0.97, transition: spring.snappy }}
+            transition={{ layout: spring.smooth, default: spring.bouncy }}
           >
             <MorphIcon
               icon={generateIcon}

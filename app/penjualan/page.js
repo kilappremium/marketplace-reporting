@@ -56,6 +56,7 @@ import {
   X,
 } from 'lucide-react'
 import { MorphIcon } from '../../components/motion-ui'
+import { ExpandingItem, ExpandingShell } from '../../components/expanding-shell'
 import scDailyLock from '../../data/sc-daily-lock.json'
 import {
   lastDayOfMonth,
@@ -908,18 +909,57 @@ ${reportAnalysisFormat({
             </FilterSegGroup>
           </div>
           <div className="filter-toolbar-actions">
-            <FilterPill
-              active={showMoreFilters || extraFilterCount > 0}
-              onClick={() => setShowMoreFilters((open) => !open)}
+            <ExpandingShell
+              open={showMoreFilters}
+              onClose={() => setShowMoreFilters(false)}
+              layoutId="penjualan-filter"
+              trigger={(
+                <FilterPill
+                  active={showMoreFilters || extraFilterCount > 0}
+                  onClick={() => setShowMoreFilters(true)}
+                >
+                  <MorphIcon
+                    icon={extraFilterCount > 0 ? X : SlidersHorizontal}
+                    iconKey={extraFilterCount > 0 ? 'close' : 'filter'}
+                    size={13}
+                  />
+                  Filter
+                  {extraFilterCount > 0 ? ` (${extraFilterCount})` : ''}
+                </FilterPill>
+              )}
             >
-              <MorphIcon
-                icon={showMoreFilters || extraFilterCount > 0 ? X : SlidersHorizontal}
-                iconKey={showMoreFilters || extraFilterCount > 0 ? 'close' : 'filter'}
-                size={13}
-              />
-              Filter
-              {extraFilterCount > 0 ? ` (${extraFilterCount})` : ''}
-            </FilterPill>
+              {(firstRef) => (
+                <div className="expanding-panel-body filter-expand-body">
+                  <p className="expanding-panel-title">Filter</p>
+                  <ExpandingItem index={0}>
+                    <FilterSelect
+                      id="dashboard-brand"
+                      label="Brand"
+                      value={filterBrand}
+                      onChange={(e) => setFilterBrand(e.target.value)}
+                      ref={firstRef}
+                    >
+                      <option value="">Semua brand</option>
+                      {brandOptions.map((brand) => <option key={brand} value={brand}>{brand}</option>)}
+                    </FilterSelect>
+                  </ExpandingItem>
+                  {(!filterChannel || filterChannel === 'Shopee') ? (
+                    <ExpandingItem index={1}>
+                      <FilterSelect
+                        id="dashboard-pesanan"
+                        label="Pesanan Shopee"
+                        value={filterPesanan}
+                        onChange={(e) => setFilterPesanan(e.target.value)}
+                      >
+                        {SELLER_CENTRE_ORDER_FILTERS.map((item) => (
+                          <option key={item.id} value={item.id}>{item.label}</option>
+                        ))}
+                      </FilterSelect>
+                    </ExpandingItem>
+                  ) : null}
+                </div>
+              )}
+            </ExpandingShell>
             {(filterStart || filterEnd || extraFilterCount > 0) && (
               <FilterPill
                 onClick={() => {
@@ -1027,22 +1067,6 @@ ${reportAnalysisFormat({
           </ChannelSegment>
         </FilterToolbarRow>
       </FilterToolbar>
-
-      {showMoreFilters && (
-        <SectionCard className="widget-card-static flex flex-wrap items-center gap-2 p-3.5">
-          <FilterSelect id="dashboard-brand" label="Brand" value={filterBrand} onChange={(e) => setFilterBrand(e.target.value)}>
-            <option value="">Semua brand</option>
-            {brandOptions.map((brand) => <option key={brand} value={brand}>{brand}</option>)}
-          </FilterSelect>
-          {(!filterChannel || filterChannel === 'Shopee') && (
-            <FilterSelect id="dashboard-pesanan" label="Pesanan Shopee" value={filterPesanan} onChange={(e) => setFilterPesanan(e.target.value)}>
-              {SELLER_CENTRE_ORDER_FILTERS.map((item) => (
-                <option key={item.id} value={item.id}>{item.label}</option>
-              ))}
-            </FilterSelect>
-          )}
-        </SectionCard>
-      )}
 
       {aiWidget}
 

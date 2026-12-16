@@ -13,6 +13,7 @@ import {
 } from '../../../lib/access/profile'
 import { SectionCard } from '../../../components/ui'
 import { FilterPill, FilterSegGroup } from '../../../components/dashboard/filter-toolbar'
+import { applyThemeWithTransition } from '../../../lib/theme-transition'
 
 const fieldStyle = {
   width: '100%',
@@ -195,10 +196,11 @@ export default function ProfilePage() {
     }
   }
 
-  function onTheme(next) {
+  function onTheme(next, event) {
     const value = normalizeTheme(next)
+    if (value === theme) return
     setThemePref(value)
-    setTheme(value)
+    applyThemeWithTransition(setTheme, value, event)
   }
 
   return (
@@ -300,7 +302,7 @@ export default function ProfilePage() {
               key={item.id}
               active={theme === item.id}
               disabled={saving || loading}
-              onClick={() => onTheme(item.id)}
+              onClick={(event) => onTheme(item.id, event)}
             >
               {item.label}
             </FilterPill>

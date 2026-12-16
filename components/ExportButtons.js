@@ -1,12 +1,13 @@
 'use client'
 import * as xlsx from 'xlsx'
 import { saveAs } from 'file-saver'
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import { Check, ChevronDown, FileCode, FileSpreadsheet, FileText } from 'lucide-react'
 import { pressProps } from '../lib/motion'
 import { MorphIcon, PRESSABLE_CLASS } from './motion-ui'
 import { releaseAnimatedNumbers, snapAnimatedNumbers } from './animated-number'
+import { ExpandingItem, ExpandingShell } from './expanding-shell'
 
 export const SUMMARY_COLUMNS = [
   { key: 'metrik', label: 'Metrik' },
@@ -118,12 +119,18 @@ export function downloadRows({ filename, columns, rows, sheets, format = 'xlsx' 
 }
 
 export function ExportMenu({ filename, columns, rows, sheets, disabled, excelHref, csvHref, mdHref, beforeDownload }) {
+  const layoutId = `export-${useId()}`
+  const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
   const doneTimer = useRef(null)
   const usesHref = Boolean(excelHref || csvHref || mdHref)
   const hasRows = Boolean(rows?.length || sheets?.some((sheet) => sheet?.rows?.length) || beforeDownload)
   const empty = Boolean(disabled || busy || (!usesHref && !hasRows))
+
+  function close() {
+    setOpen(false)
+  }
 
   function markDone() {
     setDone(true)
@@ -134,6 +141,7 @@ export function ExportMenu({ filename, columns, rows, sheets, disabled, excelHre
   async function save(format) {
     if (empty) return
     setBusy(true)
+    close()
     try {
       let nextSheets = sheets
       if (typeof beforeDownload === 'function') {
@@ -146,78 +154,91 @@ export function ExportMenu({ filename, columns, rows, sheets, disabled, excelHre
       setBusy(false)
     }
   }
+
+  const items = [
+    {
+      key: 'xlsx',
+      href: excelHref,
+      label: 'Export Excel',
+      Icon: FileSpreadsheet,
+      onPick: () => save('xlsx'),
+    },
+    {
+      key: 'csv',
+      href: csvHref,
+      label: 'Export CSV',
+      Icon: FileText,
+      onPick: () => save('csv'),
+    },
+    {
+      key: 'md',
+      href: mdHref,
+      label: 'Export Markdown',
+      Icon: FileCode,
+      onPick: () => save('md'),
+    },
+  ]
+
   return (
-    <details
+    <ExpandingShell
+      open={open}
+      onClose={close}
+      layoutId={layoutId}
       className="export-menu"
-      onKeyDown={(event) => {
-        if (event.key !== 'Escape') return
-        const root = event.currentTarget
-        if (root.open) {
-          root.open = false
-          event.stopPropagation()
-        }
-      }}
+      trigger={(
+        <motion.button
+          type="button"
+          className={`export-menu-trigger ${PRESSABLE_CLASS}`}
+          aria-label="Export laporan"
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-disabled={empty || undefined}
+          disabled={empty}
+          onClick={() => { if (!empty) setOpen(true) }}
+          {...(empty ? {} : pressProps('button'))}
+        >
+          Export
+          <MorphIcon icon={done ? Check : ChevronDown} iconKey={done ? 'ok' : 'export'} size={14} />
+        </motion.button>
+      )}
     >
-      <summary
-        className={`export-menu-trigger ${PRESSABLE_CLASS}`}
-        aria-label="Export laporan"
-        aria-haspopup="menu"
-        aria-disabled={empty || undefined}
-      >
-        Export
-        <MorphIcon icon={done ? Check : ChevronDown} iconKey={done ? 'ok' : 'export'} size={14} />
-      </summary>
-      <div className="export-menu-panel" role="menu">
-        {excelHref ? (
-          <a role="menuitem" href={empty ? undefined : excelHref} className="export-menu-item" aria-disabled={empty || undefined} onClick={empty ? undefined : markDone}>
-            <FileSpreadsheet size={14} /> Export Excel
-          </a>
-        ) : (
-          <motion.button
-            type="button"
-            role="menuitem"
-            className={`export-menu-item ${PRESSABLE_CLASS}`}
-            disabled={empty}
-            onClick={() => save('xlsx')}
-            {...(empty ? {} : pressProps('button'))}
-          >
-            <FileSpreadsheet size={14} /> Export Excel
-          </motion.button>
-        )}
-        {csvHref ? (
-          <a role="menuitem" href={empty ? undefined : csvHref} className="export-menu-item" aria-disabled={empty || undefined} onClick={empty ? undefined : markDone}>
-            <FileText size={14} /> Export CSV
-          </a>
-        ) : (
-          <motion.button
-            type="button"
-            role="menuitem"
-            className={`export-menu-item ${PRESSABLE_CLASS}`}
-            disabled={empty}
-            onClick={() => save('csv')}
-            {...(empty ? {} : pressProps('button'))}
-          >
-            <FileText size={14} /> Export CSV
-          </motion.button>
-        )}
-        {mdHref ? (
-          <a role="menuitem" href={empty ? undefined : mdHref} className="export-menu-item" aria-disabled={empty || undefined} onClick={empty ? undefined : markDone}>
-            <FileCode size={14} /> Export Markdown
-          </a>
-        ) : (
-          <motion.button
-            type="button"
-            role="menuitem"
-            className={`export-menu-item ${PRESSABLE_CLASS}`}
-            disabled={empty}
-            onClick={() => save('md')}
-            {...(empty ? {} : pressProps('button'))}
-          >
-            <FileCode size={14} /> Export Markdown
-          </motion.button>
-        )}
-      </div>
-    </details>
+      {(firstRef) => (
+        <div className="export-menu-panel expanding-panel-body" role="menu">
+          <p className="expanding-panel-title">Export</p>
+          {items.map((item, index) => {
+            const itemProps = index === 0 ? { ref: firstRef } : {}
+            return (
+              <ExpandingItem key={item.key} index={index}>
+                {item.href ? (
+                  <a
+                    {...itemProps}
+                    role="menuitem"
+                    href={empty ? undefined : item.href}
+                    className="export-menu-item"
+                    aria-disabled={empty || undefined}
+                    onClick={empty ? undefined : () => { markDone(); close() }}
+                  >
+                    <item.Icon size={14} /> {item.label}
+                  </a>
+                ) : (
+                  <motion.button
+                    {...itemProps}
+                    type="button"
+                    role="menuitem"
+                    className={`export-menu-item ${PRESSABLE_CLASS}`}
+                    disabled={empty}
+                    onClick={item.onPick}
+                    {...(empty ? {} : pressProps('button'))}
+                  >
+                    <item.Icon size={14} /> {item.label}
+                  </motion.button>
+                )}
+              </ExpandingItem>
+            )
+          })}
+        </div>
+      )}
+    </ExpandingShell>
   )
 }
 
