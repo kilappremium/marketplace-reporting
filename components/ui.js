@@ -47,12 +47,12 @@ export const ui = {
   },
   type: {
     kicker: { margin: 0, fontSize: 'var(--type-caption)', fontWeight: 500, letterSpacing: 0, color: 'var(--text-muted)', lineHeight: 1.3 },
-    title: { margin: '4px 0 0', fontSize: 'var(--type-title)', fontWeight: 600, letterSpacing: '-0.02em', color: 'var(--text-primary)', lineHeight: 1.25 },
-    section: { margin: 0, fontSize: 'var(--type-section)', fontWeight: 600, letterSpacing: 0, color: 'var(--text-primary)', lineHeight: 1.3 },
-    widget: { margin: 0, fontSize: 'var(--type-widget)', fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1.35 },
+    title: { margin: '4px 0 0', fontSize: 'var(--type-title)', fontWeight: 600, letterSpacing: '-0.01em', color: 'var(--text-primary)', lineHeight: 1.3 },
+    section: { margin: 0, fontSize: 'var(--type-section)', fontWeight: 600, letterSpacing: '-0.015em', color: 'var(--text-primary)', lineHeight: 1.25 },
+    widget: { margin: 0, fontSize: 'var(--type-widget)', fontWeight: 600, letterSpacing: '-0.005em', color: 'var(--text-primary)', lineHeight: 1.3 },
     body: { margin: '4px 0 0', fontSize: 'var(--type-body)', lineHeight: 1.5, color: 'var(--text-secondary)' },
     caption: { margin: 0, fontSize: 'var(--type-caption)', lineHeight: 1.4, color: 'var(--text-muted)' },
-    kpi: { margin: 0, fontSize: 'var(--type-kpi)', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.15, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' },
+    kpi: { margin: 0, fontSize: 'var(--type-kpi)', fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.15, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' },
   },
   field: {
     padding: '8px 12px',
@@ -305,7 +305,7 @@ export function PageHeader({ kicker, title, sub, actions }) {
           </p>
         ) : null}
         {title ? (
-          <h1 style={{ ...ui.type.title, margin: kicker ? '4px 0 0' : 0 }}>
+          <h1 className="text-page-title" style={{ margin: kicker ? '4px 0 0' : 0 }}>
             {title}
           </h1>
         ) : null}

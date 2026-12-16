@@ -27,6 +27,31 @@ import { pressProps, spring } from '../lib/motion'
 import { NavActiveBar, PRESSABLE_CLASS } from './motion-ui'
 import { useElasticOverscroll } from './elastic-overscroll'
 
+const KEEP_CAPS = new Set(['DSO', 'GMV', 'CRM', 'LIVE', 'ROAS', 'KOL', 'MCN', 'API'])
+const SMALL_WORDS = new Set(['dan', 'di', 'ke', 'dari', 'untuk', '&'])
+const BRAND_WORDS = {
+  tiktok: 'TikTok',
+  shopee: 'Shopee',
+  shopify: 'Shopify',
+  meta: 'Meta',
+  google: 'Google',
+}
+
+function titleCaseBrand(text) {
+  const raw = String(text || '').trim()
+  if (!raw || raw !== raw.toUpperCase()) return raw
+  if (!/\s/.test(raw)) return raw
+  return raw.split(/\s+/).map((word, index) => {
+    const upper = word.toUpperCase()
+    if (KEEP_CAPS.has(upper)) return upper
+    const brand = BRAND_WORDS[word.toLowerCase()]
+    if (brand) return brand
+    const lower = word.toLowerCase()
+    if (index > 0 && SMALL_WORDS.has(lower)) return lower
+    return lower.charAt(0).toUpperCase() + lower.slice(1)
+  }).join(' ')
+}
+
 function submenuLogo(sub) {
   const tone = sub?.tone || sub?.key
   if (tone === 'shopee') return 'Shopee'
@@ -40,24 +65,24 @@ const MENU = [
   {
     group: 'Overview',
     items: [
-      { label: 'Dashboard utama', href: '/penjualan', icon: Wallet },
+      { label: 'Dashboard Utama', href: '/penjualan', icon: Wallet },
     ],
   },
   {
     group: 'Marketing',
     items: [
       {
-        label: 'Marketplace report',
+        label: 'Marketplace Report',
         href: '/analytics',
         icon: Store,
         submenu: [
           { label: 'Shopee', href: '/analytics/shopee', tone: 'shopee' },
           { label: 'TikTok Shop', href: '/analytics/tiktok', tone: 'tiktok' },
-          { label: 'Tracker garansi', href: '/garansi', icon: Shield },
+          { label: 'Tracker Garansi', href: '/garansi', icon: Shield },
         ],
       },
       {
-        label: 'Performance marketing report',
+        label: 'Performance Marketing Report',
         href: '/ads',
         icon: Megaphone,
         submenu: [
@@ -67,7 +92,7 @@ const MENU = [
         ],
       },
       {
-        label: 'Affiliate report',
+        label: 'Affiliate Report',
         href: '/affiliate',
         icon: Users,
         submenu: [
@@ -77,16 +102,16 @@ const MENU = [
         ],
       },
       {
-        label: 'Livestream report',
+        label: 'Livestream Report',
         href: '/livestream',
         icon: Radio,
         submenu: [
           { label: 'Shopee Live', href: '/livestream/shopee', tone: 'shopee' },
           { label: 'TikTok Shop', href: '/livestream/tiktok-shop', tone: 'tiktok', exact: true },
-          { label: 'Live realtime', href: '/livestream/tiktok-shop/live', icon: Radio },
+          { label: 'Live Realtime', href: '/livestream/tiktok-shop/live', icon: Radio },
         ],
       },
-      { label: 'Website report', href: '/website-sales', icon: Globe },
+      { label: 'Website Report', href: '/website-sales', icon: Globe },
     ],
   },
   {
@@ -94,7 +119,7 @@ const MENU = [
     items: [
       { label: 'Pengaturan', href: '/pengaturan', icon: Settings, exact: true },
       { label: 'Profil', href: '/pengaturan/profil', icon: UserRound },
-      { label: 'Akses user', href: '/akses', icon: UserCog, adminOnly: true, exact: true },
+      { label: 'Akses User', href: '/akses', icon: UserCog, adminOnly: true, exact: true },
     ],
   },
 ]
@@ -121,10 +146,10 @@ export default function Sidebar({
 }) {
   const pathname = usePathname()
   const [openSubmenu, setOpenSubmenu] = useState(() => {
-    if (pathname.startsWith('/analytics') || pathname.startsWith('/garansi')) return 'Marketplace report'
-    if (pathname.startsWith('/ads')) return 'Performance marketing report'
-    if (pathname.startsWith('/affiliate')) return 'Affiliate report'
-    if (pathname.startsWith('/livestream')) return 'Livestream report'
+    if (pathname.startsWith('/analytics') || pathname.startsWith('/garansi')) return 'Marketplace Report'
+    if (pathname.startsWith('/ads')) return 'Performance Marketing Report'
+    if (pathname.startsWith('/affiliate')) return 'Affiliate Report'
+    if (pathname.startsWith('/livestream')) return 'Livestream Report'
     return null
   })
   const [user, setUser] = useState(null)
@@ -133,7 +158,10 @@ export default function Sidebar({
   useElasticOverscroll(navRef)
 
   function showTip(event, label) {
-    if (!collapsed || !label) return
+    if (!label) return
+    const node = event.currentTarget.querySelector('.nav-label, .nav-sub-label, .sidebar-foot-label, .sidebar-user-name')
+    const overflow = Boolean(node && node.scrollWidth > node.clientWidth + 1)
+    if (!collapsed && !overflow) return
     const rect = event.currentTarget.getBoundingClientRect()
     setTip({ label, top: rect.top + rect.height / 2, left: rect.right + 12 })
   }
@@ -215,8 +243,8 @@ export default function Sidebar({
           <Image src="/brand/kilap-shield-cream.png" alt="" width={32} height={32} priority className="brand-variant-dark" />
         </div>
         <div className="sidebar-brand-copy">
-          <p className="sidebar-brand-name">{branding?.name || 'KILAP'}</p>
-          <p className="sidebar-brand-sub">{branding?.tagline || 'Marketplace Reporting'}</p>
+          <p className="sidebar-brand-name">{titleCaseBrand(branding?.name) || 'KILAP'}</p>
+          <p className="sidebar-brand-sub">{titleCaseBrand(branding?.tagline) || 'Marketplace Reporting'}</p>
         </div>
       </div>
 
@@ -321,6 +349,8 @@ export default function Sidebar({
                           >
                             <motion.div
                               className={`nav-sub-item ${PRESSABLE_CLASS}${isActive ? ' is-active' : ''}`}
+                              onMouseEnter={(event) => showTip(event, sub.label)}
+                              onMouseLeave={hideTip}
                               {...pressProps('button')}
                             >
                               <NavActiveBar show={isActive} />

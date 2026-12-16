@@ -75,7 +75,7 @@ export default function ShopeeLiveAuthPage() {
   return (
     <div style={{ maxWidth: 600, margin: '40px auto', fontFamily: 'inherit', padding: '0 16px' }}>
       <div style={{ background: 'var(--accent-primary)', borderRadius: 12, padding: '20px 24px', marginBottom: 24, color: 'var(--primary-foreground)' }}>
-        <p style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>Shopee Livestream API</p>
+        <p className="text-page-title" style={{ margin: 0 }}>Shopee Livestream API</p>
         <p style={{ margin: 0, fontSize: 13, opacity: 0.8 }}>
           Authorize app Live khusus ke toko. Koneksi penjualan dan Ads tidak diganti.
         </p>

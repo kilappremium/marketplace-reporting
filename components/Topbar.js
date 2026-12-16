@@ -19,44 +19,45 @@ import { IconBubble, KilapIcon } from './icon-bubble'
 import { ThemeSwitcher } from './theme-switcher'
 
 const PAGE_TITLES = {
-  '/penjualan': { title: 'Penjualan harian', sub: 'Ringkasan GMV Shopee, TikTok Shop, website, dan live', icon: Wallet },
-  '/ads': { title: 'Laporan iklan', sub: 'Shopee Ads · TikTok GMV Max · Meta Ads', icon: Megaphone },
-  '/affiliate': { title: 'Laporan affiliate', sub: 'Pilih platform Shopee atau TikTok', icon: Users },
+  '/penjualan': { title: 'Penjualan Harian', sub: 'Ringkasan GMV Shopee, TikTok Shop, website, dan live', icon: Wallet },
+  '/ads': { title: 'Laporan Iklan', sub: 'Shopee Ads · TikTok GMV Max · Meta Ads', icon: Megaphone },
+  '/affiliate': { title: 'Laporan Affiliate', sub: 'Pilih platform Shopee atau TikTok', icon: Users },
   '/affiliate/shopee': { title: 'Shopee Affiliate', sub: 'Metrik utama AMS Seller Centre', icon: Users },
-  '/affiliate/shopee/produk': { title: 'Performa produk', sub: 'Penjualan, klik, komisi, dan ROI per produk', icon: Users },
-  '/affiliate/shopee/affiliates': { title: 'Performa affiliate', sub: 'Kontributor, GMV, dan estimasi komisi', icon: Users },
-  '/affiliate/shopee/konten': { title: 'Performa konten', sub: 'Video dan live yang menghasilkan pesanan', icon: Users },
-  '/affiliate/shopee/komisi': { title: 'Performa komisi', sub: 'Pesanan, produk, dan komisi affiliate', icon: Users },
+  '/affiliate/shopee/produk': { title: 'Performa Produk', sub: 'Penjualan, klik, komisi, dan ROI per produk', icon: Users },
+  '/affiliate/shopee/affiliates': { title: 'Performa Affiliate', sub: 'Kontributor, GMV, dan estimasi komisi', icon: Users },
+  '/affiliate/shopee/konten': { title: 'Performa Konten', sub: 'Video dan live yang menghasilkan pesanan', icon: Users },
+  '/affiliate/shopee/komisi': { title: 'Performa Komisi', sub: 'Pesanan, produk, dan komisi affiliate', icon: Users },
   '/affiliate/tiktok': { title: 'TikTok Affiliate', sub: 'Performa Affiliate Center', icon: Users },
+  '/affiliate/tiktok/kreator': { title: 'TikTok Affiliate · Kreator', sub: 'Daftar kreator Affiliate Center', icon: Users },
   '/affiliate/tiktok/sampel': { title: 'TikTok Affiliate · Sampel', sub: 'Pipeline sampel kreator', icon: Users },
   '/affiliate/tiktok/komunikasi': { title: 'TikTok Affiliate · Komunikasi', sub: 'Inbox percakapan dengan kreator', icon: Users },
   '/affiliate/tiktok/video': { title: 'TikTok Affiliate · Video', sub: 'Konten kreator yang menghasilkan GMV', icon: Users },
   '/affiliate/tracker': { title: 'Tracker Affiliate & MCN Shopee', sub: 'MCN, Clipper, Reach Out, dan Paid Consideration', icon: Users },
-  '/affiliate/produk': { title: 'Performa produk', sub: 'Penjualan, klik, komisi, dan ROI per produk', icon: Users },
-  '/affiliate/affiliates': { title: 'Performa affiliate', sub: 'Kontributor, GMV, dan estimasi komisi', icon: Users },
-  '/affiliate/konten': { title: 'Performa konten', sub: 'Video dan live yang menghasilkan pesanan', icon: Users },
-  '/affiliate/komisi': { title: 'Performa komisi', sub: 'Pesanan, produk, dan komisi affiliate', icon: Users },
-  '/livestream': { title: 'Laporan live', sub: 'Performa sesi live per platform', icon: Radio },
+  '/affiliate/produk': { title: 'Performa Produk', sub: 'Penjualan, klik, komisi, dan ROI per produk', icon: Users },
+  '/affiliate/affiliates': { title: 'Performa Affiliate', sub: 'Kontributor, GMV, dan estimasi komisi', icon: Users },
+  '/affiliate/konten': { title: 'Performa Konten', sub: 'Video dan live yang menghasilkan pesanan', icon: Users },
+  '/affiliate/komisi': { title: 'Performa Komisi', sub: 'Pesanan, produk, dan komisi affiliate', icon: Users },
+  '/livestream': { title: 'Laporan Live', sub: 'Performa sesi live per platform', icon: Radio },
   '/livestream/shopee': { title: 'Shopee Live', sub: 'Laporan harian host · 2026', logo: 'Shopee' },
   '/livestream/tiktok': { title: 'TikTok Live', sub: 'Input dan laporan sesi live TikTok', logo: 'TikTok' },
   '/livestream/tiktok-shop': { title: 'TikTok Shop Live', sub: 'Data Seller Center, diperbarui otomatis', logo: 'TikTok' },
-  '/livestream/tiktok-shop/live': { title: 'Live realtime', sub: 'Preview live Shopee dan TikTok Shop yang sedang berjalan', icon: Radio },
+  '/livestream/tiktok-shop/live': { title: 'Live Realtime', sub: 'Preview live Shopee dan TikTok Shop yang sedang berjalan', icon: Radio },
   '/shopee-live-auth': { title: 'Hubungkan Shopee Live', sub: 'Hubungkan app live ke toko seller', icon: Radio },
   '/shopee-ams-auth': { title: 'Hubungkan Shopee Affiliate', sub: 'Hubungkan app affiliate ke toko seller', icon: Users },
-  '/analytics': { title: 'Laporan marketplace', sub: 'Penjualan harian per marketplace', icon: Store },
+  '/analytics': { title: 'Laporan Marketplace', sub: 'Penjualan harian per marketplace', icon: Store },
   '/analytics/shopee': { title: 'Shopee', sub: 'Detail laporan penjualan harian Shopee', logo: 'Shopee' },
   '/analytics/tiktok': { title: 'TikTok Shop', sub: 'Laporan penjualan TikTok Shop · API pesanan', logo: 'TikTok' },
   '/tiktok-shop-auth': { title: 'Hubungkan TikTok Shop', sub: 'Hubungkan app marketplace ke Seller Center', logo: 'TikTok' },
   '/analytics/lazada': { title: 'Lazada', sub: 'Laporan penjualan Lazada', logo: 'Lazada' },
-  '/garansi': { title: 'Tracker garansi', sub: 'Pencatatan proses garansi marketplace', icon: Shield },
-  '/website-sales': { title: 'Website report', sub: 'Sales · pesanan Shopify', logo: 'Shopify' },
-  '/website-sales/traffic': { title: 'Website report', sub: 'Traffic Source · sesi dan referrer', logo: 'Shopify' },
+  '/garansi': { title: 'Tracker Garansi', sub: 'Pencatatan proses garansi marketplace', icon: Shield },
+  '/website-sales': { title: 'Website Report', sub: 'Sales · pesanan Shopify', logo: 'Shopify' },
+  '/website-sales/traffic': { title: 'Website Report', sub: 'Traffic Source · sesi dan referrer', logo: 'Shopify' },
   '/shopify-connect': { title: 'Hubungkan Shopify', sub: 'Hubungkan toko Shopify ke laporan website', logo: 'Shopify' },
-  '/input': { title: 'Input data', sub: 'Tambah data baru ke sistem', icon: Settings },
+  '/input': { title: 'Input Data', sub: 'Tambah data baru ke sistem', icon: Settings },
   '/maintenance': { title: 'Maintenance', sub: 'Situs sedang dalam patch', icon: Settings },
   '/pengaturan': { title: 'Pengaturan', sub: 'Koneksi toko dan preferensi', icon: Settings },
   '/pengaturan/profil': { title: 'Profil', sub: 'Foto, nama tampilan, dan tema dashboard', icon: UserRound },
-  '/akses': { title: 'Akses user', sub: 'Tambah akun dan atur role sesuai jobdesk', icon: UserCog },
+  '/akses': { title: 'Akses User', sub: 'Tambah akun dan atur role sesuai jobdesk', icon: UserCog },
   '/akses/profil': { title: 'Profil', sub: 'Foto, nama tampilan, dan tema dashboard', icon: UserRound },
 }
 
@@ -96,7 +97,7 @@ export default function Topbar({ navOpen = false, onOpenNav, access = null }) {
           <IconBubble icon={Icon} tone="page" />
         )}
         <div className="app-topbar-copy">
-          <p className="app-topbar-title">{page.title}</p>
+          <p className="app-topbar-title text-page-title">{page.title}</p>
           {page.sub ? <p className="app-topbar-sub">{page.sub}</p> : null}
         </div>
       </div>

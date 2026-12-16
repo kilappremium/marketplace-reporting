@@ -292,7 +292,7 @@ export default function LayoutClient({ children }) {
                   ? 'TikTok Shop API'
                 : pathname.startsWith('/shopify')
                   ? 'Shopify API'
-                : shopeeAuthGuest ? 'Shopee Ads API' : 'Tracker garansi'}
+                : shopeeAuthGuest ? 'Shopee Ads API' : 'Tracker Garansi'}
             </p>
             <p className="app-guest-sub">
               {pathname.startsWith('/shopee-live')

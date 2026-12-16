@@ -80,7 +80,7 @@ export default function AskAiPanel({
     <section className={`widget-card widget-card-static ask-ai ${className}`.trim()}>
       <header className="ask-ai-head">
         <div className="ask-ai-copy">
-          <p className="ask-ai-title">{title}</p>
+          <p className="ask-ai-title text-panel-title">{title}</p>
           {subtitle ? <p className="ask-ai-sub">{subtitle}</p> : null}
         </div>
         <div className="ask-ai-actions">

@@ -100,7 +100,7 @@ export default function TiktokShopAuthPage() {
   return (
     <div style={{ maxWidth: 640, margin: '40px auto', fontFamily: 'inherit', padding: '0 16px' }}>
       <div style={{ background: '#111827', borderRadius: 12, padding: '20px 24px', marginBottom: 24, color: '#fff' }}>
-        <p style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>TikTok Shop</p>
+        <p className="text-page-title" style={{ margin: 0 }}>TikTok Shop</p>
         <p style={{ margin: '6px 0 0', fontSize: 13, opacity: 0.85 }}>
           Authorize app marketplace ke Seller Center. Iklan dan live belum ikut.
         </p>

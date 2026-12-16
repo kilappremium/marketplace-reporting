@@ -270,7 +270,7 @@ export const ChartCard = memo(function ChartCard({
       {(title || subtitle || legend) ? (
         <header className="chart-card-head">
           <div className="chart-card-copy">
-            {title ? <h2 className="chart-card-title">{title}</h2> : null}
+            {title ? <h2 className="chart-card-title text-panel-title">{title}</h2> : null}
             {subtitle ? <p className="chart-card-sub">{subtitle}</p> : null}
           </div>
           {legend ? <div className="chart-card-legend">{legend}</div> : null}

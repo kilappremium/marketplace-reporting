@@ -746,7 +746,7 @@ export default function TiktokShopLiveNowBoard() {
                 borderRadius: 99,
                 background: liveCount ? 'var(--status-negative)' : 'var(--border-default)',
               }} />
-              <p style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>Live realtime</p>
+              <p className="text-panel-title" style={{ margin: 0 }}>Live Realtime</p>
               <span style={{
                 fontSize: 11,
                 fontWeight: 500,

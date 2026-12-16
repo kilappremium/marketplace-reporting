@@ -211,7 +211,7 @@ export default function InputPage() {
       />
 
       <header className="mb-8">
-        <h1 className="text-3xl font-semibold tracking-tight">Input data</h1>
+        <h1 className="text-page-title">Input Data</h1>
         <p className="mt-2 text-[var(--text-muted)]">
           Pilih tab, isi form, lalu simpan.
         </p>

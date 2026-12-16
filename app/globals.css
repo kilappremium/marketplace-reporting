@@ -83,11 +83,11 @@
   --pad-card: 24px;
   --pad-metric: 24px;
   --pad-page: 32px;
-  --type-title: 28px;
-  --type-section: 16px;
-  --type-widget: 16px;
+  --type-title: 18px;
+  --type-section: 22px;
+  --type-widget: 15px;
   --type-body: 14px;
-  --type-kpi: 28px;
+  --type-kpi: 24px;
   --type-table: 14px;
   --type-caption: 12px;
   --type-micro: 11px;
@@ -5435,8 +5435,8 @@ button:active:not(:disabled):not(.pressable),
   --pad-card: clamp(14px, 1.5vw, 24px);
   --pad-metric: clamp(14px, 1.45vw, 24px);
   --pad-page: clamp(12px, 1.5vw, 24px);
-  --type-kpi: clamp(18px, 1.25vw + 10px, 28px);
-  --type-title: clamp(16px, 0.8vw + 12px, 20px);
+  --type-kpi: 24px;
+  --type-title: 18px;
   --space-widget: var(--gap-widget);
 }
 
@@ -8248,4 +8248,106 @@ html.theme-fallback .chart-card {
 
 .particle.is-star {
   clip-path: polygon(50% 0%, 61% 35%, 100% 50%, 61% 65%, 50% 100%, 39% 65%, 0 50%, 39% 35%);
+}
+
+/* TYPOGRAPHY FIX — page / section / panel / KPI */
+.text-page-title,
+.app-topbar-title,
+.app-guest-title {
+  font-family: var(--font-sans);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.text-page-sub,
+.app-topbar-sub,
+.app-guest-sub {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: normal;
+  color: var(--muted-foreground);
+}
+
+.text-section-title {
+  font-family: var(--font-sans);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+
+.text-panel-title,
+.widget-title,
+.chart-card-title,
+.ask-ai-title,
+.ds-card-head .widget-title,
+.ds-table-head .widget-title,
+.expanding-panel-title {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.005em;
+}
+
+.text-kpi,
+.app-main .kpi-lead-value,
+.kpi-lead-value,
+.app-main .kpi-tile-value,
+.kpi-tile-value,
+.app-main .kpi-compact-value,
+.kpi-compact-value,
+.hero-kpi-metric-value {
+  font-family: var(--font-sans);
+  font-size: 24px !important;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: unset;
+}
+
+.sidebar-group-label {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--muted-foreground);
+}
+
+.sidebar-brand .sidebar-brand-name {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.sidebar-brand .sidebar-brand-sub {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+
+.nav-label,
+.nav-sub-label {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.maintenance-title {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
 }

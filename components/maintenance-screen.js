@@ -14,7 +14,7 @@ export default function MaintenanceScreen({ version = DEFAULT_VERSION, brandName
           height={480}
         />
         <p className="maintenance-kicker">{brandName}</p>
-        <h1 className="maintenance-title">Sedang maintenance</h1>
+        <h1 className="maintenance-title text-page-title">Sedang Maintenance</h1>
         <p className="maintenance-copy">
           Dashboard lagi istirahat sejenak. Tim sedang audit report, rapikan bug,
           dan sync data biar semuanya kembali mulus.

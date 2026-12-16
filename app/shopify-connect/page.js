@@ -25,7 +25,7 @@ export default function ShopifyConnectPage() {
   return (
     <div style={{ maxWidth: 560, margin: '40px auto', fontFamily: 'inherit', padding: '0 16px' }}>
       <div style={{ background: '#3D5A1F', borderRadius: 12, padding: '20px 24px', marginBottom: 20, color: '#fff' }}>
-        <p style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>Hubungkan Shopify</p>
+        <p className="text-page-title" style={{ margin: 0 }}>Hubungkan Shopify</p>
         <p style={{ margin: '6px 0 0', fontSize: 13, opacity: 0.85 }}>
           Authorize app Kilap Premium Reporting ke toko. Pesanan masuk Website Sales, dan laporan sesi butuh izin read_reports.
         </p>

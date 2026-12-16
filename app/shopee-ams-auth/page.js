@@ -70,7 +70,7 @@ export default function ShopeeAmsAuthPage() {
   return (
     <div style={{ maxWidth: 600, margin: '40px auto', fontFamily: 'inherit', padding: '0 16px' }}>
       <div style={{ background: 'var(--accent-primary)', borderRadius: 12, padding: '20px 24px', marginBottom: 24, color: 'var(--primary-foreground)' }}>
-        <p style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>Shopee Affiliate API</p>
+        <p className="text-page-title" style={{ margin: 0 }}>Shopee Affiliate API</p>
         <p style={{ margin: 0, fontSize: 13, opacity: 0.8 }}>
           Authorize app Affiliate (AMS) ke toko. Koneksi penjualan, Ads, dan Live tidak diganti.
         </p>

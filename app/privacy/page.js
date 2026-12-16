@@ -2,14 +2,14 @@ export default function PrivacyPage() {
     return (
       <div style={{ maxWidth: 800, margin: '0 auto', padding: '40px 20px',
         fontFamily: 'inherit', lineHeight: 1.7 }}>
-        <h1 style={{ fontSize: 24, fontWeight: 600, marginBottom: 8 }}>
+        <h1 className="text-page-title" style={{ marginBottom: 8 }}>
           Privacy Policy
         </h1>
         <p style={{ color: '#666', marginBottom: 32 }}>
           Terakhir diperbarui: {new Date().toLocaleDateString('id-ID')}
         </p>
   
-        <h2 style={{ fontSize: 18, fontWeight: 600, marginBottom: 8 }}>
+        <h2 className="text-section-title" style={{ marginBottom: 8 }}>
           1. Informasi yang Kami Kumpulkan
         </h2>
         <p style={{ marginBottom: 16 }}>
@@ -20,7 +20,7 @@ export default function PrivacyPage() {
           dan metrik performa toko.
         </p>
   
-        <h2 style={{ fontSize: 18, fontWeight: 600, marginBottom: 8 }}>
+        <h2 className="text-section-title" style={{ marginBottom: 8 }}>
           2. Penggunaan Data
         </h2>
         <p style={{ marginBottom: 16 }}>
@@ -29,7 +29,7 @@ export default function PrivacyPage() {
           dibagikan kepada pihak ketiga manapun.
         </p>
   
-        <h2 style={{ fontSize: 18, fontWeight: 600, marginBottom: 8 }}>
+        <h2 className="text-section-title" style={{ marginBottom: 8 }}>
           3. Penyimpanan Data
         </h2>
         <p style={{ marginBottom: 16 }}>
@@ -37,7 +37,7 @@ export default function PrivacyPage() {
           dan hanya dapat diakses oleh pengguna yang terotorisasi.
         </p>
   
-        <h2 style={{ fontSize: 18, fontWeight: 600, marginBottom: 8 }}>
+        <h2 className="text-section-title" style={{ marginBottom: 8 }}>
           4. Keamanan
         </h2>
         <p style={{ marginBottom: 16 }}>
@@ -46,7 +46,7 @@ export default function PrivacyPage() {
           tidak disimpan secara permanen di server kami.
         </p>
   
-        <h2 style={{ fontSize: 18, fontWeight: 600, marginBottom: 8 }}>
+        <h2 className="text-section-title" style={{ marginBottom: 8 }}>
           5. Hak Pengguna
         </h2>
         <p style={{ marginBottom: 16 }}>
@@ -54,7 +54,7 @@ export default function PrivacyPage() {
           pengaturan akun di masing-masing platform marketplace.
         </p>
   
-        <h2 style={{ fontSize: 18, fontWeight: 600, marginBottom: 8 }}>
+        <h2 className="text-section-title" style={{ marginBottom: 8 }}>
           6. Kontak
         </h2>
         <p style={{ marginBottom: 16 }}>
