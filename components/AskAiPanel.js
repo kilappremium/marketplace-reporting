@@ -1,7 +1,10 @@
 'use client'
-import { useEffect, useRef } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { motion } from 'motion/react'
+import { Check, ChevronDown, Copy, Loader2, Sparkles } from 'lucide-react'
 import { analysisToHtml } from '../lib/ai/reportFormat'
+import { pressProps, spring } from '../lib/motion'
+import { MorphIcon, PRESSABLE_CLASS } from './motion-ui'
 
 function toChatHtml(text) {
   return String(text || '')
@@ -43,12 +46,31 @@ export default function AskAiPanel({
   className = '',
 }) {
   const chatEndRef = useRef(null)
+  const prevLoading = useRef(false)
+  const successTimer = useRef(null)
+  const [succeeded, setSucceeded] = useState(false)
   const answered = chatCount(chatMessages)
+  const generateBusy = reportLoading || generateDisabled
 
   useEffect(() => {
     if (!chatOpen) return
     chatEndRef.current?.scrollIntoView({ block: 'nearest' })
   }, [chatMessages, chatLoading, chatOpen])
+
+  useEffect(() => {
+    if (prevLoading.current && !reportLoading && !reportError && report) {
+      setSucceeded(true)
+      clearTimeout(successTimer.current)
+      successTimer.current = setTimeout(() => setSucceeded(false), 1500)
+    }
+    if (reportLoading) setSucceeded(false)
+    prevLoading.current = reportLoading
+    return () => clearTimeout(successTimer.current)
+  }, [reportLoading, reportError, report])
+
+  const generateIcon = reportLoading ? Loader2 : succeeded ? Check : Sparkles
+  const generateIconKey = reportLoading ? 'spin' : succeeded ? 'ok' : 'idle'
+  const generateText = generateLabel || (reportLoading ? 'Menyusun' : succeeded ? 'Selesai' : report ? 'Perbarui' : 'Buat analisis')
 
   return (
     <section className={`widget-card widget-card-static ask-ai ${className}`.trim()}>
@@ -59,39 +81,55 @@ export default function AskAiPanel({
         </div>
         <div className="ask-ai-actions">
           {onCopy && report ? (
-            <button type="button" className="ask-ai-btn" onClick={onCopy}>
+            <motion.button type="button" className={`ask-ai-btn ${PRESSABLE_CLASS}`} onClick={onCopy} {...pressProps('button')}>
+              <MorphIcon icon={copied ? Check : Copy} iconKey={copied ? 'copied' : 'copy'} size={14} />
               {copied ? 'Tersalin' : 'Salin'}
-            </button>
+            </motion.button>
           ) : null}
           {onToggleExtra ? (
-            <button
+            <motion.button
               type="button"
-              className={`ask-ai-btn ask-ai-icon${extraOpen ? ' is-on' : ''}`}
+              className={`ask-ai-btn ask-ai-icon ${PRESSABLE_CLASS}${extraOpen ? ' is-on' : ''}`}
               onClick={onToggleExtra}
               aria-label={extraOpen ? 'Tutup opsi analisis' : 'Buka opsi analisis'}
               aria-expanded={extraOpen}
+              {...pressProps('icon')}
             >
-              <ChevronDown size={16} strokeWidth={1.5} className={`ask-ai-chevron${extraOpen ? ' is-open' : ''}`} />
-            </button>
+              <motion.span
+                className="ask-ai-chevron"
+                animate={{ rotate: extraOpen ? 180 : 0 }}
+                transition={spring.snappy}
+              >
+                <ChevronDown size={16} strokeWidth={1.5} />
+              </motion.span>
+            </motion.button>
           ) : null}
           {chatEnabled ? (
-            <button
+            <motion.button
               type="button"
-              className={`ask-ai-btn ask-ai-btn-ghost${chatOpen ? ' is-on' : ''}`}
+              className={`ask-ai-btn ask-ai-btn-ghost ${PRESSABLE_CLASS}${chatOpen ? ' is-on' : ''}`}
               onClick={onToggleChat}
               aria-expanded={chatOpen}
+              {...pressProps('button')}
             >
               Tanya
-            </button>
+            </motion.button>
           ) : null}
-          <button
+          <motion.button
             type="button"
-            className="ask-ai-btn ask-ai-btn-primary"
+            className={`ask-ai-btn ask-ai-btn-primary ${PRESSABLE_CLASS}`}
             onClick={onGenerate}
-            disabled={reportLoading || generateDisabled}
+            disabled={generateBusy}
+            {...(generateBusy ? {} : pressProps('button'))}
           >
-            {generateLabel || (reportLoading ? 'Menyusun' : report ? 'Perbarui' : 'Buat analisis')}
-          </button>
+            <MorphIcon
+              icon={generateIcon}
+              iconKey={generateIconKey}
+              size={14}
+              spin={reportLoading}
+            />
+            {generateText}
+          </motion.button>
         </div>
       </header>
 

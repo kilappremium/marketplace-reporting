@@ -31,7 +31,7 @@ import LiveNav from './LiveNav'
 import LiveMetricsPanel from './LiveMetricsPanel'
 import ExportButtons, { SUMMARY_COLUMNS, summaryRow } from '../../components/ExportButtons'
 import { ui } from '../../components/ui'
-import { FilterInlineField, FilterToolbar, FilterToolbarRow } from '../../components/dashboard/filter-toolbar'
+import { FilterInlineField, FilterPill, FilterSegGroup, FilterToolbar, FilterToolbarRow } from '../../components/dashboard/filter-toolbar'
 import { previousComparisonRange, rangeDayCount } from '../../lib/marketplace/pengunjungPeriode'
 
 const PLATFORM = 'TikTok Shop'
@@ -517,22 +517,17 @@ export default function TiktokShopLiveBoard() {
             <FilterInlineField id="tts-date-end" label="Sampai">
               <input id="tts-date-end" type="date" value={filterEnd} onChange={(e) => setCustomEnd(e.target.value)} aria-label="Tanggal akhir" />
             </FilterInlineField>
-            <div className="filter-seg-group" role="group" aria-label="Periode live">
-              {PERIODS.map((item) => {
-                const active = period === item.id
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className={`filter-seg${active ? ' is-active' : ''}`}
-                    aria-pressed={active}
-                    onClick={() => applyPeriod(item.id)}
-                  >
-                    {item.label}
-                  </button>
-                )
-              })}
-            </div>
+            <FilterSegGroup id="tts-live-period" label="Periode live">
+              {PERIODS.map((item) => (
+                <FilterPill
+                  key={item.id}
+                  active={period === item.id}
+                  onClick={() => applyPeriod(item.id)}
+                >
+                  {item.label}
+                </FilterPill>
+              ))}
+            </FilterSegGroup>
             <span className="filter-toolbar-meta">
               {filterSession ? '1 sesi dipilih' : `${hostSummary.length} host · ${sessionRows.length} sesi`}
             </span>

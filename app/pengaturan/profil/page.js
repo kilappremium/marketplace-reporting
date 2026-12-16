@@ -12,6 +12,7 @@ import {
   normalizeTheme,
 } from '../../../lib/access/profile'
 import { SectionCard } from '../../../components/ui'
+import { FilterPill, FilterSegGroup } from '../../../components/dashboard/filter-toolbar'
 
 const fieldStyle = {
   width: '100%',
@@ -293,20 +294,18 @@ export default function ProfilePage() {
           <h2 className="widget-title" style={{ margin: 0 }}>Tema tampilan</h2>
         </div>
         <p style={labelStyle}>Mode</p>
-        <div className="filter-seg-group" role="group" aria-label="Mode tema">
+        <FilterSegGroup id="profile-theme" label="Mode tema">
           {PROFILE_THEMES.map((item) => (
-            <button
+            <FilterPill
               key={item.id}
-              type="button"
-              className={`filter-seg${theme === item.id ? ' is-active' : ''}`}
-              aria-pressed={theme === item.id}
+              active={theme === item.id}
               disabled={saving || loading}
               onClick={() => onTheme(item.id)}
             >
               {item.label}
-            </button>
+            </FilterPill>
           ))}
-        </div>
+        </FilterSegGroup>
       </SectionCard>
 
       <div className="profile-save-bar">

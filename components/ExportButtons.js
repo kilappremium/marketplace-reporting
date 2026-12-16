@@ -1,8 +1,11 @@
 'use client'
 import * as xlsx from 'xlsx'
 import { saveAs } from 'file-saver'
-import { useState } from 'react'
-import { ChevronDown, FileCode, FileSpreadsheet, FileText } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { motion } from 'motion/react'
+import { Check, ChevronDown, FileCode, FileSpreadsheet, FileText } from 'lucide-react'
+import { pressProps } from '../lib/motion'
+import { MorphIcon, PRESSABLE_CLASS } from './motion-ui'
 
 export const SUMMARY_COLUMNS = [
   { key: 'metrik', label: 'Metrik' },
@@ -108,9 +111,17 @@ export function downloadRows({ filename, columns, rows, sheets, format = 'xlsx' 
 
 export function ExportMenu({ filename, columns, rows, sheets, disabled, excelHref, csvHref, mdHref, beforeDownload }) {
   const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState(false)
+  const doneTimer = useRef(null)
   const usesHref = Boolean(excelHref || csvHref || mdHref)
   const hasRows = Boolean(rows?.length || sheets?.some((sheet) => sheet?.rows?.length) || beforeDownload)
   const empty = Boolean(disabled || busy || (!usesHref && !hasRows))
+
+  function markDone() {
+    setDone(true)
+    clearTimeout(doneTimer.current)
+    doneTimer.current = setTimeout(() => setDone(false), 1500)
+  }
 
   async function save(format) {
     if (empty) return
@@ -122,6 +133,7 @@ export function ExportMenu({ filename, columns, rows, sheets, disabled, excelHre
         if (Array.isArray(extra) && extra.length) nextSheets = [...(sheets || []), ...extra]
       }
       downloadRows({ filename, columns, rows, sheets: nextSheets, format })
+      markDone()
     } finally {
       setBusy(false)
     }
@@ -139,59 +151,62 @@ export function ExportMenu({ filename, columns, rows, sheets, disabled, excelHre
       }}
     >
       <summary
-        className="export-menu-trigger"
+        className={`export-menu-trigger ${PRESSABLE_CLASS}`}
         aria-label="Export laporan"
         aria-haspopup="menu"
         aria-disabled={empty || undefined}
       >
         Export
-        <ChevronDown size={14} aria-hidden="true" />
+        <MorphIcon icon={done ? Check : ChevronDown} iconKey={done ? 'ok' : 'export'} size={14} />
       </summary>
       <div className="export-menu-panel" role="menu">
         {excelHref ? (
-          <a role="menuitem" href={empty ? undefined : excelHref} className="export-menu-item" aria-disabled={empty || undefined}>
+          <a role="menuitem" href={empty ? undefined : excelHref} className="export-menu-item" aria-disabled={empty || undefined} onClick={empty ? undefined : markDone}>
             <FileSpreadsheet size={14} /> Export Excel
           </a>
         ) : (
-          <button
+          <motion.button
             type="button"
             role="menuitem"
-            className="export-menu-item"
+            className={`export-menu-item ${PRESSABLE_CLASS}`}
             disabled={empty}
             onClick={() => save('xlsx')}
+            {...(empty ? {} : pressProps('button'))}
           >
             <FileSpreadsheet size={14} /> Export Excel
-          </button>
+          </motion.button>
         )}
         {csvHref ? (
-          <a role="menuitem" href={empty ? undefined : csvHref} className="export-menu-item" aria-disabled={empty || undefined}>
+          <a role="menuitem" href={empty ? undefined : csvHref} className="export-menu-item" aria-disabled={empty || undefined} onClick={empty ? undefined : markDone}>
             <FileText size={14} /> Export CSV
           </a>
         ) : (
-          <button
+          <motion.button
             type="button"
             role="menuitem"
-            className="export-menu-item"
+            className={`export-menu-item ${PRESSABLE_CLASS}`}
             disabled={empty}
             onClick={() => save('csv')}
+            {...(empty ? {} : pressProps('button'))}
           >
             <FileText size={14} /> Export CSV
-          </button>
+          </motion.button>
         )}
         {mdHref ? (
-          <a role="menuitem" href={empty ? undefined : mdHref} className="export-menu-item" aria-disabled={empty || undefined}>
+          <a role="menuitem" href={empty ? undefined : mdHref} className="export-menu-item" aria-disabled={empty || undefined} onClick={empty ? undefined : markDone}>
             <FileCode size={14} /> Export Markdown
           </a>
         ) : (
-          <button
+          <motion.button
             type="button"
             role="menuitem"
-            className="export-menu-item"
+            className={`export-menu-item ${PRESSABLE_CLASS}`}
             disabled={empty}
             onClick={() => save('md')}
+            {...(empty ? {} : pressProps('button'))}
           >
             <FileCode size={14} /> Export Markdown
-          </button>
+          </motion.button>
         )}
       </div>
     </details>

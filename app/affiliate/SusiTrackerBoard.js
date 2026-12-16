@@ -19,6 +19,7 @@ import {
 import PaidConBenchmark from './PaidConBenchmark'
 import PaidConList from './PaidConList'
 import SusiNav from './SusiNav'
+import { FilterPill, FilterSegGroup } from '../../components/dashboard/filter-toolbar'
 
 const inputStyle = {
   width: '100%', padding: '9px 12px', borderRadius: 8,
@@ -367,24 +368,20 @@ function Board({ sheet }) {
           </p>
         </div>
         {sheet === 'paid_con' ? (
-          <div style={{ display: 'flex', gap: 8, background: 'transparent', padding: 0 }}>
+          <FilterSegGroup id="susi-paid-view" label="Tampilan paid con">
             {[
               { id: 'tracker', label: 'Tracker' },
               { id: 'benchmark', label: 'Benchmark' },
-            ].map((tab) => {
-              const active = paidView === tab.id
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  className={`filter-seg${active ? ' is-active' : ''}`}
-                  onClick={() => setPaidView(tab.id)}
-                >
-                  {tab.label}
-                </button>
-              )
-            })}
-          </div>
+            ].map((tab) => (
+              <FilterPill
+                key={tab.id}
+                active={paidView === tab.id}
+                onClick={() => setPaidView(tab.id)}
+              >
+                {tab.label}
+              </FilterPill>
+            ))}
+          </FilterSegGroup>
         ) : (
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             {Object.entries(counts).map(([key, value]) => (

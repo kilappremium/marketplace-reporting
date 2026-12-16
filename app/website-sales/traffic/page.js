@@ -5,6 +5,7 @@ import { Link2 } from 'lucide-react'
 import { lastDayOfMonth, previousComparisonRange, rangeDayCount } from '../../../lib/marketplace/pengunjungPeriode'
 import ExportButtons, { SUMMARY_COLUMNS, summaryRow } from '../../../components/ExportButtons'
 import { FilterBar, FilterLabel, KpiStage, LoadingState, SectionCard, ghostBtn, growthToneOf, ui } from '../../../components/ui'
+import { FilterPill, FilterSegGroup } from '../../../components/dashboard/filter-toolbar'
 import { ChartSkeleton } from '../../../components/dashboard/chart-card'
 import WebsiteReportTabs from '../WebsiteReportTabs'
 import { cachedFetchJson } from '../../../lib/clientQueryCache'
@@ -432,20 +433,20 @@ export default function WebsiteTrafficPage() {
         <input type="date" value={filterEnd} min="2026-01-01" max={today}
           onChange={(e) => setRange(filterStart, e.target.value)}
           style={ui.field} />
-        {presets.map((preset) => {
-          const active = filterStart === preset.start && filterEnd === preset.end
-          return (
-            <button
-              key={preset.id}
-              type="button"
-              className={`filter-seg${active ? ' is-active' : ''}`}
-              aria-pressed={active}
-              onClick={() => setRange(preset.start, preset.end)}
-            >
-              {preset.label}
-            </button>
-          )
-        })}
+        <FilterSegGroup id="traffic-dates" label="Preset periode">
+          {presets.map((preset) => {
+            const active = filterStart === preset.start && filterEnd === preset.end
+            return (
+              <FilterPill
+                key={preset.id}
+                active={active}
+                onClick={() => setRange(preset.start, preset.end)}
+              >
+                {preset.label}
+              </FilterPill>
+            )
+          })}
+        </FilterSegGroup>
         <div className="filter-toolbar-actions">
           <ExportButtons
             filename="website-traffic"

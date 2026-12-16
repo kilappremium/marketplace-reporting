@@ -22,7 +22,7 @@ import AskAiPanel from '../../components/AskAiPanel'
 import ExportButtons, { SUMMARY_COLUMNS, summaryRow } from '../../components/ExportButtons'
 import { computeLiveMetrics, growthPct, LIVE_DAILY_COLUMNS, liveDailyRows } from '../../lib/liveMetrics'
 import { LoadingState, rowAction } from '../../components/ui'
-import { FilterInlineField, FilterToolbar, FilterToolbarRow } from '../../components/dashboard/filter-toolbar'
+import { FilterInlineField, FilterPill, FilterSegGroup, FilterToolbar, FilterToolbarRow } from '../../components/dashboard/filter-toolbar'
 import { ChartSkeleton, useChartSeries } from '../../components/dashboard/chart-card'
 
 const LiveTrendChart = dynamic(
@@ -977,19 +977,17 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
               />
             </FilterInlineField>
             {isShopee ? (
-              <div className="filter-seg-group" role="group" aria-label="Periode live">
+              <FilterSegGroup id="live-period" label="Periode live">
                 {LIVE_PERIODS.map((period) => (
-                  <button
+                  <FilterPill
                     key={period.id}
-                    type="button"
-                    className={`filter-seg${livePeriod === period.id ? ' is-active' : ''}`}
-                    aria-pressed={livePeriod === period.id}
+                    active={livePeriod === period.id}
                     onClick={() => applyLivePeriod(period.id)}
                   >
                     {period.label}
-                  </button>
+                  </FilterPill>
                 ))}
-              </div>
+              </FilterSegGroup>
             ) : null}
             {isShopee ? (
               <span className="filter-toolbar-meta">{filtered.length} sesi · laporan harian 2026</span>

@@ -2,7 +2,10 @@
 
 import * as React from 'react'
 import { useTheme } from 'next-themes'
+import { motion } from 'motion/react'
 import { Monitor, Moon, Sun } from 'lucide-react'
+import { pressProps, spring } from '@/lib/motion'
+import { PRESSABLE_CLASS } from '@/components/motion-ui'
 
 const OPTIONS = [
   { value: 'light', label: 'Terang', Icon: Sun },
@@ -24,18 +27,29 @@ export function ThemeSwitcher() {
 
   return (
     <div className="theme-switcher" role="group" aria-label="Tema tampilan">
-      {OPTIONS.map(({ value, label, Icon }) => (
-        <button
-          key={value}
-          type="button"
-          className="theme-switcher-btn"
-          aria-label={label}
-          aria-pressed={theme === value}
-          onClick={() => setTheme(value)}
-        >
-          <Icon size={14} strokeWidth={2.1} />
-        </button>
-      ))}
+      {OPTIONS.map(({ value, label, Icon }) => {
+        const pressed = theme === value
+        return (
+          <motion.button
+            key={value}
+            type="button"
+            className={`theme-switcher-btn ${PRESSABLE_CLASS}`}
+            aria-label={label}
+            aria-pressed={pressed}
+            onClick={() => setTheme(value)}
+            {...pressProps('icon')}
+          >
+            {pressed ? (
+              <motion.span
+                layoutId="tab-theme"
+                className="theme-switcher-indicator"
+                transition={spring.snappy}
+              />
+            ) : null}
+            <Icon size={14} strokeWidth={2.1} />
+          </motion.button>
+        )
+      })}
     </div>
   )
 }

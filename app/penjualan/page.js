@@ -36,7 +36,7 @@ import { GrowthBadge, KpiStage, ui } from '../../components/ui'
 import { ChartSkeleton, useChartSeries } from '../../components/dashboard/chart-card'
 import { GmvContribution } from '../../components/dashboard/gmv-contribution'
 import { CardContent, CardHeader, DashboardCard, DataTableCard } from '../../components/dashboard/shell'
-import { ChannelSegment, FilterToolbar, FilterToolbarRow } from '../../components/dashboard/filter-toolbar'
+import { ChannelSegment, FilterSegGroup, FilterToolbar, FilterToolbarRow } from '../../components/dashboard/filter-toolbar'
 import { TableScroll } from '../../components/dashboard/data-table'
 import {
   Button,
@@ -51,7 +51,9 @@ import { SUMMARY_COLUMNS, summaryRow } from '../../components/ExportButtons'
 import { computeLiveMetrics } from '../../lib/liveMetrics'
 import {
   SlidersHorizontal,
+  X,
 } from 'lucide-react'
+import { MorphIcon } from '../../components/motion-ui'
 import scDailyLock from '../../data/sc-daily-lock.json'
 import {
   lastDayOfMonth,
@@ -819,27 +821,29 @@ ${reportAnalysisFormat({
                   aria-label="Tanggal akhir analisis"
                   onChange={(e) => applyAiDates(aiDateStart || e.target.value, e.target.value)}
                 />
-                {aiPresets.map((preset) => {
-                  const active = preset.id === 'filter' ? aiFollowsFilter : (!aiFollowsFilter && activeAiPreset === preset.id)
-                  return (
-                    <FilterPill
-                      key={preset.id}
-                      active={active}
-                      onClick={() => {
-                        if (preset.id === 'filter') {
-                          setAiStart('')
-                          setAiEnd('')
-                          setAiText('')
-                          setAiError('')
-                          return
-                        }
-                        applyAiDates(preset.start, preset.end)
-                      }}
-                    >
-                      {preset.label}
-                    </FilterPill>
-                  )
-                })}
+                <FilterSegGroup id="penjualan-ai-dates" label="Preset analisis">
+                  {aiPresets.map((preset) => {
+                    const active = preset.id === 'filter' ? aiFollowsFilter : (!aiFollowsFilter && activeAiPreset === preset.id)
+                    return (
+                      <FilterPill
+                        key={preset.id}
+                        active={active}
+                        onClick={() => {
+                          if (preset.id === 'filter') {
+                            setAiStart('')
+                            setAiEnd('')
+                            setAiText('')
+                            setAiError('')
+                            return
+                          }
+                          applyAiDates(preset.start, preset.end)
+                        }}
+                      >
+                        {preset.label}
+                      </FilterPill>
+                    )
+                  })}
+                </FilterSegGroup>
               </>
             )}
             report={aiText}
@@ -881,7 +885,7 @@ ${reportAnalysisFormat({
                 commitRange(filterStart || appliedStart, next)
               }}
             />
-            <div className="filter-seg-group" role="group" aria-label="Preset periode">
+            <FilterSegGroup id="penjualan-dates" label="Preset periode">
               {[
                 { id: 'today', label: 'Hari ini', start: todayStr, end: todayStr },
                 { id: 'yesterday', label: 'Kemarin', start: addDaysYmd(todayStr, -1), end: addDaysYmd(todayStr, -1) },
@@ -899,14 +903,19 @@ ${reportAnalysisFormat({
                   </FilterPill>
                 )
               })}
-            </div>
+            </FilterSegGroup>
           </div>
           <div className="filter-toolbar-actions">
             <FilterPill
               active={showMoreFilters || extraFilterCount > 0}
               onClick={() => setShowMoreFilters((open) => !open)}
             >
-              <SlidersHorizontal size={13} /> Filter
+              <MorphIcon
+                icon={showMoreFilters || extraFilterCount > 0 ? X : SlidersHorizontal}
+                iconKey={showMoreFilters || extraFilterCount > 0 ? 'close' : 'filter'}
+                size={13}
+              />
+              Filter
               {extraFilterCount > 0 ? ` (${extraFilterCount})` : ''}
             </FilterPill>
             {(filterStart || filterEnd || extraFilterCount > 0) && (

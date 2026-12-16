@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { motion } from 'motion/react'
 import {
   Wallet,
   Store,
@@ -22,6 +23,8 @@ import { KilapIcon } from './icon-bubble'
 import { supabase } from '../lib/supabase'
 import { menuItemAllowed } from '../lib/access/roles'
 import ChannelLogo from './ChannelLogo'
+import { pressProps, spring } from '../lib/motion'
+import { NavActiveBar, PRESSABLE_CLASS } from './motion-ui'
 
 function submenuLogo(sub) {
   const tone = sub?.tone || sub?.key
@@ -247,8 +250,8 @@ export default function Sidebar({
               return (
                 <div key={item.href}>
                   {item.submenu ? (
-                    <div
-                      className={`nav-item${parentLit ? ' is-active' : ''}${isOpen ? ' is-open' : ''}`}
+                    <motion.div
+                      className={`nav-item ${PRESSABLE_CLASS}${parentLit ? ' is-active' : ''}${isOpen ? ' is-open' : ''}`}
                       role="button"
                       tabIndex={0}
                       onClick={() => handleMenuClick(item)}
@@ -260,15 +263,19 @@ export default function Sidebar({
                       }}
                       onMouseEnter={(event) => showTip(event, item.label)}
                       onMouseLeave={hideTip}
+                      {...pressProps('button')}
                     >
+                      <NavActiveBar show={parentLit && !isOpen} />
                       <MenuGlyph icon={Icon} />
                       <span className="nav-label">{item.label}</span>
-                      <KilapIcon
-                        icon={ChevronDown}
-                        tone="nav"
-                        className={`nav-chevron${isOpen ? ' is-open' : ''}`}
-                      />
-                    </div>
+                      <motion.span
+                        className="nav-chevron"
+                        animate={{ rotate: isOpen ? 180 : 0 }}
+                        transition={spring.snappy}
+                      >
+                        <KilapIcon icon={ChevronDown} tone="nav" />
+                      </motion.span>
+                    </motion.div>
                   ) : (
                     <Link
                       href={item.href}
@@ -279,14 +286,16 @@ export default function Sidebar({
                         if (collapsed && !narrow) setCollapsed(false)
                       }}
                     >
-                      <div
-                        className={`nav-item${active ? ' is-active' : ''}`}
+                      <motion.div
+                        className={`nav-item ${PRESSABLE_CLASS}${active ? ' is-active' : ''}`}
                         onMouseEnter={(event) => showTip(event, item.label)}
                         onMouseLeave={hideTip}
+                        {...pressProps('button')}
                       >
+                        <NavActiveBar show={active} />
                         <MenuGlyph icon={Icon} />
                         <span className="nav-label">{item.label}</span>
-                      </div>
+                      </motion.div>
                     </Link>
                   )}
 
@@ -307,7 +316,11 @@ export default function Sidebar({
                               handleNavigate()
                             }}
                           >
-                            <div className={`nav-sub-item${isActive ? ' is-active' : ''}`}>
+                            <motion.div
+                              className={`nav-sub-item ${PRESSABLE_CLASS}${isActive ? ' is-active' : ''}`}
+                              {...pressProps('button')}
+                            >
+                              <NavActiveBar show={isActive} />
                               {logo ? (
                                 <ChannelLogo channel={logo} size={16} />
                               ) : SubIcon ? (
@@ -316,7 +329,7 @@ export default function Sidebar({
                                 <span className="nav-dot" />
                               )}
                               <span className="nav-sub-label">{sub.label}</span>
-                            </div>
+                            </motion.div>
                           </Link>
                         )
                       })}
@@ -352,33 +365,41 @@ export default function Sidebar({
             </div>
           </div>
 
-          <button
+          <motion.button
             type="button"
-            className="sidebar-foot-btn"
+            className={`sidebar-foot-btn ${PRESSABLE_CLASS}`}
             onClick={handleLogout}
             onMouseEnter={(event) => showTip(event, 'Keluar')}
             onMouseLeave={hideTip}
+            {...pressProps('button')}
           >
             <KilapIcon icon={LogOut} tone="nav" />
             <span className="sidebar-foot-label">Keluar</span>
-          </button>
+          </motion.button>
         </div>
       )}
 
       <div className="sidebar-foot sidebar-foot-toggle">
-        <button
+        <motion.button
           type="button"
-          className="sidebar-foot-btn"
+          className={`sidebar-foot-btn ${PRESSABLE_CLASS}`}
           aria-label={collapsed ? 'Bentangkan menu' : 'Ciutkan menu'}
           aria-expanded={!collapsed}
           aria-controls="app-sidebar"
           onClick={() => { hideTip(); setCollapsed(!collapsed) }}
           onMouseEnter={(event) => showTip(event, collapsed ? 'Bentangkan' : 'Ciutkan')}
           onMouseLeave={hideTip}
+          {...pressProps('button')}
         >
-          <KilapIcon icon={ChevronLeft} tone="nav" className="sidebar-toggle-icon" />
+          <motion.span
+            className="sidebar-toggle-icon"
+            animate={{ rotate: collapsed ? 180 : 0 }}
+            transition={spring.snappy}
+          >
+            <KilapIcon icon={ChevronLeft} tone="nav" />
+          </motion.span>
           <span className="sidebar-foot-label">Ciutkan</span>
-        </button>
+        </motion.button>
         <p className="sidebar-version tabular-nums">v{branding?.version || '1.0.0'}</p>
       </div>
       {tip && (

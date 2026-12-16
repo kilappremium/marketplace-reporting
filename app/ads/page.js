@@ -6,7 +6,7 @@ import { downloadTemplate, parseExcel } from '../../lib/excelTemplate'
 import { previousComparisonRange, rangeDayCount } from '../../lib/marketplace/pengunjungPeriode'
 import ExportButtons, { SUMMARY_COLUMNS, summaryRow } from '../../components/ExportButtons'
 import { KpiStage, LoadingState, rowAction, tdStyle, thStyle, ui } from '../../components/ui'
-import { FilterInlineField, FilterToolbar, FilterToolbarRow } from '../../components/dashboard/filter-toolbar'
+import { ChannelSegment, FilterInlineField, FilterPill, FilterSegGroup, FilterToolbar, FilterToolbarRow } from '../../components/dashboard/filter-toolbar'
 import { toastClass } from '../../components/dashboard/toast'
 import { ChartSkeleton, useChartSeries } from '../../components/dashboard/chart-card'
 import {
@@ -955,24 +955,22 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
               </button>
             ) : null}
             {activeTab === 'shopee' ? (
-              <div className="filter-seg-group" role="group" aria-label="Jenis iklan Shopee">
+              <FilterSegGroup id="ads-jenis" label="Jenis iklan Shopee">
                 {[
                   { id: 'semua', label: 'Semua Iklan' },
                   { id: 'Iklan Produk', label: 'Iklan Produk' },
                   { id: 'Iklan Toko', label: 'Iklan Toko' },
                   { id: 'Iklan Live', label: 'Iklan Live' },
                 ].map((j) => (
-                  <button
+                  <FilterPill
                     key={j.id}
-                    type="button"
-                    className={`filter-seg${filterJenisShopee === j.id ? ' is-active' : ''}`}
-                    aria-pressed={filterJenisShopee === j.id}
+                    active={filterJenisShopee === j.id}
                     onClick={() => setFilterJenisShopee(j.id)}
                   >
                     {j.label}
-                  </button>
+                  </FilterPill>
                 ))}
-              </div>
+              </FilterSegGroup>
             ) : null}
             {(filterStart && filterEnd) ? (
               <span className="filter-toolbar-meta">
@@ -1035,17 +1033,15 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
           </div>
         </FilterToolbarRow>
         <FilterToolbarRow>
-          <div className="channel-seg" role="group" aria-label="Platform ads">
+          <ChannelSegment label="Platform ads" group="ads-platform">
             {[
               { id: 'shopee', label: 'Shopee Ads', logo: 'Shopee' },
               { id: 'tiktok', label: 'TikTok GMV Max', logo: 'TikTok' },
               { id: 'meta', label: 'Meta Ads', logo: 'Meta' },
             ].map((tab) => (
-              <button
+              <FilterPill
                 key={tab.id}
-                type="button"
-                className={`filter-seg${activeTab === tab.id ? ' is-active' : ''}`}
-                aria-pressed={activeTab === tab.id}
+                active={activeTab === tab.id}
                 onClick={() => setActiveTab(tab.id)}
               >
                 {tab.logo ? (
@@ -1053,9 +1049,9 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
                 ) : (
                   <Megaphone size={14} />
                 )} {tab.label}
-              </button>
+              </FilterPill>
             ))}
-          </div>
+          </ChannelSegment>
         </FilterToolbarRow>
       </FilterToolbar>
 

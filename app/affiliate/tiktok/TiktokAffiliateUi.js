@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { KpiStage, MetricCard as ReportCard } from '../../../components/ui'
+import { FilterPill, FilterSegGroup } from '../../../components/dashboard/filter-toolbar'
 import {
   BadgePercent, CalendarDays, ChevronDown, ChevronUp, Clock, Mail, MessageCircle, Package, PackageCheck, Radio, Receipt, RotateCcw,
   ShoppingBag, TrendingUp, Truck, UserCheck, Users, Video, Wallet,
@@ -272,22 +273,20 @@ export function DateRangeBar({ dateStart, dateEnd, onStart, onEnd, onRefresh, re
           borderRadius: 12,
           boxShadow: '0 12px 32px rgba(37, 10, 51, 0.12)',
         }}>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+          <FilterSegGroup id="tts-aff-dates" label="Preset periode">
             {presets.map((preset) => {
               const active = dateStart === preset.start && dateEnd === preset.end
               return (
-                <button
+                <FilterPill
                   key={preset.id}
-                  type="button"
-                  className={`filter-seg${active ? ' is-active' : ''}`}
-                  aria-pressed={active}
+                  active={active}
                   onClick={() => applyRange(preset.start, preset.end)}
                 >
                   {preset.label}
-                </button>
+                </FilterPill>
               )
             })}
-          </div>
+          </FilterSegGroup>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <input type="date" value={dateStart} onChange={(e) => onStart(e.target.value)} style={inputStyle} />
             <span style={{ color: 'var(--text-muted)' }}>—</span>

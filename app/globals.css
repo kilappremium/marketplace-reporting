@@ -2006,7 +2006,7 @@ body {
 }
 
 .nav-chevron.is-open {
-  transform: rotate(180deg);
+  transform: none;
 }
 
 .app-sidebar .nav-sub {
@@ -3301,16 +3301,16 @@ kbd.keycap,
   transition: background-color 140ms var(--motion-ease-out);
 }
 
-button:active:not(:disabled),
-.btn-primary:active,
-.btn-secondary:active,
-.filter-seg:active,
-.theme-switcher-btn:active,
-.page-btn:active:not(:disabled),
-.export-menu-trigger:active,
-.topbar-menu-btn:active,
-.sidebar-foot-btn:active,
-.channel-seg .filter-seg:active {
+button:active:not(:disabled):not(.pressable),
+.btn-primary:active:not(.pressable),
+.btn-secondary:active:not(.pressable),
+.filter-seg:active:not(.pressable),
+.theme-switcher-btn:active:not(.pressable),
+.page-btn:active:not(:disabled):not(.pressable),
+.export-menu-trigger:active:not(.pressable),
+.topbar-menu-btn:active:not(.pressable),
+.sidebar-foot-btn:active:not(.pressable),
+.channel-seg .filter-seg:active:not(.pressable) {
   transform: scale(0.98);
 }
 
@@ -3340,26 +3340,7 @@ button:active:not(:disabled),
 }
 
 .theme-switcher::before {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
-  background: var(--accent-primary);
-  transform: translateX(0);
-  transition: transform var(--motion-duration-overlay) var(--motion-ease-out);
-  pointer-events: none;
-  z-index: 0;
-}
-
-.theme-switcher:has(.theme-switcher-btn:nth-child(2)[aria-pressed="true"])::before {
-  transform: translateX(30px);
-}
-
-.theme-switcher:has(.theme-switcher-btn:nth-child(3)[aria-pressed="true"])::before {
-  transform: translateX(60px);
+  content: none;
 }
 
 .theme-switcher-btn {
@@ -3413,11 +3394,11 @@ button:active:not(:disabled),
 }
 
 .sidebar-toggle-icon {
-  transition: transform 200ms var(--motion-ease-out);
+  display: inline-flex;
 }
 
 .app-sidebar.is-collapsed .sidebar-toggle-icon {
-  transform: rotate(180deg);
+  transform: none;
 }
 
 .app-sidebar.is-collapsed .nav-item,
@@ -3793,7 +3774,7 @@ button:active:not(:disabled),
 }
 
 .ask-ai-chevron.is-open {
-  transform: rotate(180deg);
+  transform: none;
 }
 
 .ask-ai-extra {
@@ -6349,14 +6330,7 @@ html.dark[data-profile-accent="contrast"] {
 
 .app-sidebar .nav-item.is-active::before,
 .app-sidebar .nav-sub-item.is-active::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 8px;
-  bottom: 8px;
-  width: 2px;
-  border-radius: 0;
-  background: var(--brand);
+  content: none;
 }
 
 .app-sidebar .nav-item.is-active .nav-glyph,
@@ -7745,5 +7719,172 @@ body,
     animation: none !important;
     transform: none !important;
     transition: none !important;
+  }
+}
+
+.filter-seg,
+.channel-seg .filter-seg,
+.report-tab,
+.theme-switcher-btn {
+  position: relative;
+}
+
+.filter-seg,
+.channel-seg .filter-seg,
+.report-tab {
+  color: var(--text-secondary);
+  transition: color 150ms ease;
+}
+
+.filter-seg.is-active,
+.channel-seg .filter-seg.is-active,
+.report-tab.is-active {
+  color: var(--accent-foreground);
+}
+
+.filter-seg-indicator,
+.theme-switcher-indicator,
+.report-tab-indicator {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.filter-seg-indicator {
+  background: var(--brand-soft);
+  border: 1px solid color-mix(in srgb, var(--brand) 35%, transparent);
+}
+
+.theme-switcher-indicator {
+  background: var(--accent-primary);
+}
+
+.report-tab-indicator {
+  background: var(--brand-soft);
+  border: 1px solid color-mix(in srgb, var(--brand) 35%, transparent);
+}
+
+.report-tab[data-tone="shopee"] .report-tab-indicator {
+  background: var(--chart-shopee);
+  border-color: transparent;
+}
+
+.report-tab[data-tone="tiktok"] .report-tab-indicator {
+  background: var(--chart-tiktok);
+  border-color: transparent;
+}
+
+.report-tab[data-tone="website"] .report-tab-indicator {
+  background: var(--chart-website);
+  border-color: transparent;
+}
+
+.report-tab-line-indicator {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--chart-website);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.filter-seg-label,
+.report-tab-label {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: inherit;
+}
+
+.theme-switcher-btn > svg {
+  position: relative;
+  z-index: 1;
+}
+
+.filter-seg.has-tab-indicator.is-active,
+.channel-seg .filter-seg.has-tab-indicator.is-active,
+.app-main .filter-seg.has-tab-indicator.is-active,
+.dark .app-main .filter-seg.has-tab-indicator.is-active,
+.report-nav .report-tab.has-tab-indicator.is-active,
+.report-nav .report-tab.has-tab-indicator.is-active[data-tone="shopee"],
+.report-nav .report-tab.has-tab-indicator.is-active[data-tone="tiktok"],
+.report-nav .report-tab.has-tab-indicator.is-active[data-tone="website"] {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.report-nav .report-tab.has-tab-indicator.is-active[data-tone="shopee"] {
+  color: #FFFFFF;
+}
+
+.report-nav .report-tab.has-tab-indicator.is-active[data-tone="tiktok"] {
+  color: var(--text-inverse);
+}
+
+.report-nav .report-tab.has-tab-indicator.is-active[data-tone="website"] {
+  color: #FFFFFF;
+}
+
+.report-nav-line .report-tab.line.has-tab-indicator.is-active,
+.report-nav-line .report-tab.line.has-tab-indicator.is-active[data-tone="website"] {
+  background: transparent;
+  border-bottom-color: transparent;
+  color: var(--chart-website);
+}
+
+.app-sidebar .nav-item,
+.app-sidebar .nav-sub-item {
+  position: relative;
+}
+
+.nav-active-bar {
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  border-radius: 0;
+  background: var(--brand);
+  pointer-events: none;
+}
+
+.morph-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.morph-icon > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.morph-icon-spin {
+  animation: morphSpin 0.8s linear infinite;
+}
+
+@keyframes morphSpin {
+  to { transform: rotate(360deg); }
+}
+
+.ask-ai-btn,
+.export-menu-trigger {
+  gap: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .morph-icon-spin {
+    animation: none !important;
   }
 }

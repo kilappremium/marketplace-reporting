@@ -9,7 +9,7 @@ import {
 } from '../../lib/marketplace/pengunjungPeriode'
 import ExportButtons, { SUMMARY_COLUMNS, summaryRow } from '../../components/ExportButtons'
 import { KpiStage, PageHeader, SectionCard, ui } from '../../components/ui'
-import { FilterInlineField, FilterToolbar, FilterToolbarRow } from '../../components/dashboard/filter-toolbar'
+import { FilterInlineField, FilterPill, FilterSegGroup, FilterToolbar, FilterToolbarRow } from '../../components/dashboard/filter-toolbar'
 import { toastClass, toastText } from '../../components/dashboard/toast'
 import WebsiteReportTabs from './WebsiteReportTabs'
 import WebsiteAnalysisCard from './WebsiteAnalysisCard'
@@ -628,7 +628,7 @@ export default function WebsiteSalesPage() {
                 }}
               />
             </FilterInlineField>
-            <div className="filter-seg-group" role="group" aria-label="Preset periode">
+            <FilterSegGroup id="website-dates" label="Preset periode">
               {(() => {
                 const todayIso = todayWib()
                 const bulanIniStart = `${todayIso.slice(0, 7)}-01`
@@ -642,11 +642,9 @@ export default function WebsiteSalesPage() {
                 return presets.map((preset) => {
                   const active = filterStart === preset.start && filterEnd === preset.end
                   return (
-                    <button
+                    <FilterPill
                       key={preset.id}
-                      type="button"
-                      className={`filter-seg${active ? ' is-active' : ''}`}
-                      aria-pressed={active}
+                      active={active}
                       onClick={() => {
                         const range = clampDateRange(preset.start, preset.end)
                         if (!range) return
@@ -656,11 +654,11 @@ export default function WebsiteSalesPage() {
                       }}
                     >
                       {preset.label}
-                    </button>
+                    </FilterPill>
                   )
                 })
               })()}
-            </div>
+            </FilterSegGroup>
             <FilterInlineField id="web-filter-brand" label="Brand">
               <select id="web-filter-brand" value={filterBrand} onChange={(e) => setFilterBrand(e.target.value)}>
                 <option value="">Semua Brand</option>

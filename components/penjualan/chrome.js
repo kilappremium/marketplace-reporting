@@ -8,6 +8,9 @@ import { Skeleton } from '../primitives/skeleton'
 import { ExportMenu } from '../ExportButtons'
 import { cn } from '../../lib/utils'
 import { KpiCard } from '../dashboard/kpi-card'
+import { FilterPill } from '../motion-ui'
+
+export { FilterPill }
 
 export function SectionCard({ className, children, ...props }) {
   return (
@@ -38,19 +41,6 @@ export function DateField({ id, label, className, ...props }) {
         {...props}
       />
     </div>
-  )
-}
-
-export function FilterPill({ active, className, children, ...props }) {
-  return (
-    <button
-      type="button"
-      className={cn('filter-seg', active && 'is-active', className)}
-      aria-pressed={!!active}
-      {...props}
-    >
-      {children}
-    </button>
   )
 }
 

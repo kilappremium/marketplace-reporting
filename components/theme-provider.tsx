@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { MotionConfig } from 'motion/react'
 import { ThemeProvider as NextThemesProvider } from 'next-themes'
 
 export function ThemeProvider({
@@ -16,7 +17,7 @@ export function ThemeProvider({
       scriptProps={{ suppressHydrationWarning: true }}
       {...props}
     >
-      {children}
+      <MotionConfig reducedMotion="user">{children}</MotionConfig>
     </NextThemesProvider>
   )
 }

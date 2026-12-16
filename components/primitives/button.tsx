@@ -1,11 +1,16 @@
+'use client'
+
 import * as React from 'react'
 import { Slot } from '@radix-ui/react-slot'
 import { cva, type VariantProps } from 'class-variance-authority'
+import { motion } from 'motion/react'
 
 import { cn } from '@/lib/utils'
+import { pressScale, spring } from '@/lib/motion'
+import { PRESSABLE_CLASS } from '@/components/motion-ui'
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold transition-[transform,opacity,background-color,box-shadow,border-color] duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 disabled:active:scale-100 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold transition-[opacity,background-color,box-shadow,border-color] duration-150 ease-out focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
@@ -36,14 +41,26 @@ export interface ButtonProps
   asChild?: boolean
 }
 
+const MotionButton = motion.button
+
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, ...props }, ref) => {
-    const Comp = asChild ? Slot : 'button'
+  ({ className, variant, size, asChild = false, disabled, ...props }, ref) => {
+    const classes = cn(buttonVariants({ variant, size, className }), !asChild && PRESSABLE_CLASS)
+
+    if (asChild) {
+      return <Slot className={classes} ref={ref} {...props} />
+    }
+
+    const icon = size === 'icon'
     return (
-      <Comp
-        className={cn(buttonVariants({ variant, size, className }))}
+      <MotionButton
+        className={classes}
         ref={ref}
-        {...props}
+        disabled={disabled}
+        {...(props as React.ComponentProps<typeof MotionButton>)}
+        whileHover={disabled || variant !== 'default' ? undefined : { y: -1 }}
+        whileTap={disabled ? undefined : { scale: icon ? pressScale.icon : pressScale.button, transition: spring.snappy }}
+        transition={spring.bouncy}
       />
     )
   },

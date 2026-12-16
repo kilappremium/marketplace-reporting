@@ -10,7 +10,7 @@ import { useAmsFilters } from './useAmsFilters'
 import { KpiStage } from '../../components/ui'
 import { ExportMenu } from '../../components/ExportButtons'
 import { SearchField, SortMark, PaginationBar, TableScroll } from '../../components/dashboard/data-table'
-import { FilterToolbar, FilterToolbarRow } from '../../components/dashboard/filter-toolbar'
+import { ChannelSegment, FilterPill, FilterToolbar, FilterToolbarRow } from '../../components/dashboard/filter-toolbar'
 
 const ORDER_TYPES = [
   { id: 'ConfirmedOrder', label: 'Pesanan Dikonfirmasi' },
@@ -932,22 +932,17 @@ export default function AmsExplorer({ type }) {
         </FilterToolbarRow>
         {config.channels.length > 0 ? (
           <FilterToolbarRow>
-            <div className="channel-seg" role="group" aria-label="Channel AMS">
-              {config.channels.map((item) => {
-                const active = channel === item.id
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className={`filter-seg${active ? ' is-active' : ''}`}
-                    aria-pressed={active}
-                    onClick={() => setChannel(item.id)}
-                  >
-                    {item.label}
-                  </button>
-                )
-              })}
-            </div>
+            <ChannelSegment label="Channel AMS" group="ams-channel">
+              {config.channels.map((item) => (
+                <FilterPill
+                  key={item.id}
+                  active={channel === item.id}
+                  onClick={() => setChannel(item.id)}
+                >
+                  {item.label}
+                </FilterPill>
+              ))}
+            </ChannelSegment>
           </FilterToolbarRow>
         ) : null}
       </FilterToolbar>
