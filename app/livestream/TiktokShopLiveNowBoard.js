@@ -1,7 +1,7 @@
 'use client'
 import { memo, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Volume2, VolumeX } from 'lucide-react'
+import { Maximize2, Minimize2, Volume2, VolumeX } from 'lucide-react'
 import {
   TIKTOK_SHOP_ACCOUNTS,
   currentRosterShift,
@@ -283,9 +283,11 @@ const LivePreview = memo(function LivePreview({
   onMute,
   onUnmute,
 }) {
+  const frameRef = useRef(null)
   const videoRef = useRef(null)
   const hlsRef = useRef(null)
   const flvRef = useRef(null)
+  const [isFullscreen, setIsFullscreen] = useState(false)
   const watchUrl = watchUrlOf(live)
   const hlsUrl = stream?.hls || ''
   const flvUrl = stream?.flv || ''
@@ -405,8 +407,56 @@ const LivePreview = memo(function LivePreview({
     if (!muted) video.play().catch(() => {})
   }, [muted])
 
+  useEffect(() => {
+    const frame = frameRef.current
+    const video = videoRef.current
+    function sync() {
+      const active = document.fullscreenElement || document.webkitFullscreenElement
+      setIsFullscreen(active === frame || Boolean(video?.webkitDisplayingFullscreen))
+    }
+    document.addEventListener('fullscreenchange', sync)
+    document.addEventListener('webkitfullscreenchange', sync)
+    video?.addEventListener('webkitbeginfullscreen', sync)
+    video?.addEventListener('webkitendfullscreen', sync)
+    return () => {
+      document.removeEventListener('fullscreenchange', sync)
+      document.removeEventListener('webkitfullscreenchange', sync)
+      video?.removeEventListener('webkitbeginfullscreen', sync)
+      video?.removeEventListener('webkitendfullscreen', sync)
+    }
+  }, [isLive])
+
+  async function toggleFullscreen() {
+    const frame = frameRef.current
+    const video = videoRef.current
+    if (!frame) return
+    const active = document.fullscreenElement || document.webkitFullscreenElement
+    try {
+      if (active === frame) {
+        if (document.exitFullscreen) await document.exitFullscreen()
+        else document.webkitExitFullscreen?.()
+        return
+      }
+      if (active) {
+        if (document.exitFullscreen) await document.exitFullscreen()
+        else document.webkitExitFullscreen?.()
+      }
+      if (frame.requestFullscreen) {
+        await frame.requestFullscreen()
+        return
+      }
+      if (frame.webkitRequestFullscreen) {
+        frame.webkitRequestFullscreen()
+        return
+      }
+      video?.webkitEnterFullscreen?.()
+    } catch {
+      video?.webkitEnterFullscreen?.()
+    }
+  }
+
   return (
-    <div className="live-frame">
+    <div ref={frameRef} className="live-frame">
       {isLive ? (
         <video
           ref={videoRef}
@@ -425,17 +475,30 @@ const LivePreview = memo(function LivePreview({
       )}
       {isLive ? <span className="live-badge">Live</span> : null}
       {isLive ? (
-        <button
-          type="button"
-          className={`live-audio-btn${muted ? '' : ' is-on'}`}
-          aria-label={muted ? 'Nyalakan suara' : 'Matikan suara'}
-          title={muted ? 'Nyalakan suara' : 'Matikan suara'}
-          onClick={muted ? onUnmute : onMute}
-        >
-          {muted
-            ? <VolumeX size={16} strokeWidth={1.5} aria-hidden="true" />
-            : <Volume2 size={16} strokeWidth={1.5} aria-hidden="true" />}
-        </button>
+        <div className="live-chrome-btns">
+          <button
+            type="button"
+            className={`live-ctrl-btn${muted ? '' : ' is-on'}`}
+            aria-label={muted ? 'Nyalakan suara' : 'Matikan suara'}
+            title={muted ? 'Nyalakan suara' : 'Matikan suara'}
+            onClick={muted ? onUnmute : onMute}
+          >
+            {muted
+              ? <VolumeX size={16} strokeWidth={1.5} aria-hidden="true" />
+              : <Volume2 size={16} strokeWidth={1.5} aria-hidden="true" />}
+          </button>
+          <button
+            type="button"
+            className={`live-ctrl-btn${isFullscreen ? ' is-on' : ''}`}
+            aria-label={isFullscreen ? 'Keluar layar penuh' : 'Layar penuh'}
+            title={isFullscreen ? 'Keluar layar penuh' : 'Layar penuh'}
+            onClick={toggleFullscreen}
+          >
+            {isFullscreen
+              ? <Minimize2 size={16} strokeWidth={1.5} aria-hidden="true" />
+              : <Maximize2 size={16} strokeWidth={1.5} aria-hidden="true" />}
+          </button>
+        </div>
       ) : null}
       {watchUrl ? (
         <a className="live-open" href={watchUrl} target="_blank" rel="noreferrer">
@@ -649,12 +712,17 @@ export default function TiktokShopLiveNowBoard() {
           border-radius: 8px;
           padding: 4px 8px;
         }
-        .live-audio-btn {
-          appearance: none;
+        .live-chrome-btns {
           position: absolute;
           left: 10px;
           bottom: 10px;
           z-index: 2;
+          display: flex;
+          gap: 6px;
+        }
+        .live-ctrl-btn {
+          appearance: none;
+          position: relative;
           display: inline-flex;
           align-items: center;
           justify-content: center;
@@ -668,22 +736,33 @@ export default function TiktokShopLiveNowBoard() {
           cursor: pointer;
           transition: transform var(--motion-duration-press) var(--motion-ease);
         }
-        /* 40px hit area around the 28px control */
-        .live-audio-btn::after {
-          content: '';
-          position: absolute;
-          inset: -6px;
-        }
-        .live-audio-btn:hover { background: var(--live-scrim-strong); }
-        .live-audio-btn:active { transform: scale(0.94); }
-        .live-audio-btn:focus-visible {
+        .live-ctrl-btn:hover { background: var(--live-scrim-strong); }
+        .live-ctrl-btn:active { transform: scale(0.94); }
+        .live-ctrl-btn:focus-visible {
           outline: 2px solid var(--live-ink);
           outline-offset: 2px;
         }
-        .live-audio-btn.is-on,
-        .live-audio-btn.is-on:hover {
+        .live-ctrl-btn.is-on,
+        .live-ctrl-btn.is-on:hover {
           background: var(--live-ink);
           color: var(--live-chrome);
+        }
+        .live-frame:fullscreen,
+        .live-frame:-webkit-full-screen {
+          width: 100%;
+          height: 100%;
+          max-width: none;
+          max-height: none;
+          aspect-ratio: auto;
+          margin: 0;
+          border-radius: 0;
+          background: #000;
+        }
+        .live-frame:fullscreen .live-video,
+        .live-frame:-webkit-full-screen .live-video,
+        .live-frame:fullscreen .live-poster,
+        .live-frame:-webkit-full-screen .live-poster {
+          object-fit: contain;
         }
         .live-open {
           position: absolute;
