@@ -240,6 +240,10 @@ export default function Sidebar({
       inert={isMobile && !drawerOpen ? true : undefined}
     >
       <div className="sidebar-brand">
+        <div className="sidebar-brand-logo" aria-hidden="true">
+          <Image src="/brand/kilap-logo-dark.png" alt="" width={108} height={111} priority className="brand-variant-light" />
+          <Image src="/brand/kilap-logo-cream.png" alt="" width={108} height={111} priority className="brand-variant-dark" />
+        </div>
         <div className="sidebar-brand-shield" aria-hidden="true">
           <Image src="/brand/kilap-shield-dark.png" alt="" width={32} height={32} priority className="brand-variant-light" />
           <Image src="/brand/kilap-shield-cream.png" alt="" width={32} height={32} priority className="brand-variant-dark" />

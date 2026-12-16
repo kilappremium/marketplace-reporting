@@ -2005,19 +2005,26 @@ body {
 }
 
 .sidebar-brand {
-  height: var(--topbar-height);
+  height: auto;
+  min-height: var(--topbar-height);
   display: flex;
-  align-items: center;
-  padding: 0 18px;
-  gap: 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 14px 18px 12px;
+  gap: 8px;
   overflow: hidden;
   border-bottom: 1px solid var(--sidebar-border);
   flex-shrink: 0;
 }
 
 .app-sidebar.is-collapsed .sidebar-brand {
+  height: var(--topbar-height);
+  min-height: var(--topbar-height);
   padding: 0 16px;
   justify-content: center;
+  align-items: center;
+  flex-direction: row;
+  gap: 0;
 }
 
 .sidebar-brand-mark {
@@ -7886,7 +7893,23 @@ button.ask-ai-btn-primary {
   display: block;
 }
 
+.sidebar-brand-logo {
+  width: 108px;
+  flex-shrink: 0;
+  line-height: 0;
+}
+
+.sidebar-brand-logo img {
+  width: 108px;
+  height: auto;
+}
+
+.app-sidebar.is-collapsed .sidebar-brand-logo {
+  display: none;
+}
+
 .sidebar-brand-shield {
+  display: none;
   width: 32px;
   height: 32px;
   flex-shrink: 0;
@@ -7895,6 +7918,10 @@ button.ask-ai-btn-primary {
 .sidebar-brand-shield img {
   width: 32px;
   height: 32px;
+}
+
+.app-sidebar.is-collapsed .sidebar-brand-shield {
+  display: block;
 }
 
 .sidebar-brand .sidebar-brand-name {
