@@ -28,6 +28,15 @@ export const db =
       create index if not exists idx_ai_user_time
         on ai_analyses (user_id, created_at);
     `)
+    try {
+      conn.exec(`alter table ai_analyses add column kind text not null default 'weekly'`)
+    } catch (err) {
+      if (!String(err).includes('duplicate column')) throw err
+    }
+    conn.exec(`
+      create index if not exists idx_ai_kind_period
+        on ai_analyses (kind, cur_start, cur_end, prev_start, prev_end);
+    `)
     return conn
   })()
 

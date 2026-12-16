@@ -17,16 +17,34 @@ function addDays(iso, days) {
 }
 
 /** Running week (Monday to today) vs the previous Monday–Sunday week. */
-function defaultPeriods() {
+function defaultWeekPeriods() {
   const today = todayWib()
   const sinceMonday = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7
   const curStart = addDays(today, -sinceMonday)
   return { curStart, curEnd: today, prevStart: addDays(curStart, -7), prevEnd: addDays(curStart, -1) }
 }
 
+/** Month-to-date vs the same dates last month (skill default for a partial month). */
+function defaultMonthPeriods() {
+  const today = todayWib()
+  const curStart = `${today.slice(0, 8)}01`
+  const lastOfPrev = addDays(curStart, -1)
+  const prevStart = `${lastOfPrev.slice(0, 8)}01`
+  const day = Number(today.slice(8, 10))
+  const prevMonthLast = Number(lastOfPrev.slice(8, 10))
+  const prevEnd = `${lastOfPrev.slice(0, 8)}${String(Math.min(day, prevMonthLast)).padStart(2, '0')}`
+  return { curStart, curEnd: today, prevStart, prevEnd }
+}
+
 const FIELDS = [
   ['curStart', 'curEnd', 'Periode ini'],
   ['prevStart', 'prevEnd', 'Pembanding'],
+]
+
+const CHAT_SAMPLES = [
+  'Kenapa omzet berubah?',
+  'Kanal mana yang harus didorong?',
+  'Ringkas 5 bullet untuk atasan',
 ]
 
 const markdownComponents = {
@@ -46,12 +64,17 @@ function savedLabel(createdAt) {
 }
 
 export default function WebsiteAnalysisCard({ subtitle = '', disabled = false }) {
-  const [periods, setPeriods] = useState(defaultPeriods)
+  const [kind, setKind] = useState('weekly')
+  const [periods, setPeriods] = useState(defaultWeekPeriods)
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
   const [copied, setCopied] = useState(false)
   const [usage, setUsage] = useState(null)
+  const [chatOpen, setChatOpen] = useState(false)
+  const [chatInput, setChatInput] = useState('')
+  const [chatMessages, setChatMessages] = useState([])
+  const [chatLoading, setChatLoading] = useState(false)
   const requestId = useRef(0)
   const today = todayWib()
 
@@ -64,7 +87,7 @@ export default function WebsiteAnalysisCard({ subtitle = '', disabled = false })
       })
       .catch(() => {})
     return () => { cancelled = true }
-  }, [result])
+  }, [result, chatMessages])
 
   function updatePeriod(key, value) {
     requestId.current += 1
@@ -72,29 +95,75 @@ export default function WebsiteAnalysisCard({ subtitle = '', disabled = false })
     setResult(null)
     setError('')
     setLoading(false)
+    setChatMessages([])
   }
 
-  async function generate(force = false) {
+  async function generate(nextKind, force = false, explicitPeriods = null) {
     if (disabled || loading) return
+    const nextPeriods = explicitPeriods
+      || (nextKind === 'monthly' ? defaultMonthPeriods() : defaultWeekPeriods())
+    setKind(nextKind)
+    setPeriods(nextPeriods)
     const id = ++requestId.current
     setLoading(true)
     setError('')
     setCopied(false)
+    setChatMessages([])
     try {
       const res = await fetch('/api/analysis', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...periods, force }),
+        body: JSON.stringify({ ...nextPeriods, kind: nextKind, force }),
       })
       const json = await res.json().catch(() => ({}))
       if (id !== requestId.current) return
       if (!res.ok || json.error) throw new Error(json.error || `Gagal membuat analisis (${res.status}).`)
-      setResult({ text: json.result || '', cached: Boolean(json.cached), createdAt: json.createdAt || null })
+      setResult({
+        text: json.result || '',
+        cached: Boolean(json.cached),
+        createdAt: json.createdAt || null,
+        kind: json.kind || nextKind,
+      })
     } catch (err) {
       if (id !== requestId.current) return
       setError(err.message || 'Gagal membuat analisis.')
+      setResult(null)
     }
     if (id === requestId.current) setLoading(false)
+  }
+
+  async function sendChat(preset) {
+    const question = String(preset || chatInput).trim()
+    if (!question || chatLoading || disabled) return
+    const userMsg = { role: 'user', content: question }
+    const nextMessages = [...chatMessages, userMsg]
+    setChatMessages(nextMessages)
+    setChatInput('')
+    setChatLoading(true)
+    setChatOpen(true)
+    setError('')
+    try {
+      const res = await fetch('/api/analysis/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kind,
+          question,
+          report: result?.text || '',
+          messages: chatMessages,
+          ...periods,
+        }),
+      })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok || json.error) throw new Error(json.error || 'Gagal menjawab.')
+      setChatMessages((prev) => [...prev, { role: 'assistant', content: json.text || '' }])
+    } catch (err) {
+      setChatMessages((prev) => [
+        ...prev,
+        { role: 'assistant', content: err.message || 'Gagal menjawab.', error: true },
+      ])
+    }
+    setChatLoading(false)
   }
 
   async function copyResult() {
@@ -108,6 +177,9 @@ export default function WebsiteAnalysisCard({ subtitle = '', disabled = false })
     }
   }
 
+  const busy = disabled || loading
+  const kindLabel = kind === 'monthly' ? 'bulanan' : 'mingguan'
+
   return (
     <AskAiPanel
       title="Analisis website"
@@ -120,11 +192,21 @@ export default function WebsiteAnalysisCard({ subtitle = '', disabled = false })
       ) : null}
       reportLoading={loading}
       reportError={error}
-      onGenerate={() => generate(false)}
-      generateDisabled={disabled}
-      generateLabel={loading ? 'Menganalisa' : 'Buat analisis'}
+      hideGenerate
+      generateDisabled={busy}
       copied={copied}
       onCopy={copyResult}
+      chatEnabled
+      chatPlaceholder="Tanya isi report atau metrik"
+      samples={CHAT_SAMPLES}
+      chatOpen={chatOpen}
+      onToggleChat={() => setChatOpen((open) => !open)}
+      chatMessages={chatMessages}
+      chatInput={chatInput}
+      onChatInput={setChatInput}
+      onSendChat={sendChat}
+      onClearChat={() => { setChatMessages([]); setChatInput('') }}
+      chatLoading={chatLoading}
     >
       <div className="ask-ai-extra ask-ai-period">
         {FIELDS.map(([startKey, endKey, label]) => (
@@ -158,12 +240,39 @@ export default function WebsiteAnalysisCard({ subtitle = '', disabled = false })
         ))}
       </div>
 
-      {loading ? <p className="ask-ai-pending">Claude sedang menganalisa… (30–60 detik)</p> : null}
+      <div className="ask-ai-generate-row">
+        <button
+          type="button"
+          className="ask-ai-btn ask-ai-btn-primary"
+          disabled={busy}
+          onClick={() => generate('weekly', false)}
+        >
+          {loading && kind === 'weekly' ? 'Menganalisa weekly' : 'Buat Analisis Weekly'}
+        </button>
+        <button
+          type="button"
+          className="ask-ai-btn ask-ai-btn-primary"
+          disabled={busy}
+          onClick={() => generate('monthly', false)}
+        >
+          {loading && kind === 'monthly' ? 'Menganalisa monthly' : 'Buat Analisis Monthly'}
+        </button>
+        <button
+          type="button"
+          className="ask-ai-text-btn"
+          disabled={busy}
+          onClick={() => generate(kind, false, periods)}
+        >
+          Buat dari tanggal terpilih
+        </button>
+      </div>
+
+      {loading ? <p className="ask-ai-pending">Claude sedang menulis report {kindLabel}… (30–60 detik)</p> : null}
 
       {result?.cached && !loading ? (
         <div className="ask-ai-chat-bar ask-ai-cached">
-          <span className="ask-ai-chat-meta">{savedLabel(result.createdAt)}</span>
-          <button type="button" className="ask-ai-text-btn" onClick={() => generate(true)} disabled={disabled}>
+          <span className="ask-ai-chat-meta">{savedLabel(result.createdAt)} · {kindLabel}</span>
+          <button type="button" className="ask-ai-text-btn" onClick={() => generate(kind, true, periods)} disabled={disabled}>
             Analisa ulang
           </button>
         </div>

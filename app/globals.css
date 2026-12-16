@@ -3910,6 +3910,13 @@ button:active:not(:disabled):not(.pressable),
   font-weight: 500;
 }
 
+.ask-ai-generate-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
 .ask-ai-period {
   align-items: center;
   gap: 8px 20px;

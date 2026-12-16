@@ -133,6 +133,7 @@ export default function AiUsagePage() {
             <thead>
               <tr>
                 <th>Waktu</th>
+                <th>Jenis</th>
                 <th>Periode</th>
                 <th>Pembanding</th>
                 <th>Model</th>
@@ -142,6 +143,7 @@ export default function AiUsagePage() {
               {history.map((row) => (
                 <tr key={row.id}>
                   <td>{when(row.createdAt)}{row.mine ? ' · Anda' : ''}</td>
+                  <td>{row.kind === 'monthly' ? 'Monthly' : 'Weekly'}</td>
                   <td>{period(row.curStart, row.curEnd)}</td>
                   <td>{period(row.prevStart, row.prevEnd)}</td>
                   <td>{row.model || '—'}</td>

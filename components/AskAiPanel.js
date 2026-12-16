@@ -30,6 +30,7 @@ export default function AskAiPanel({
   reportLoading = false,
   reportError = '',
   onGenerate,
+  hideGenerate = false,
   generateDisabled = false,
   copied = false,
   onCopy,
@@ -119,24 +120,26 @@ export default function AskAiPanel({
               Tanya
             </motion.button>
           ) : null}
-          <motion.button
-            ref={generateRef}
-            type="button"
-            layout
-            className={`ask-ai-btn ask-ai-btn-primary ${PRESSABLE_CLASS}`}
-            onClick={onGenerate}
-            disabled={generateBusy}
-            whileTap={generateBusy ? undefined : { scale: 0.97, transition: spring.snappy }}
-            transition={{ layout: spring.smooth, default: spring.bouncy }}
-          >
-            <MorphIcon
-              icon={generateIcon}
-              iconKey={generateIconKey}
-              size={14}
-              spin={reportLoading}
-            />
-            {generateText}
-          </motion.button>
+          {hideGenerate ? null : (
+            <motion.button
+              ref={generateRef}
+              type="button"
+              layout
+              className={`ask-ai-btn ask-ai-btn-primary ${PRESSABLE_CLASS}`}
+              onClick={onGenerate}
+              disabled={generateBusy}
+              whileTap={generateBusy ? undefined : { scale: 0.97, transition: spring.snappy }}
+              transition={{ layout: spring.smooth, default: spring.bouncy }}
+            >
+              <MorphIcon
+                icon={generateIcon}
+                iconKey={generateIconKey}
+                size={14}
+                spin={reportLoading}
+              />
+              {generateText}
+            </motion.button>
+          )}
         </div>
       </header>
 

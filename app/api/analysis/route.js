@@ -2,7 +2,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import { requireDashboardUser } from '../../../lib/access/auth'
 import { createSupabaseAdmin } from '../../../lib/supabaseServer'
 import { anthropicKey, getClaude, MODEL } from '../../../lib/claude'
-import { SYSTEM_PROMPT } from '../../../lib/ai/analysisPrompt.js'
+import { analysisSystemPrompt } from '../../../lib/ai/skills.js'
 import { buildWebsiteAnalysisPayload } from '../../../lib/ai/websiteAnalysisData.js'
 import { monthlyBudgetUsd, spendUsd, utcMonthStartIso } from '../../../lib/ai/budget.js'
 import {
@@ -38,6 +38,10 @@ function dayAgoIso() {
   return new Date(Date.now() - 86_400_000).toISOString()
 }
 
+function normalizeKind(value) {
+  return value === 'monthly' ? 'monthly' : 'weekly'
+}
+
 function claudeError(err) {
   const status = Number(err?.status) || 0
   const text = `${err?.error?.type || ''} ${err?.message || ''}`.toLowerCase()
@@ -62,17 +66,19 @@ export async function POST(request) {
     return fail('Body tidak valid.', 400)
   }
   const { curStart, curEnd, prevStart, prevEnd, force } = body || {}
+  const kind = normalizeKind(body?.kind)
   if (!curStart || !curEnd || !prevStart || !prevEnd) return fail('Periode belum lengkap', 400)
   if (!validRange(curStart, curEnd) || !validRange(prevStart, prevEnd)) {
     return fail(`Periode tidak valid (format YYYY-MM-DD, awal ≤ akhir, maksimal ${MAX_RANGE_DAYS} hari).`, 400)
   }
 
   if (!force) {
-    const cached = findCachedAnalysis({ curStart, curEnd, prevStart, prevEnd })
+    const cached = findCachedAnalysis({ kind, curStart, curEnd, prevStart, prevEnd })
     if (cached) {
       return Response.json({
         result: cached.result,
         cached: true,
+        kind,
         model: cached.model,
         createdAt: cached.created_at,
       })
@@ -103,11 +109,11 @@ export async function POST(request) {
   try {
     const msg = await getClaude().messages.create({
       model: MODEL,
-      max_tokens: 4000,
-      system: SYSTEM_PROMPT,
+      max_tokens: kind === 'monthly' ? 8000 : 4000,
+      system: analysisSystemPrompt(kind),
       messages: [{
         role: 'user',
-        content: `Periode ini: ${curStart} s/d ${curEnd}\nPeriode pembanding: ${prevStart} s/d ${prevEnd}\n\nData:\n${JSON.stringify(payload, null, 2)}`,
+        content: `Buat report ${kind === 'monthly' ? 'bulanan' : 'mingguan'} Website & CRM sekarang.\nPeriode ini: ${curStart} s/d ${curEnd}\nPeriode pembanding: ${prevStart} s/d ${prevEnd}\n\nData:\n${JSON.stringify(payload, null, 2)}`,
       }],
     })
     const result = msg.content
@@ -120,6 +126,7 @@ export async function POST(request) {
     try {
       insertAnalysis({
         userId: user.id,
+        kind,
         curStart,
         curEnd,
         prevStart,
@@ -134,7 +141,7 @@ export async function POST(request) {
       console.error('[analysis] save failed', err?.message)
     }
 
-    return Response.json({ result, cached: false, model: msg.model || MODEL, createdAt })
+    return Response.json({ result, cached: false, kind, model: msg.model || MODEL, createdAt })
   } catch (err) {
     console.error('[analysis] Claude error', err?.status, err?.error?.type, err?.message)
     if (err instanceof Anthropic.APIError) return claudeError(err)

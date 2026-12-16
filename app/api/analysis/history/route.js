@@ -14,6 +14,7 @@ export async function GET() {
 
   const rows = listHistory(20).map((row) => ({
     id: row.id,
+    kind: row.kind || 'weekly',
     curStart: row.cur_start,
     curEnd: row.cur_end,
     prevStart: row.prev_start,
