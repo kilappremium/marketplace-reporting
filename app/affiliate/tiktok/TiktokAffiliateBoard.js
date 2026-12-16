@@ -32,17 +32,21 @@ const TiktokGmvTrend = dynamic(
   { ssr: false, loading: () => <ChartSkeleton minHeight={180} /> },
 )
 
+const TIKTOK_CYAN = '#25F4EE'
+const TIKTOK_RED = '#FE2C55'
+const TIKTOK_INK = 'var(--chart-tiktok)'
+
 const COLLAB_COLORS = {
-  open: 'var(--chart-brand)',
-  target: '#3B82F6',
-  partner: '#A855F7',
+  open: TIKTOK_CYAN,
+  target: TIKTOK_RED,
+  partner: TIKTOK_INK,
 }
 
 const CONTENT_COLORS = {
-  VIDEO: 'var(--chart-brand)',
-  LIVE: '#3B82F6',
-  LINKSHARE: '#F59E0B',
-  SHOP: '#A855F7',
+  VIDEO: TIKTOK_CYAN,
+  LIVE: TIKTOK_RED,
+  LINKSHARE: `color-mix(in srgb, ${TIKTOK_CYAN} 45%, ${TIKTOK_INK})`,
+  SHOP: TIKTOK_INK,
 }
 
 const CONTENT_LABELS = {
@@ -629,8 +633,9 @@ export function TiktokAffiliatePage({ mode = 'performa' } = {}) {
       value: Number(value) || 0,
     }))
     .filter((row) => row.value > 0)
-  const pieRows = detailTab === 'content' || collabRows.length === 0 ? contentRows : collabRows
-  const pieColors = detailTab === 'content' ? CONTENT_COLORS : COLLAB_COLORS
+  const useContentPie = detailTab === 'content' || collabRows.length === 0
+  const pieRows = useContentPie ? contentRows : collabRows
+  const pieColors = useContentPie ? CONTENT_COLORS : COLLAB_COLORS
   const pieTotal = pieRows.reduce((sum, row) => sum + row.value, 0)
   const pieLoading = pieRows.length === 0 && (
     splitLoading || (detailTab === 'collab' && collabLoading)

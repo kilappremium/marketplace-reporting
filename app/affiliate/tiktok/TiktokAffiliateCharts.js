@@ -56,7 +56,7 @@ export function TiktokGmvPie({
           {rows.map((row) => (
             <Cell
               key={row.key}
-              fill={colors[row.key] || 'var(--chart-brand)'}
+              fill={colors[row.key] || '#25F4EE'}
               stroke="var(--bg-surface)"
               strokeWidth={activeSlice === row.key || selectedKey === row.key ? 2 : 1}
               opacity={!activeSlice || activeSlice === row.key ? 1 : 0.4}
@@ -81,7 +81,7 @@ export function TiktokGmvTrend({ data = [], formatter }) {
         <Line
           {...chartLineProps(0)}
           dataKey="gmv"
-          stroke="var(--chart-tiktok)"
+          stroke="#25F4EE"
         />
       </LineChart>
     </ResponsiveContainer>
