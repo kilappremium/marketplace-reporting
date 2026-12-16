@@ -22,6 +22,9 @@ export const metadata: Metadata = {
   title: 'Kilap Marketplace Reporting',
   description: 'Panel laporan penjualan & marketing',
   robots: { index: false, follow: false },
+  icons: {
+    icon: '/api/branding/icon',
+  },
 }
 
 export default function RootLayout({

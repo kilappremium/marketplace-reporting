@@ -21,7 +21,7 @@ export default function LoginPage() {
   const [loading, setLoading]   = useState(false)
   const [error, setError]       = useState('')
   const [showPass, setShowPass] = useState(false)
-  const [brand, setBrand] = useState({ name: 'KILAP', tagline: 'Marketplace Reporting' })
+  const [brand, setBrand] = useState({ name: 'KILAP', tagline: 'Marketplace Reporting', logoUrl: '' })
 
   useEffect(() => {
     fetch('/api/branding', { cache: 'no-store' })
@@ -31,6 +31,7 @@ export default function LoginPage() {
         setBrand({
           name: json.name,
           tagline: json.tagline || 'Marketplace Reporting',
+          logoUrl: json.logoUrl || '',
         })
       })
       .catch(() => {})
@@ -66,9 +67,21 @@ export default function LoginPage() {
         width: '100%', maxWidth: 420,
       }}>
         <div style={{ textAlign: 'center', marginBottom: 32 }}>
-          <div aria-hidden="true" style={{ width: 160, margin: '0 auto 16px' }}>
-            <Image src="/brand/kilap-logo-dark.png" alt="" width={160} height={164} priority className="brand-variant-light" />
-            <Image src="/brand/kilap-logo-cream.png" alt="" width={160} height={164} priority className="brand-variant-dark" />
+          <div aria-hidden="true" style={{ width: brand.logoUrl ? 96 : 160, margin: '0 auto 16px' }}>
+            {brand.logoUrl ? (
+              <img
+                src={brand.logoUrl}
+                alt=""
+                width={96}
+                height={96}
+                style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 16, display: 'block', margin: '0 auto' }}
+              />
+            ) : (
+              <>
+                <Image src="/brand/kilap-logo-dark.png" alt="" width={160} height={164} priority className="brand-variant-light" />
+                <Image src="/brand/kilap-logo-cream.png" alt="" width={160} height={164} priority className="brand-variant-dark" />
+              </>
+            )}
           </div>
           <p style={{ margin: 0, fontSize: 22, fontWeight: 600,
             color: 'var(--text-primary)' }}>{brand.name}</p>

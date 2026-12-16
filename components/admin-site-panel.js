@@ -23,36 +23,52 @@ const labelStyle = {
   marginBottom: 6,
 }
 
-function compressSiteLogo(file) {
+const SQUARE = 256
+
+function compressSquareImage(file, label) {
   return new Promise((resolve, reject) => {
     if (!file || !String(file.type || '').startsWith('image/')) {
-      reject(new Error('Pilih file gambar JPG atau PNG.'))
+      reject(new Error(`${label} harus JPG atau PNG.`))
       return
     }
     if (file.size > 4 * 1024 * 1024) {
-      reject(new Error('Ukuran gambar maksimal 4 MB.'))
+      reject(new Error(`Ukuran ${label.toLowerCase()} maksimal 4 MB.`))
       return
     }
     const img = new Image()
     const href = URL.createObjectURL(file)
     img.onload = () => {
-      const size = 256
       const canvas = document.createElement('canvas')
-      canvas.width = size
-      canvas.height = size
+      canvas.width = SQUARE
+      canvas.height = SQUARE
       const ctx = canvas.getContext('2d')
       if (!ctx) {
         URL.revokeObjectURL(href)
         reject(new Error('Browser tidak bisa memproses gambar.'))
         return
       }
-      ctx.fillStyle = '#FFFFFF'
-      ctx.fillRect(0, 0, size, size)
       const min = Math.min(img.width, img.height) || 1
       const sx = (img.width - min) / 2
       const sy = (img.height - min) / 2
-      ctx.drawImage(img, sx, sy, min, min, 0, 0, size, size)
+      ctx.drawImage(img, sx, sy, min, min, 0, 0, SQUARE, SQUARE)
       URL.revokeObjectURL(href)
+      const asPng = file.type === 'image/png'
+      if (asPng) {
+        let size = SQUARE
+        let data = canvas.toDataURL('image/png')
+        while (data.length > 180000 && size > 96) {
+          size = Math.round(size * 0.75)
+          const smaller = document.createElement('canvas')
+          smaller.width = size
+          smaller.height = size
+          const sctx = smaller.getContext('2d')
+          if (!sctx) break
+          sctx.drawImage(canvas, 0, 0, size, size)
+          data = smaller.toDataURL('image/png')
+        }
+        resolve(data)
+        return
+      }
       let quality = 0.82
       let data = canvas.toDataURL('image/jpeg', quality)
       while (data.length > 180000 && quality > 0.45) {
@@ -63,19 +79,64 @@ function compressSiteLogo(file) {
     }
     img.onerror = () => {
       URL.revokeObjectURL(href)
-      reject(new Error('Gambar tidak bisa dibaca.'))
+      reject(new Error(`${label} tidak bisa dibaca.`))
     }
     img.src = href
   })
 }
 
+function AssetSlot({
+  title,
+  hint,
+  preview,
+  fallback,
+  disabled,
+  fileRef,
+  onPick,
+  onClear,
+  canClear,
+  pickLabel,
+  clearLabel,
+}) {
+  return (
+    <div className="site-asset-slot">
+      <p className="site-asset-slot-title">{title}</p>
+      <p className="site-asset-slot-hint">{hint}</p>
+      <div className="site-asset-slot-row">
+        <div className="site-asset-preview" aria-hidden="true">
+          {preview ? (
+            <img src={preview} alt="" />
+          ) : fallback}
+        </div>
+        <div>
+          <input ref={fileRef} type="file" accept="image/jpeg,image/png" onChange={onPick} style={{ display: 'none' }} />
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <button type="button" className="filter-toolbar-ghost" disabled={disabled} onClick={() => fileRef.current?.click()}>
+              <Camera size={14} /> {pickLabel}
+            </button>
+            {canClear ? (
+              <button type="button" className="filter-toolbar-ghost" disabled={disabled} onClick={onClear}>
+                <ImageMinus size={14} /> {clearLabel}
+              </button>
+            ) : null}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function AdminSitePanel() {
-  const fileRef = useRef(null)
+  const logoRef = useRef(null)
+  const iconRef = useRef(null)
   const [allowed, setAllowed] = useState(false)
   const [name, setName] = useState('KILAP')
   const [tagline, setTagline] = useState('Marketplace Reporting')
   const [logoUrl, setLogoUrl] = useState('')
+  const [iconUrl, setIconUrl] = useState('')
+  const [hasCustomIcon, setHasCustomIcon] = useState(false)
   const [logoData, setLogoData] = useState(null)
+  const [iconData, setIconData] = useState(null)
   const [version, setVersion] = useState('1.0.0')
   const [maintenance, setMaintenance] = useState(false)
   const [savingBrand, setSavingBrand] = useState(false)
@@ -87,6 +148,16 @@ export default function AdminSitePanel() {
   function flash(message) {
     setNotif(message)
     window.setTimeout(() => setNotif(''), 3200)
+  }
+
+  function applyBrand(json) {
+    setName(json.name || 'KILAP')
+    setTagline(json.tagline || 'Marketplace Reporting')
+    setLogoUrl(json.logoUrl || '')
+    setIconUrl(json.iconUrl || '')
+    setHasCustomIcon(Boolean(json.hasCustomIcon))
+    setLogoData(null)
+    setIconData(null)
   }
 
   async function loadAll() {
@@ -103,10 +174,7 @@ export default function AdminSitePanel() {
     setAllowed(true)
     const brand = await brandRes.json().catch(() => ({}))
     const rel = await relRes.json().catch(() => ({}))
-    setName(brand.name || 'KILAP')
-    setTagline(brand.tagline || 'Marketplace Reporting')
-    setLogoUrl(brand.logoUrl || '')
-    setLogoData(null)
+    applyBrand(brand)
     setVersion(rel.version || '1.0.0')
     setMaintenance(Boolean(rel.maintenance))
   }
@@ -126,10 +194,7 @@ export default function AdminSitePanel() {
       })
       const json = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(json.error || 'Gagal menyimpan tampilan website.')
-      setName(json.name || 'KILAP')
-      setTagline(json.tagline || 'Marketplace Reporting')
-      setLogoUrl(json.logoUrl || '')
-      setLogoData(null)
+      applyBrand(json)
       window.dispatchEvent(new CustomEvent('kilap-branding-updated'))
       flash(okMessage)
       burst(origin)
@@ -160,13 +225,15 @@ export default function AdminSitePanel() {
     setSavingRelease(false)
   }
 
-  async function onPickLogo(event) {
+  async function onPickAsset(event, kind) {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
     setError('')
     try {
-      setLogoData(await compressSiteLogo(file))
+      const data = await compressSquareImage(file, kind === 'logo' ? 'Logo' : 'Icon')
+      if (kind === 'logo') setLogoData(data)
+      else setIconData(data)
     } catch (err) {
       setError(err.message)
     }
@@ -174,7 +241,8 @@ export default function AdminSitePanel() {
 
   if (!allowed) return null
 
-  const preview = logoData || logoUrl
+  const logoPreview = logoData || logoUrl
+  const iconPreview = iconData || (hasCustomIcon ? iconUrl : '')
 
   return (
     <>
@@ -188,37 +256,63 @@ export default function AdminSitePanel() {
           <h2 className="widget-title" style={{ margin: 0 }}>Tampilan website</h2>
         </div>
         <p style={{ margin: '0 0 16px', fontSize: 13, color: 'var(--text-secondary)' }}>
-          Nama dan foto ini muncul di sidebar untuk semua user. Latar foto memakai putih.
+          Logo sidebar dan icon tab browser bisa diganti di sini. Unggah gambar kotak (rasio 1:1). Gambar yang tidak kotak dipotong di tengah.
         </p>
         {error ? (
           <p style={{ margin: '0 0 12px', fontSize: 13, color: 'var(--status-negative)' }}>{error}</p>
         ) : null}
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 18, alignItems: 'center', marginBottom: 16 }}>
-          <div className="sidebar-brand-mark is-white" aria-hidden="true">
-            {preview ? <img src={preview} alt="" className="sidebar-brand-photo" /> : (name.charAt(0) || 'K')}
-          </div>
-          <div>
-            <input ref={fileRef} type="file" accept="image/jpeg,image/png" onChange={onPickLogo} style={{ display: 'none' }} />
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              <button type="button" className="filter-toolbar-ghost" disabled={savingBrand} onClick={() => fileRef.current?.click()}>
-                <Camera size={14} /> Ganti foto
-              </button>
-              {preview ? (
-                <button
-                  type="button"
-                  className="filter-toolbar-ghost"
-                  disabled={savingBrand}
-                  onClick={() => {
-                    setLogoData(null)
-                    saveBrand({ logo: '' }, 'Foto website dihapus.')
-                  }}
-                >
-                  <ImageMinus size={14} /> Hapus foto
-                </button>
-              ) : null}
-            </div>
-          </div>
+
+        <div className="site-asset-grid">
+          <AssetSlot
+            title="Logo sidebar"
+            hint="Kotak 1:1, muncul di sidebar dan login."
+            preview={logoPreview}
+            fallback={(
+              <>
+                <img src="/brand/kilap-shield-dark.png" alt="" className="brand-variant-light" />
+                <img src="/brand/kilap-shield-cream.png" alt="" className="brand-variant-dark" />
+              </>
+            )}
+            disabled={savingBrand}
+            fileRef={logoRef}
+            onPick={(event) => onPickAsset(event, 'logo')}
+            onClear={() => {
+              if (logoData) {
+                setLogoData(null)
+                return
+              }
+              saveBrand({ logo: '' }, 'Logo dikembalikan ke Kilap Premium.')
+            }}
+            canClear={Boolean(logoPreview)}
+            pickLabel="Ganti logo"
+            clearLabel="Hapus logo"
+          />
+          <AssetSlot
+            title="Icon tab"
+            hint="Kotak 1:1, muncul di tab browser."
+            preview={iconPreview}
+            fallback={(
+              <>
+                <img src="/brand/kilap-shield-dark.png" alt="" className="brand-variant-light" />
+                <img src="/brand/kilap-shield-cream.png" alt="" className="brand-variant-dark" />
+              </>
+            )}
+            disabled={savingBrand}
+            fileRef={iconRef}
+            onPick={(event) => onPickAsset(event, 'icon')}
+            onClear={() => {
+              if (iconData) {
+                setIconData(null)
+                return
+              }
+              saveBrand({ icon: '' }, 'Icon dikembalikan ke Kilap Premium.')
+            }}
+            canClear={Boolean(iconPreview)}
+            pickLabel="Ganti icon"
+            clearLabel="Hapus icon"
+          />
         </div>
+
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 14 }}>
           <div>
             <label htmlFor="site-brand-name" style={labelStyle}>Nama tampilan</label>
@@ -238,6 +332,7 @@ export default function AdminSitePanel() {
               name,
               tagline,
               ...(logoData ? { logo: logoData } : {}),
+              ...(iconData ? { icon: iconData } : {}),
             }, 'Tampilan website disimpan.', event.currentTarget)}
           >
             {savingBrand ? 'Menyimpan…' : 'Simpan tampilan'}

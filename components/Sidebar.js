@@ -240,13 +240,15 @@ export default function Sidebar({
       inert={isMobile && !drawerOpen ? true : undefined}
     >
       <div className="sidebar-brand">
-        <div className="sidebar-brand-logo" aria-hidden="true">
-          <Image src="/brand/kilap-logo-dark.png" alt="" width={108} height={111} priority className="brand-variant-light" />
-          <Image src="/brand/kilap-logo-cream.png" alt="" width={108} height={111} priority className="brand-variant-dark" />
-        </div>
-        <div className="sidebar-brand-shield" aria-hidden="true">
-          <Image src="/brand/kilap-shield-dark.png" alt="" width={32} height={32} priority className="brand-variant-light" />
-          <Image src="/brand/kilap-shield-cream.png" alt="" width={32} height={32} priority className="brand-variant-dark" />
+        <div className={`sidebar-brand-mark${branding?.logoUrl ? ' has-photo' : ''}`} aria-hidden="true">
+          {branding?.logoUrl ? (
+            <img src={branding.logoUrl} alt="" className="sidebar-brand-photo" />
+          ) : (
+            <>
+              <Image src="/brand/kilap-shield-dark.png" alt="" width={40} height={40} priority className="brand-variant-light" />
+              <Image src="/brand/kilap-shield-cream.png" alt="" width={40} height={40} priority className="brand-variant-dark" />
+            </>
+          )}
         </div>
         <div className="sidebar-brand-copy">
           <p className="sidebar-brand-name">{titleCaseBrand(branding?.name) || 'KILAP'}</p>

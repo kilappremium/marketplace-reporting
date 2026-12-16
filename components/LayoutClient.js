@@ -56,6 +56,7 @@ export default function LayoutClient({ children }) {
     name: 'KILAP',
     tagline: 'Marketplace Reporting',
     logoUrl: '',
+    iconUrl: '/api/branding/icon',
     version: '1.0.0',
     maintenance: false,
   })
@@ -159,6 +160,7 @@ export default function LayoutClient({ children }) {
           name: brand.name || 'KILAP',
           tagline: brand.tagline || 'Marketplace Reporting',
           logoUrl: brand.logoUrl || '',
+          iconUrl: brand.iconUrl || '/api/branding/icon',
           version: release.version || '1.0.0',
           maintenance: Boolean(release.maintenance),
         })
@@ -173,6 +175,19 @@ export default function LayoutClient({ children }) {
       window.removeEventListener('kilap-release-updated', loadSite)
     }
   }, [])
+
+  useEffect(() => {
+    const href = site.iconUrl || '/api/branding/icon'
+    const nodes = document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"]')
+    if (nodes.length) {
+      nodes.forEach((link) => { link.href = href })
+      return
+    }
+    const link = document.createElement('link')
+    link.rel = 'icon'
+    link.href = href
+    document.head.appendChild(link)
+  }, [site.iconUrl])
 
   useEffect(() => {
     if (!user) {

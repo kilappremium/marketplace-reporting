@@ -29,6 +29,8 @@ export async function PATCH(request) {
       tagline: body.tagline,
       logo: typeof body.logo === 'string' && body.logo ? body.logo : undefined,
       clearLogo: Object.prototype.hasOwnProperty.call(body, 'logo') && !body.logo,
+      icon: typeof body.icon === 'string' && body.icon ? body.icon : undefined,
+      clearIcon: Object.prototype.hasOwnProperty.call(body, 'icon') && !body.icon,
     })
     return Response.json({ ok: true, ...publicBranding(saved) }, {
       headers: { 'Cache-Control': 'no-store' },
