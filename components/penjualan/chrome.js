@@ -90,19 +90,20 @@ export function DashSkeleton() {
   return (
     <div role="status" aria-live="polite">
       <p className="sr-only">Memuat ringkasan semua channel</p>
+      <div className="kpi-grid kpi-grid-4">
+        {Array.from({ length: 7 }).map((_, index) => (
+          <div key={index} className="dash-kpi kpi-tile skel-kpi" aria-hidden="true">
+            <span className="skel skel-kpi-label" />
+            <span className="skel skel-kpi-value" />
+            <span className="skel skel-kpi-meta" />
+          </div>
+        ))}
+      </div>
       <div className="report-featured">
         <Skeleton className="min-h-[176px] rounded-[var(--radius-card)]" />
         <Skeleton className="min-h-[176px] rounded-[var(--radius-card)]" />
       </div>
-      <div className="report-bento">
-        <Skeleton className="min-h-[320px] rounded-[var(--radius-card)]" />
-        <div className="bento-side">
-          <Skeleton className="min-h-[132px] rounded-[var(--radius-card)]" />
-          <Skeleton className="min-h-[132px] rounded-[var(--radius-card)]" />
-          <Skeleton className="min-h-[132px] rounded-[var(--radius-card)]" />
-          <Skeleton className="min-h-[132px] rounded-[var(--radius-card)]" />
-        </div>
-      </div>
+      <Skeleton className="mt-4 min-h-[320px] rounded-[var(--radius-card)]" />
     </div>
   )
 }

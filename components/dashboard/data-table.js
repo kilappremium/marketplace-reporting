@@ -1,6 +1,11 @@
 'use client'
 
-import { ChevronDown, ChevronUp, Search, X } from 'lucide-react'
+import { AnimatePresence } from 'motion/react'
+import { motion, useReducedMotion } from 'motion/react'
+import { ChevronDown, Search, X } from 'lucide-react'
+import { spring } from '../../lib/motion'
+import { DataReveal } from '../data-reveal'
+import { MotionRow, useRankHighlight } from '../motion-row'
 
 export function TableScroll({ children, className = '' }) {
   return (
@@ -53,10 +58,17 @@ export function SearchField({ value, onChange, placeholder = 'Cari', onClear }) 
 }
 
 export function SortMark({ active, dir }) {
-  if (!active) return <ChevronDown size={12} className="sort-mark is-idle" aria-hidden="true" />
-  return dir === 'asc'
-    ? <ChevronUp size={12} className="sort-mark is-on" aria-hidden="true" />
-    : <ChevronDown size={12} className="sort-mark is-on" aria-hidden="true" />
+  const reduced = useReducedMotion()
+  return (
+    <motion.span
+      className={`sort-mark${active ? ' is-on' : ' is-idle'}`}
+      animate={{ rotate: active && dir === 'asc' ? 180 : 0 }}
+      transition={reduced ? { duration: 0 } : spring.snappy}
+      aria-hidden="true"
+    >
+      <ChevronDown size={12} />
+    </motion.span>
+  )
 }
 
 export function PaginationBar({ children }) {
@@ -70,11 +82,13 @@ export function DataTable({
   emptyMessage = 'Belum ada data.',
   getRowKey,
 }) {
+  const keys = rows.map((row, index) => String(getRowKey ? getRowKey(row, index) : row.id ?? index))
+  const risen = useRankHighlight(keys)
+  const animateLayout = rows.length <= 100
+
   return (
     <TableScroll>
-      {loading ? (
-        <TableSkeleton cols={Math.max(columns.length, 3)} />
-      ) : (
+      <DataReveal loading={loading} skeleton={<TableSkeleton cols={Math.max(columns.length, 3)} />}>
         <table className="data-table">
           <thead>
             <tr>
@@ -93,25 +107,37 @@ export function DataTable({
               <tr>
                 <td colSpan={columns.length} className="table-empty">{emptyMessage}</td>
               </tr>
-            ) : rows.map((row, index) => (
-              <tr key={getRowKey ? getRowKey(row, index) : row.id ?? index}>
-                {columns.map((column) => (
-                  <td
-                    key={column.key}
-                    className={[
-                      (column.align === 'right' || column.numeric) && 'is-num',
-                      column.tone === 'negative' && 'is-neg',
-                      column.tone === 'positive' && 'is-pos',
-                    ].filter(Boolean).join(' ') || undefined}
-                  >
-                    {column.render ? column.render(row) : row[column.key] ?? '—'}
-                  </td>
-                ))}
-              </tr>
-            ))}
+            ) : (
+              <AnimatePresence initial={false}>
+                {rows.map((row, index) => {
+                  const id = keys[index]
+                  return (
+                    <MotionRow
+                      key={id}
+                      id={id}
+                      risen={risen.has(id)}
+                      animateLayout={animateLayout}
+                    >
+                      {columns.map((column) => (
+                        <td
+                          key={column.key}
+                          className={[
+                            (column.align === 'right' || column.numeric) && 'is-num',
+                            column.tone === 'negative' && 'is-neg',
+                            column.tone === 'positive' && 'is-pos',
+                          ].filter(Boolean).join(' ') || undefined}
+                        >
+                          {column.render ? column.render(row) : row[column.key] ?? '—'}
+                        </td>
+                      ))}
+                    </MotionRow>
+                  )
+                })}
+              </AnimatePresence>
+            )}
           </tbody>
         </table>
-      )}
+      </DataReveal>
     </TableScroll>
   )
 }

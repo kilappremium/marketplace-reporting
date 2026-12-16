@@ -139,7 +139,13 @@ export default function AskAiPanel({
 
       {reportError ? <p className="ask-ai-error">{reportError}</p> : null}
 
-      {report && reportContent ? (
+      {reportLoading && !report ? (
+        <div className="ask-ai-report" role="status" aria-live="polite" aria-label="Menyusun analisis">
+          <span className="skel skel-line" />
+          <span className="skel skel-line" />
+          <span className="skel skel-line short" />
+        </div>
+      ) : report && reportContent ? (
         <div className="ask-ai-report ask-ai-markdown">{reportContent}</div>
       ) : report ? (
         <div

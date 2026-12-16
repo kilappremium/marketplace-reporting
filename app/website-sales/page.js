@@ -8,7 +8,7 @@ import {
   rangeDayCount,
 } from '../../lib/marketplace/pengunjungPeriode'
 import ExportButtons, { SUMMARY_COLUMNS, summaryRow } from '../../components/ExportButtons'
-import { KpiStage, PageHeader, SectionCard, ui } from '../../components/ui'
+import { DataReveal, KpiStage, LoadingState, PageHeader, SectionCard, ui } from '../../components/ui'
 import { FilterInlineField, FilterPill, FilterSegGroup, FilterToolbar, FilterToolbarRow } from '../../components/dashboard/filter-toolbar'
 import { toastClass, toastText } from '../../components/dashboard/toast'
 import WebsiteReportTabs from './WebsiteReportTabs'
@@ -705,17 +705,7 @@ export default function WebsiteSalesPage() {
         disabled={loading}
       />
 
-      {loading ? (
-        <div style={{ textAlign:'center', padding:'60px 0' }}>
-          <div style={{
-            width:40, height:40, borderRadius:'50%',
-            border:'3px solid var(--border-default)', borderTop:'3px solid #96BF48',
-            animation:'spin 1s linear infinite', margin:'0 auto 12px',
-          }} />
-          <p style={{ color:'var(--text-muted)' }}>Memuat data Shopify...</p>
-          <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
-        </div>
-      ) : error ? (
+      {error ? (
         <div style={{
           textAlign:'center', padding:'48px 20px',
           background:'var(--status-negative-bg)', border:'1px solid var(--status-negative)', borderRadius:16,
@@ -735,7 +725,9 @@ export default function WebsiteSalesPage() {
             Coba lagi
           </button>
         </div>
-      ) : !hasSalesData ? (
+      ) : (
+      <DataReveal loading={loading} skeleton={<LoadingState label="Memuat data Shopify..." />}>
+      {!hasSalesData ? (
         <div className="glass-box" style={{
           textAlign:'center', padding:'64px 20px',
         }}>
@@ -971,6 +963,8 @@ export default function WebsiteSalesPage() {
             )}
           </div>
         </>
+      )}
+      </DataReveal>
       )}
     </div>
   )

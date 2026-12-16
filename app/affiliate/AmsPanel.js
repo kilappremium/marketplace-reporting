@@ -5,7 +5,7 @@ import AmsAiPanel from './AmsAiPanel'
 import { reportAnalysisFormat } from '../../lib/ai/reportFormat'
 import { cachedQuery, peekQuery } from '../../lib/clientQueryCache'
 import ExportButtons, { SUMMARY_COLUMNS, summaryRow } from '../../components/ExportButtons'
-import { KpiStage, LoadingState } from '../../components/ui'
+import { DataReveal, KpiStage, LoadingState } from '../../components/ui'
 import { ChartSkeleton } from '../../components/dashboard/chart-card'
 import { rangeDayCount } from '../../lib/marketplace/pengunjungPeriode'
 import { useAmsFilters } from './useAmsFilters'
@@ -539,9 +539,11 @@ ${reportAnalysisFormat({
         }}
       />
 
-      {loading && (!data || data.filterKey !== filterKey) ? (
-        <LoadingState label="Memuat metrik AMS..." />
-      ) : (
+      <DataReveal
+        loading={loading}
+        keepContent={Boolean(data) && data.filterKey === filterKey}
+        skeleton={<LoadingState label="Memuat metrik AMS..." />}
+      >
         <>
           <div style={{ opacity: loading ? 0.65 : 1 }}>
             <KpiStage
@@ -678,7 +680,7 @@ ${reportAnalysisFormat({
           </div>
           )}
         </>
-      )}
+      </DataReveal>
     </div>
   )
 }

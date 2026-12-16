@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic'
 import { Link2 } from 'lucide-react'
 import { lastDayOfMonth, previousComparisonRange, rangeDayCount } from '../../../lib/marketplace/pengunjungPeriode'
 import ExportButtons, { SUMMARY_COLUMNS, summaryRow } from '../../../components/ExportButtons'
-import { FilterBar, FilterLabel, KpiStage, LoadingState, SectionCard, ghostBtn, growthToneOf, ui } from '../../../components/ui'
+import { DataReveal, FilterBar, FilterLabel, KpiStage, LoadingState, SectionCard, ghostBtn, growthToneOf, ui } from '../../../components/ui'
 import { FilterPill, FilterSegGroup } from '../../../components/dashboard/filter-toolbar'
 import { ChartSkeleton } from '../../../components/dashboard/chart-card'
 import WebsiteReportTabs from '../WebsiteReportTabs'
@@ -456,9 +456,7 @@ export default function WebsiteTrafficPage() {
         </div>
       </FilterBar>
 
-      {loading ? (
-        <LoadingState label="Memuat laporan Shopify..." />
-      ) : error ? (
+      {error ? (
         <div className="glass-box" style={{ padding: '28px 22px' }}>
           <p style={{ margin: '0 0 8px', fontWeight: 600, color: 'var(--status-negative)' }}>Laporan sesi belum bisa diambil</p>
           <p style={{ margin: '0 0 16px', fontSize: 13, color: 'var(--status-negative)', lineHeight: 1.5 }}>{error}</p>
@@ -472,6 +470,7 @@ export default function WebsiteTrafficPage() {
           </a>
         </div>
       ) : (
+      <DataReveal loading={loading} skeleton={<LoadingState label="Memuat laporan Shopify..." />}>
         <>
           <KpiStage
             days={compareDays}
@@ -650,6 +649,7 @@ export default function WebsiteTrafficPage() {
             )}
           </SectionCard>
         </>
+      </DataReveal>
       )}
     </div>
   )

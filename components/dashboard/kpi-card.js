@@ -1,3 +1,5 @@
+'use client'
+
 import Link from 'next/link'
 import { GrowthBadge } from '../ui'
 import { IconBubble } from '../icon-bubble'
@@ -28,10 +30,10 @@ export function KpiCard({
         </p>
       ) : null}
       <p className={`kpi-tile-value${warning ? ' is-warning' : ''}`} title={value == null ? undefined : String(value)}>
-        <SubtleNumberDisplay value={value} />
+        <SubtleNumberDisplay value={value} delay={0} />
       </p>
       <div className="dash-kpi-meta">
-        <GrowthBadge value={growth} lowerIsBetter={lowerIsBetter} days={days} />
+        <GrowthBadge value={growth} lowerIsBetter={lowerIsBetter} days={days} delay={0} />
         {action}
       </div>
       {sub ? <p className="kpi-tile-sub">{sub}</p> : null}

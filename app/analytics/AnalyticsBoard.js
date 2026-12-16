@@ -24,7 +24,7 @@ import AmsAiPanel from '../affiliate/AmsAiPanel'
 import { reportAnalysisFormat } from '../../lib/ai/reportFormat'
 import MarketplaceNav from './MarketplaceNav'
 import TiktokTopProducts from './TiktokTopProducts'
-import { FilterBar, FilterLabel, KpiStage, LoadingState, SectionCard, tdStyle, thStyle, ui } from '../../components/ui'
+import { DataReveal, FilterBar, FilterLabel, KpiStage, LoadingState, SectionCard, tdStyle, thStyle, ui } from '../../components/ui'
 import {
   clearDashboardDates,
   clampDateRange,
@@ -620,16 +620,16 @@ ${reportAnalysisFormat({
           </div>
         </div>
 
-        {loading ? (
-          <LoadingState label="Memuat data..." />
-        ) : error ? (
+        {error ? (
           <div className="widget-retry-row">
             <p style={{ margin: 0, color: 'var(--status-negative)', fontSize: 13 }}>{error}</p>
             <button type="button" className="widget-retry" onClick={() => setRetryTick((n) => n + 1)}>
               Coba lagi
             </button>
           </div>
-        ) : filtered.length === 0 ? (
+        ) : (
+        <DataReveal loading={loading} skeleton={<LoadingState label="Memuat data..." />}>
+        {filtered.length === 0 ? (
           <div className="empty-state">
             <p className="empty-state-title">Belum ada data penjualan untuk periode ini</p>
           </div>
@@ -717,6 +717,8 @@ ${reportAnalysisFormat({
               </p>
             )}
           </div>
+        )}
+        </DataReveal>
         )}
       </SectionCard>
     </div>

@@ -11,6 +11,8 @@ export const ease = {
 
 export const dur = { fast: 0.15, base: 0.25, slow: 0.5 } as const
 
+export const counter = { first: 0.7, next: 0.5 } as const
+
 export const pressScale = {
   button: 0.97,
   icon: 0.92,

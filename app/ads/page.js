@@ -5,7 +5,7 @@ import { supabase } from '../../lib/supabase'
 import { downloadTemplate, parseExcel } from '../../lib/excelTemplate'
 import { previousComparisonRange, rangeDayCount } from '../../lib/marketplace/pengunjungPeriode'
 import ExportButtons, { SUMMARY_COLUMNS, summaryRow } from '../../components/ExportButtons'
-import { KpiStage, LoadingState, rowAction, tdStyle, thStyle, ui } from '../../components/ui'
+import { DataReveal, KpiStage, LoadingState, rowAction, tdStyle, thStyle, ui } from '../../components/ui'
 import { ChannelSegment, FilterInlineField, FilterPill, FilterSegGroup, FilterToolbar, FilterToolbarRow } from '../../components/dashboard/filter-toolbar'
 import { toastClass } from '../../components/dashboard/toast'
 import { ChartSkeleton, useChartSeries } from '../../components/dashboard/chart-card'
@@ -1144,9 +1144,7 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
         )
       })()}
 
-      {loading ? (
-        <LoadingState label="Memuat data..." />
-      ) : (
+      <DataReveal loading={loading} skeleton={<LoadingState label="Memuat data..." />}>
         <>
           {/* ── TABEL DATA ── */}
           <div className="widget-card" style={{ ...ui.glass, padding: 22 }}>
@@ -1291,7 +1289,7 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
             )}
           </div>
         </>
-      )}
+      </DataReveal>
       <style>{`
         @keyframes spin { to { transform: rotate(360deg) } }
       `}</style>

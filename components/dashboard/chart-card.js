@@ -1,6 +1,7 @@
 'use client'
 
 import { memo, useCallback, useState } from 'react'
+import { DataReveal } from '../data-reveal'
 
 export const CHART_TICK = {
   fontSize: 12,
@@ -279,15 +280,15 @@ export const ChartCard = memo(function ChartCard({
         className="chart-card-body"
         style={{ '--chart-h': `${minHeight}px`, minHeight, height: minHeight, width: '100%' }}
       >
-        {loading ? (
-          <ChartSkeleton minHeight={minHeight} />
-        ) : empty ? (
-          <p className="chart-card-empty">{emptyLabel}</p>
-        ) : (
-          <div className="chart-card-plot" style={{ minHeight, height: minHeight, width: '100%' }}>
-            {children}
-          </div>
-        )}
+        <DataReveal loading={loading} skeleton={<ChartSkeleton minHeight={minHeight} />}>
+          {empty ? (
+            <p className="chart-card-empty">{emptyLabel}</p>
+          ) : (
+            <div className="chart-card-plot" style={{ minHeight, height: minHeight, width: '100%' }}>
+              {children}
+            </div>
+          )}
+        </DataReveal>
       </div>
     </section>
   )

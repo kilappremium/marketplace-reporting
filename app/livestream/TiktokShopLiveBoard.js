@@ -30,7 +30,7 @@ import { computeLiveMetrics, growthPct, LIVE_DAILY_COLUMNS, liveDailyRows, shift
 import LiveNav from './LiveNav'
 import LiveMetricsPanel from './LiveMetricsPanel'
 import ExportButtons, { SUMMARY_COLUMNS, summaryRow } from '../../components/ExportButtons'
-import { ui } from '../../components/ui'
+import { DataReveal, LoadingState, ui } from '../../components/ui'
 import { FilterInlineField, FilterPill, FilterSegGroup, FilterToolbar, FilterToolbarRow } from '../../components/dashboard/filter-toolbar'
 import { previousComparisonRange, rangeDayCount } from '../../lib/marketplace/pengunjungPeriode'
 
@@ -652,11 +652,10 @@ export default function TiktokShopLiveBoard() {
         </FilterToolbarRow>
       </FilterToolbar>
 
-      {loading || minutesLoading ? (
-        <p style={{ color: ui.muted, fontSize: 14 }}>
-          {minutesLoading ? 'Menghitung omzet per menit dari Seller Center...' : 'Memuat data...'}
-        </p>
-      ) : (
+      <DataReveal
+        loading={loading || minutesLoading}
+        skeleton={<LoadingState label={minutesLoading ? 'Menghitung omzet per menit dari Seller Center...' : 'Memuat data...'} />}
+      >
         <>
           <LiveMetricsPanel
             rows={sessionRows}
@@ -872,7 +871,7 @@ export default function TiktokShopLiveBoard() {
             )}
           </div>
         </>
-      )}
+      </DataReveal>
     </div>
   )
 }

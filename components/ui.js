@@ -1,8 +1,12 @@
 'use client'
 import Link from 'next/link'
+import { motion, useReducedMotion } from 'motion/react'
 import { SubtleNumberDisplay } from './dashboard/subtle-number'
+import { AnimatedNumber } from './animated-number'
+import { DataReveal, PageSkeleton } from './data-reveal'
 import { IconBubble } from './icon-bubble'
 import { metricIconFor } from '../lib/dashboard/metricIcons'
+import { ease } from '../lib/motion'
 
 export const layout = {
   sidebar: 280,
@@ -140,7 +144,7 @@ export function TrendBadge(props) {
   return <GrowthBadge {...props} />
 }
 
-export function GrowthBadge({ value, days, lowerIsBetter }) {
+export function GrowthBadge({ value, days, lowerIsBetter, delay = 0 }) {
   if (value === undefined || value === null || Number.isNaN(Number(value))) return null
   const n = Number(value) || 0
   const tone = growthToneOf(lowerIsBetter ? -n : n)
@@ -148,9 +152,10 @@ export function GrowthBadge({ value, days, lowerIsBetter }) {
   const versus = dayCount > 0
     ? `vs ${dayCount.toLocaleString('id-ID')} hari sebelumnya`
     : 'vs periode sebelumnya'
+  const formatted = `${tone.sign}${Math.abs(n).toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
   return (
     <span className={`trend-pill kpi-number is-${tone.key}`}>
-      {tone.sign}{Math.abs(n).toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%
+      <AnimatedNumber value={formatted} delay={delay} />
       <span className="trend-pill-vs">{versus}</span>
     </span>
   )
@@ -166,17 +171,17 @@ export function HeroStat({ label, value, growth, hint, lowerIsBetter, days, warn
         {action}
       </p>
       <p className={`kpi-lead-value${warning ? ' is-warning' : ''}`} title={value == null ? undefined : String(value)}>
-        <SubtleNumberDisplay value={value} />
+        <SubtleNumberDisplay value={value} delay={0} />
       </p>
       <div className="kpi-lead-meta">
-        <GrowthBadge value={growth} lowerIsBetter={lowerIsBetter} days={days} />
+        <GrowthBadge value={growth} lowerIsBetter={lowerIsBetter} days={days} delay={0} />
         {hint ? <p className="kpi-lead-hint">{hint}</p> : null}
       </div>
     </article>
   )
 }
 
-export function CompactStat({ label, value, growth, lowerIsBetter, days, warning, icon, color: _color, href, action }) {
+export function CompactStat({ label, value, growth, lowerIsBetter, days, warning, icon, color: _color, href, action, delay = 0 }) {
   const Icon = metricIconFor(label, icon)
   const inner = (
     <>
@@ -185,10 +190,10 @@ export function CompactStat({ label, value, growth, lowerIsBetter, days, warning
         <span className="kpi-tile-label-text">{label}</span>
       </p>
       <p className={`kpi-tile-value${warning ? ' is-warning' : ''}`} title={value == null ? undefined : String(value)}>
-        <SubtleNumberDisplay value={value} />
+        <SubtleNumberDisplay value={value} delay={delay} />
       </p>
       <div className="dash-kpi-meta">
-        <GrowthBadge value={growth} lowerIsBetter={lowerIsBetter} days={days} />
+        <GrowthBadge value={growth} lowerIsBetter={lowerIsBetter} days={days} delay={delay} />
         {action}
       </div>
     </>
@@ -208,25 +213,33 @@ export function CompactStat({ label, value, growth, lowerIsBetter, days, warning
 }
 
 export function KpiStage({ lead, items = [], days, hint }) {
+  const reduced = useReducedMotion()
   const tiles = [lead, ...items].filter(Boolean)
   if (!tiles.length) return null
   return (
     <div className="kpi-stage">
       {hint ? <p className="kpi-stage-hint">{hint}</p> : null}
       <div className="kpi-grid kpi-grid-4">
-        {tiles.map((item) => (
-          <MetricCard
+        {tiles.map((item, index) => (
+          <motion.div
             key={item.label}
-            icon={item.icon}
-            label={item.label}
-            value={item.value}
-            growth={item.growth}
-            sub={item.sub}
-            warning={item.warning}
-            lowerIsBetter={item.lowerIsBetter}
-            days={days}
-            href={item.href}
-          />
+            initial={reduced ? false : { opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25, delay: index * 0.04, ease: ease.out }}
+          >
+            <MetricCard
+              icon={item.icon}
+              label={item.label}
+              value={item.value}
+              growth={item.growth}
+              sub={item.sub}
+              warning={item.warning}
+              lowerIsBetter={item.lowerIsBetter}
+              days={days}
+              href={item.href}
+              delay={index * 0.04}
+            />
+          </motion.div>
         ))}
       </div>
     </div>
@@ -248,7 +261,7 @@ export function StatCard({ label, value, growth, hint, lowerIsBetter, days, icon
   )
 }
 
-export function MetricCard({ icon, label, value, growth, sub, warning, lowerIsBetter, color: _color, dense, balanced, days, href }) {
+export function MetricCard({ icon, label, value, growth, sub, warning, lowerIsBetter, color: _color, dense, balanced, days, href, delay = 0 }) {
   const Icon = metricIconFor(label, icon)
   const inner = (
     <article
@@ -259,9 +272,9 @@ export function MetricCard({ icon, label, value, growth, sub, warning, lowerIsBe
         <span className="kpi-tile-label-text">{label}</span>
       </p>
       <p className={`kpi-tile-value${warning ? ' is-warning' : ''}`} title={value == null ? undefined : String(value)}>
-        <SubtleNumberDisplay value={value} />
+        <SubtleNumberDisplay value={value} delay={delay} />
       </p>
-      <GrowthBadge value={growth} lowerIsBetter={lowerIsBetter} days={days} />
+      <GrowthBadge value={growth} lowerIsBetter={lowerIsBetter} days={days} delay={delay} />
       {sub ? <p className="kpi-tile-sub">{sub}</p> : null}
     </article>
   )
@@ -389,7 +402,10 @@ export function tdStyle(align = 'left', extra = {}) {
   }
 }
 
-export function LoadingState({ label = 'Memuat data...' }) {
+export function LoadingState({ label = 'Memuat data...', variant = 'page' }) {
+  if (variant === 'page') {
+    return <PageSkeleton kpis={4} />
+  }
   return (
     <div className="loading-state" role="status" aria-live="polite">
       <div className="skeleton-stack" aria-hidden="true">
@@ -400,3 +416,5 @@ export function LoadingState({ label = 'Memuat data...' }) {
     </div>
   )
 }
+
+export { DataReveal, PageSkeleton }

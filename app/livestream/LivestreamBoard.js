@@ -21,7 +21,7 @@ import { Camera } from 'lucide-react'
 import AskAiPanel from '../../components/AskAiPanel'
 import ExportButtons, { SUMMARY_COLUMNS, summaryRow } from '../../components/ExportButtons'
 import { computeLiveMetrics, growthPct, LIVE_DAILY_COLUMNS, liveDailyRows } from '../../lib/liveMetrics'
-import { LoadingState, rowAction } from '../../components/ui'
+import { DataReveal, LoadingState, rowAction } from '../../components/ui'
 import { FilterInlineField, FilterPill, FilterSegGroup, FilterToolbar, FilterToolbarRow } from '../../components/dashboard/filter-toolbar'
 import { ChartSkeleton, useChartSeries } from '../../components/dashboard/chart-card'
 
@@ -1159,9 +1159,7 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
         chatLoading={chatLoading}
       />
 
-      {loading ? (
-        <LoadingState label="Memuat data..." />
-      ) : (
+      <DataReveal loading={loading} skeleton={<LoadingState label="Memuat data..." />}>
         <>
           <LiveMetricsPanel
             rows={filtered}
@@ -1516,7 +1514,7 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
             )}
           </div>
         </>
-      )}
+      </DataReveal>
     </div>
   )
 }

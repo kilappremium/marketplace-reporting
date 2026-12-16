@@ -14,7 +14,7 @@ import {
 } from '../../lib/garansi/constants'
 import { daysBetweenJakarta, resiStatusLabel } from '../../lib/garansi/status'
 import { downloadRows } from '../../components/ExportButtons'
-import { LoadingState, rowAction } from '../../components/ui'
+import { DataReveal, LoadingState, rowAction } from '../../components/ui'
 import KategoriDonut from './KategoriDonut'
 
 function todayJakarta() {
@@ -1099,13 +1099,13 @@ export default function GaransiPage() {
           </section>
         ) : null}
 
-        {loading ? (
-          <LoadingState label="Memuat data..." />
-        ) : error ? (
+        {error ? (
           <p style={{ color: 'var(--status-negative)', fontSize: 14, textAlign: 'center', padding: '40px 0' }}>
             {error}
           </p>
-        ) : rows.length === 0 ? (
+        ) : (
+        <DataReveal loading={loading} skeleton={<LoadingState label="Memuat data..." />}>
+        {rows.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '44px 12px', color: 'var(--text-muted)' }}>
             <p style={{ fontSize: 15, margin: '0 0 6px', color: 'var(--text-primary)', fontWeight: 600 }}>
               Belum ada catatan
@@ -1276,6 +1276,8 @@ export default function GaransiPage() {
               </div>
             </div>
           </>
+        )}
+        </DataReveal>
         )}
       </div>
       </>) : (

@@ -32,7 +32,9 @@ import {
   clampDateRange,
 } from '../../lib/dashboard/dateFilter'
 import ChannelLogo from '../../components/ChannelLogo'
-import { GrowthBadge, KpiStage, ui } from '../../components/ui'
+import { DataReveal, GrowthBadge, KpiStage, ui } from '../../components/ui'
+import { SubtleNumberDisplay } from '../../components/dashboard/subtle-number'
+import { MotionRow, useRankHighlight } from '../../components/motion-row'
 import { ChartSkeleton, useChartSeries } from '../../components/dashboard/chart-card'
 import { GmvContribution } from '../../components/dashboard/gmv-contribution'
 import { CardContent, CardHeader, DashboardCard, DataTableCard } from '../../components/dashboard/shell'
@@ -1044,9 +1046,7 @@ ${reportAnalysisFormat({
 
       {aiWidget}
 
-      {loading ? (
-        <DashSkeleton />
-      ) : error ? (
+      {error ? (
         <SectionCard className="border-destructive/30 bg-[var(--status-danger-bg)] p-12 text-center">
           <p className="mb-2 text-base font-semibold text-destructive">Gagal memuat dashboard</p>
           <p className="mb-4 text-[13px] text-destructive">{error}</p>
@@ -1054,7 +1054,9 @@ ${reportAnalysisFormat({
             Coba lagi
           </Button>
         </SectionCard>
-      ) : !hasSalesData ? (
+      ) : (
+      <DataReveal loading={loading} skeleton={<DashSkeleton />}>
+      {!hasSalesData ? (
         <SectionCard className="empty-state border-dashed p-14">
           <p className="empty-state-title mb-2">
             Belum ada data penjualan
@@ -1143,23 +1145,13 @@ ${reportAnalysisFormat({
                       <th className="is-num">Growth</th>
                     </tr>
                   </thead>
-                  <tbody>
-                    {[...channelStats].sort((a, b) => b.gmv - a.gmv).map((channel, index) => (
-                      <tr key={channel.id} className={filterChannel === channel.id ? 'is-row-active' : undefined}>
-                        <td className="is-rank">{index + 1}</td>
-                        <td>
-                          <Link href={`${channel.href}?${dashboardRangeQuery(appliedStart, appliedEnd)}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, textDecoration: 'none', color: 'inherit', fontWeight: 600 }}>
-                            <ChannelLogo channel={channel.id} size={16} />
-                            {channel.label}
-                          </Link>
-                        </td>
-                        <td className="is-num" style={{ fontWeight: 500 }}>{fmtRp(channel.gmv)}</td>
-                        <td className="is-num">{fmt(channel.pesanan)}</td>
-                        <td className="is-num">{totalGmv > 0 ? `${((channel.gmv / totalGmv) * 100).toFixed(1)}%` : '0%'}</td>
-                        <td className="is-num"><GrowthBadge value={channel.growth} days={compareDays} /></td>
-                      </tr>
-                    ))}
-                  </tbody>
+                  <ChannelStandings
+                    channels={channelStats}
+                    totalGmv={totalGmv}
+                    compareDays={compareDays}
+                    filterChannel={filterChannel}
+                    rangeQuery={dashboardRangeQuery(appliedStart, appliedEnd)}
+                  />
                 </table>
               </TableScroll>
             </DataTableCard>
@@ -1174,6 +1166,37 @@ ${reportAnalysisFormat({
           />
         </>
       )}
+      </DataReveal>
+      )}
     </div>
+  )
+}
+
+function ChannelStandings({ channels, totalGmv, compareDays, filterChannel, rangeQuery }) {
+  const ranked = [...channels].sort((a, b) => b.gmv - a.gmv)
+  const risen = useRankHighlight(ranked.map((channel) => channel.id))
+  return (
+    <tbody>
+      {ranked.map((channel, index) => (
+        <MotionRow
+          key={channel.id}
+          id={channel.id}
+          risen={risen.has(channel.id)}
+          className={filterChannel === channel.id ? 'is-row-active' : undefined}
+        >
+          <td className="is-rank">{index + 1}</td>
+          <td>
+            <Link href={`${channel.href}?${rangeQuery}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, textDecoration: 'none', color: 'inherit', fontWeight: 600 }}>
+              <ChannelLogo channel={channel.id} size={16} />
+              {channel.label}
+            </Link>
+          </td>
+          <td className="is-num" style={{ fontWeight: 500 }}><SubtleNumberDisplay value={fmtRp(channel.gmv)} /></td>
+          <td className="is-num"><SubtleNumberDisplay value={fmt(channel.pesanan)} /></td>
+          <td className="is-num"><SubtleNumberDisplay value={totalGmv > 0 ? `${((channel.gmv / totalGmv) * 100).toFixed(1)}%` : '0%'} /></td>
+          <td className="is-num"><GrowthBadge value={channel.growth} days={compareDays} /></td>
+        </MotionRow>
+      ))}
+    </tbody>
   )
 }

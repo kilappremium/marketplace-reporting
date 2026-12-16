@@ -9,7 +9,9 @@ import { shopeeVideoWatchUrl } from '../../lib/shopeeVideo'
 import { useAmsFilters } from './useAmsFilters'
 import { KpiStage } from '../../components/ui'
 import { ExportMenu } from '../../components/ExportButtons'
-import { SearchField, SortMark, PaginationBar, TableScroll } from '../../components/dashboard/data-table'
+import { SearchField, SortMark, PaginationBar, TableScroll, TableSkeleton } from '../../components/dashboard/data-table'
+import { DataReveal } from '../../components/data-reveal'
+import { MotionRow, useRankHighlight } from '../../components/motion-row'
 import { ChannelSegment, FilterPill, FilterToolbar, FilterToolbarRow } from '../../components/dashboard/filter-toolbar'
 
 const ORDER_TYPES = [
@@ -709,6 +711,8 @@ export default function AmsExplorer({ type }) {
     () => sortRows(normalizeRows(type, data?.list || []), sortKey, sortDir),
     [data, type, sortKey, sortDir],
   )
+  const rowIds = rows.map((row, idx) => String(row.id || row.content_id || row.item_id || row.affiliate_id || row.order_sn || idx))
+  const risen = useRankHighlight(rowIds)
 
   async function uploadSocialExcel(file) {
     if (!file) return
@@ -1144,6 +1148,11 @@ ${reportAnalysisFormat({
 
       <div className="glass-box" style={{ overflow: 'hidden' }}>
         <TableScroll>
+          <DataReveal
+            loading={loading}
+            keepContent={Boolean(data) && !error}
+            skeleton={<TableSkeleton cols={config.columns.length} rows={8} />}
+          >
           <table className="data-table" style={{ minWidth: 980 }}>
             <thead>
               <tr>
@@ -1172,12 +1181,7 @@ ${reportAnalysisFormat({
               </tr>
             </thead>
             <tbody>
-              {loading && (
-                <tr>
-                  <td colSpan={config.columns.length} style={emptyCell}>Memuat data AMS…</td>
-                </tr>
-              )}
-              {!loading && error && (
+              {error && (
                 <tr>
                   <td colSpan={config.columns.length} style={{ ...emptyCell, color: 'var(--status-negative)' }}>
                     <div className="widget-retry-row" style={{ justifyContent: 'center' }}>
@@ -1189,7 +1193,7 @@ ${reportAnalysisFormat({
                   </td>
                 </tr>
               )}
-              {!loading && !error && rows.length === 0 && (
+              {!error && rows.length === 0 && (
                 <tr>
                   <td colSpan={config.columns.length} style={emptyCell}>
                     {type === 'content' && isSocialContent(channel)
@@ -1198,13 +1202,16 @@ ${reportAnalysisFormat({
                   </td>
                 </tr>
               )}
-              {!loading && !error && rows.map((row, idx) => {
-                const id = String(row.id || row.content_id || row.item_id || row.affiliate_id || row.order_sn || idx)
+              {!error && rows.map((row, idx) => {
+                const id = rowIds[idx]
                 const opened = openRow === id
                 const view = type === 'content' ? { ...row, _onDetail: () => setDetailIndex(idx) } : row
                 return (
                   <Fragment key={id}>
-                    <tr
+                    <MotionRow
+                      id={id}
+                      risen={risen.has(id)}
+                      animateLayout={rows.length <= 100}
                       onClick={() => type === 'commission' && setOpenRow(opened ? '' : id)}
                       style={{
                         background: idx % 2 ? 'var(--bg-elevated)' : 'var(--bg-surface)',
@@ -1231,7 +1238,7 @@ ${reportAnalysisFormat({
                           {cellValue(view, col)}
                         </td>
                       ))}
-                    </tr>
+                    </MotionRow>
                     {type === 'commission' && opened && (
                       <tr>
                         <td colSpan={config.columns.length} style={{ padding: 0, background: 'var(--bg-elevated)' }}>
@@ -1270,6 +1277,7 @@ ${reportAnalysisFormat({
               })}
             </tbody>
           </table>
+          </DataReveal>
         </TableScroll>
 
         <PaginationBar>

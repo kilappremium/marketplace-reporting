@@ -6,6 +6,7 @@ import { motion } from 'motion/react'
 import { Check, ChevronDown, FileCode, FileSpreadsheet, FileText } from 'lucide-react'
 import { pressProps } from '../lib/motion'
 import { MorphIcon, PRESSABLE_CLASS } from './motion-ui'
+import { releaseAnimatedNumbers, snapAnimatedNumbers } from './animated-number'
 
 export const SUMMARY_COLUMNS = [
   { key: 'metrik', label: 'Metrik' },
@@ -85,16 +86,22 @@ function resolveSheets({ columns, rows, sheets }) {
 }
 
 export function downloadRows({ filename, columns, rows, sheets, format = 'xlsx' }) {
+  snapAnimatedNumbers()
   const list = resolveSheets({ columns, rows, sheets })
-  if (!list.length) return
+  if (!list.length) {
+    releaseAnimatedNumbers()
+    return
+  }
   const stamp = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())
   const base = `${filename}-${stamp}`
   if (format === 'csv') {
     saveAs(new Blob([`\uFEFF${csvFromSheets(list)}`], { type: 'text/csv;charset=utf-8' }), `${base}.csv`)
+    queueMicrotask(releaseAnimatedNumbers)
     return
   }
   if (format === 'md') {
     saveAs(new Blob([markdownFromSheets(list)], { type: 'text/markdown;charset=utf-8' }), `${base}.md`)
+    queueMicrotask(releaseAnimatedNumbers)
     return
   }
   const wb = xlsx.utils.book_new()
@@ -107,6 +114,7 @@ export function downloadRows({ filename, columns, rows, sheets, format = 'xlsx' 
   })
   const buf = xlsx.write(wb, { bookType: 'xlsx', type: 'array' })
   saveAs(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `${base}.xlsx`)
+  queueMicrotask(releaseAnimatedNumbers)
 }
 
 export function ExportMenu({ filename, columns, rows, sheets, disabled, excelHref, csvHref, mdHref, beforeDownload }) {
