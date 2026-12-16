@@ -2,6 +2,7 @@
 import Link from 'next/link'
 import { SubtleNumberDisplay } from './dashboard/subtle-number'
 import { IconBubble } from './icon-bubble'
+import { metricIconFor } from '../lib/dashboard/metricIcons'
 
 export const layout = {
   sidebar: 280,
@@ -155,10 +156,12 @@ export function GrowthBadge({ value, days, lowerIsBetter }) {
   )
 }
 
-export function HeroStat({ label, value, growth, hint, lowerIsBetter, days, warning, action }) {
+export function HeroStat({ label, value, growth, hint, lowerIsBetter, days, warning, action, icon }) {
+  const Icon = metricIconFor(label, icon)
   return (
     <article className={`dash-kpi dash-kpi-hero kpi-lead${warning ? ' is-warning' : ''}`}>
       <p className="kpi-tile-label kpi-lead-label" title={label}>
+        <IconBubble icon={Icon} tone="page" />
         <span className="kpi-tile-label-text">{label}</span>
         {action}
       </p>
@@ -173,10 +176,12 @@ export function HeroStat({ label, value, growth, hint, lowerIsBetter, days, warn
   )
 }
 
-export function CompactStat({ label, value, growth, lowerIsBetter, days, warning, color: _color, href, action }) {
+export function CompactStat({ label, value, growth, lowerIsBetter, days, warning, icon, color: _color, href, action }) {
+  const Icon = metricIconFor(label, icon)
   const inner = (
     <>
       <p className="kpi-tile-label" title={label}>
+        <IconBubble icon={Icon} />
         <span className="kpi-tile-label-text">{label}</span>
       </p>
       <p className={`kpi-tile-value${warning ? ' is-warning' : ''}`} title={value == null ? undefined : String(value)}>
@@ -208,10 +213,11 @@ export function KpiStage({ lead, items = [], days, hint }) {
   return (
     <div className="kpi-stage">
       {hint ? <p className="kpi-stage-hint">{hint}</p> : null}
-      <div className="kpi-grid kpi-grid-4 kpi-grid-lead">
+      <div className="kpi-grid kpi-grid-4">
         {tiles.map((item) => (
           <MetricCard
             key={item.label}
+            icon={item.icon}
             label={item.label}
             value={item.value}
             growth={item.growth}
@@ -227,10 +233,12 @@ export function KpiStage({ lead, items = [], days, hint }) {
   )
 }
 
-export function StatCard({ label, value, growth, hint, lowerIsBetter, days }) {
+export function StatCard({ label, value, growth, hint, lowerIsBetter, days, icon }) {
+  const Icon = metricIconFor(label, icon)
   return (
     <div className="dash-kpi kpi-tile">
       <p className="kpi-tile-label" title={label}>
+        <IconBubble icon={Icon} />
         <span className="kpi-tile-label-text">{label}</span>
       </p>
       <p className="kpi-tile-value"><SubtleNumberDisplay value={value} /></p>
@@ -240,12 +248,14 @@ export function StatCard({ label, value, growth, hint, lowerIsBetter, days }) {
   )
 }
 
-export function MetricCard({ label, value, growth, sub, warning, lowerIsBetter, color: _color, dense, balanced, days, href }) {
+export function MetricCard({ icon, label, value, growth, sub, warning, lowerIsBetter, color: _color, dense, balanced, days, href }) {
+  const Icon = metricIconFor(label, icon)
   const inner = (
     <article
       className={`dash-kpi kpi-tile${warning ? ' is-warning' : ''}${dense ? ' is-dense' : ''}${balanced ? ' is-balanced' : ''}`}
     >
       <p className="kpi-tile-label" title={label}>
+        <IconBubble icon={Icon} />
         <span className="kpi-tile-label-text">{label}</span>
       </p>
       <p className={`kpi-tile-value${warning ? ' is-warning' : ''}`} title={value == null ? undefined : String(value)}>

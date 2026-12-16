@@ -139,7 +139,7 @@ function affiliateProfileUrl(row) {
 }
 
 function avatarColor(name) {
-  const colors = ['var(--primary)']
+  const colors = ['var(--brand)']
   const value = String(name || '')
   let hash = 0
   for (let i = 0; i < value.length; i += 1) hash = (hash + value.charCodeAt(i)) % colors.length
