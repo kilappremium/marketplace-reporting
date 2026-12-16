@@ -22,6 +22,13 @@ runuser -u postgres -- pg_dump --format=custom --compress=6 appdb > "$db_file.pa
 pg_restore --list "$db_file.part" > /dev/null
 mv "$db_file.part" "$db_file"
 
+if runuser -u postgres -- psql -Atqc "SELECT 1 FROM pg_database WHERE datname='kilap_affiliate'" | grep -q 1; then
+  aff_file="$DEST/kilap_affiliate_$STAMP.dump"
+  runuser -u postgres -- pg_dump --format=custom --compress=6 kilap_affiliate > "$aff_file.part"
+  pg_restore --list "$aff_file.part" > /dev/null
+  mv "$aff_file.part" "$aff_file"
+fi
+
 data_paths=("${APP_DIR#/}/data")
 [ -d "$STORAGE_DIR" ] && data_paths+=("${STORAGE_DIR#/}")
 [ -d "$AI_DIR" ] && data_paths+=("${AI_DIR#/}")
@@ -40,7 +47,7 @@ mv "$data_file.part" "$data_file"
 tar -tzf "$env_file.part" > /dev/null
 mv "$env_file.part" "$env_file"
 
-find "$DEST" -maxdepth 1 -type f \( -name 'appdb_*.dump' -o -name 'data_*.tar.gz' -o -name 'env_*.tar.gz' \) -mtime +"$((KEEP_DAYS - 1))" -delete
+find "$DEST" -maxdepth 1 -type f \( -name 'appdb_*.dump' -o -name 'kilap_affiliate_*.dump' -o -name 'data_*.tar.gz' -o -name 'env_*.tar.gz' \) -mtime +"$((KEEP_DAYS - 1))" -delete
 find "$DEST" -maxdepth 1 -type f -name '*.part' -mmin +120 -delete
 
 echo "$(date -Is) ok db=$(du -h "$db_file" | cut -f1) data=$(du -h "$data_file" | cut -f1) env=$(du -h "$env_file" | cut -f1)"
