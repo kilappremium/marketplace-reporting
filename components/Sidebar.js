@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -25,6 +25,7 @@ import { menuItemAllowed } from '../lib/access/roles'
 import ChannelLogo from './ChannelLogo'
 import { pressProps, spring } from '../lib/motion'
 import { NavActiveBar, PRESSABLE_CLASS } from './motion-ui'
+import { useElasticOverscroll } from './elastic-overscroll'
 
 function submenuLogo(sub) {
   const tone = sub?.tone || sub?.key
@@ -128,6 +129,8 @@ export default function Sidebar({
   })
   const [user, setUser] = useState(null)
   const [tip, setTip] = useState(null)
+  const navRef = useRef(null)
+  useElasticOverscroll(navRef)
 
   function showTip(event, label) {
     if (!collapsed || !label) return
@@ -217,7 +220,7 @@ export default function Sidebar({
         </div>
       </div>
 
-      <nav onScroll={hideTip} className="sidebar-nav">
+      <nav ref={navRef} onScroll={hideTip} className="sidebar-nav">
         {MENU.map((group) => {
           const items = group.items
             .map((item) => {

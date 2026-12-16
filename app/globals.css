@@ -1917,6 +1917,7 @@ body {
   flex: 1;
   padding: 8px 0 12px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .sidebar-group {
@@ -3015,6 +3016,7 @@ kbd.keycap,
   max-width: 100%;
   min-width: 0;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }
 
 @media (max-width: 900px) {
@@ -8219,4 +8221,31 @@ html.theme-fallback .chart-card {
 .ask-ai-btn-primary {
   overflow: hidden;
   white-space: nowrap;
+}
+
+.particle-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.particle-burst {
+  position: absolute;
+  inset: 0;
+}
+
+.particle {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+
+.particle.is-dot {
+  border-radius: 50%;
+}
+
+.particle.is-star {
+  clip-path: polygon(50% 0%, 61% 35%, 100% 50%, 61% 65%, 50% 100%, 39% 65%, 0 50%, 39% 35%);
 }

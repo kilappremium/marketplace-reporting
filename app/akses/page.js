@@ -5,6 +5,7 @@ import { UserCog, UserPlus } from 'lucide-react'
 import { DASHBOARD_ROLES } from '../../lib/access/roles'
 import { SectionCard, rowAction } from '../../components/ui'
 import { ExportMenu } from '../../components/ExportButtons'
+import { useParticleBurst } from '../../components/particle-burst'
 
 const EMPTY_FORM = {
   name: '',
@@ -87,6 +88,7 @@ export default function AksesPage() {
   const [error, setError] = useState('')
   const [notif, setNotif] = useState('')
   const [busyId, setBusyId] = useState('')
+  const { burst } = useParticleBurst()
 
   const roleHelp = useMemo(
     () => roles.find((role) => role.id === form.role)?.jobdesk || '',
@@ -139,6 +141,7 @@ export default function AksesPage() {
       rememberIssuedPassword(form.email, form.password)
       setForm(EMPTY_FORM)
       flash('Akses user ditambahkan.')
+      burst(event.nativeEvent.submitter || event.currentTarget)
       await loadUsers()
     } catch (err) {
       setError(err.message)

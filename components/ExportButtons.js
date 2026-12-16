@@ -8,6 +8,7 @@ import { pressProps } from '../lib/motion'
 import { MorphIcon, PRESSABLE_CLASS } from './motion-ui'
 import { releaseAnimatedNumbers, snapAnimatedNumbers } from './animated-number'
 import { ExpandingItem, ExpandingShell } from './expanding-shell'
+import { useParticleBurst } from './particle-burst'
 
 export const SUMMARY_COLUMNS = [
   { key: 'metrik', label: 'Metrik' },
@@ -124,6 +125,9 @@ export function ExportMenu({ filename, columns, rows, sheets, disabled, excelHre
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
   const doneTimer = useRef(null)
+  const triggerRef = useRef(null)
+  const originRef = useRef(null)
+  const { burst } = useParticleBurst()
   const usesHref = Boolean(excelHref || csvHref || mdHref)
   const hasRows = Boolean(rows?.length || sheets?.some((sheet) => sheet?.rows?.length) || beforeDownload)
   const empty = Boolean(disabled || busy || (!usesHref && !hasRows))
@@ -132,8 +136,15 @@ export function ExportMenu({ filename, columns, rows, sheets, disabled, excelHre
     setOpen(false)
   }
 
+  function rememberOrigin(el) {
+    if (!el?.getBoundingClientRect) return
+    const box = el.getBoundingClientRect()
+    originRef.current = { x: box.left + box.width / 2, y: box.top + box.height / 2 }
+  }
+
   function markDone() {
     setDone(true)
+    burst(originRef.current || triggerRef.current)
     clearTimeout(doneTimer.current)
     doneTimer.current = setTimeout(() => setDone(false), 1500)
   }
@@ -187,6 +198,7 @@ export function ExportMenu({ filename, columns, rows, sheets, disabled, excelHre
       className="export-menu"
       trigger={(
         <motion.button
+          ref={triggerRef}
           type="button"
           className={`export-menu-trigger ${PRESSABLE_CLASS}`}
           aria-label="Export laporan"
@@ -194,7 +206,11 @@ export function ExportMenu({ filename, columns, rows, sheets, disabled, excelHre
           aria-expanded={open}
           aria-disabled={empty || undefined}
           disabled={empty}
-          onClick={() => { if (!empty) setOpen(true) }}
+          onClick={(event) => {
+            if (empty) return
+            rememberOrigin(event.currentTarget)
+            setOpen(true)
+          }}
           {...(empty ? {} : pressProps('button'))}
         >
           Export

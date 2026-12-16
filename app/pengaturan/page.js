@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { Info, Lock, Save, ShoppingCart, Store, Target, TriangleAlert } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import AdminSitePanel from '../../components/admin-site-panel'
+import { useParticleBurst } from '../../components/particle-burst'
 
 const SECTION_STYLE = {
   padding: 24,
@@ -32,6 +33,7 @@ export default function PengaturanPage() {
   const [user, setUser] = useState(null)
   const [notif, setNotif] = useState('')
   const [saving, setSaving] = useState(false)
+  const { burst } = useParticleBurst()
 
   // ─── State pengaturan profil ───────────────────────────
   const [namaToko, setNamaToko]       = useState('Kilap')
@@ -105,7 +107,7 @@ export default function PengaturanPage() {
     setTimeout(() => setNotif(''), 3000)
   }
 
-  async function handleSimpanPengaturan() {
+  async function handleSimpanPengaturan(origin) {
     setSaving(true)
     const settings = {
       namaToko, namaPIC,
@@ -118,6 +120,7 @@ export default function PengaturanPage() {
     localStorage.setItem('kilap_settings', JSON.stringify(settings))
     setSaving(false)
     showNotif('Pengaturan disimpan')
+    burst(origin)
   }
 
   async function handleGantiPassword() {
@@ -288,7 +291,7 @@ export default function PengaturanPage() {
 
       {/* Tombol Simpan */}
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 8 }}>
-        <button onClick={handleSimpanPengaturan} disabled={saving}
+        <button onClick={(event) => handleSimpanPengaturan(event.currentTarget)} disabled={saving}
           style={{ padding: '10px 28px', borderRadius: 8, border: 'none', background: 'var(--accent-primary)', color: 'var(--primary-foreground)', cursor: 'pointer', fontSize: 14, fontWeight: 600, display: 'inline-flex', alignItems: 'center' }}>
           {saving ? 'Menyimpan...' : (
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>

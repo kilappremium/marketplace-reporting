@@ -1,15 +1,18 @@
 'use client'
 
-import { AnimatePresence } from 'motion/react'
-import { motion, useReducedMotion } from 'motion/react'
+import { useRef } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { ChevronDown, Search, X } from 'lucide-react'
 import { spring } from '../../lib/motion'
 import { DataReveal } from '../data-reveal'
 import { MotionRow, useRankHighlight } from '../motion-row'
+import { useElasticOverscroll } from '../elastic-overscroll'
 
-export function TableScroll({ children, className = '' }) {
+export function TableScroll({ children, className = '', ...props }) {
+  const ref = useRef(null)
+  useElasticOverscroll(ref)
   return (
-    <div className={`table-scroll ${className}`.trim()}>
+    <div ref={ref} className={`table-scroll ${className}`.trim()} {...props}>
       {children}
     </div>
   )

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Camera, ImageMinus, Shield, Wrench } from 'lucide-react'
+import { useParticleBurst } from './particle-burst'
 
 const fieldStyle = {
   width: '100%',
@@ -81,6 +82,7 @@ export default function AdminSitePanel() {
   const [savingRelease, setSavingRelease] = useState(false)
   const [error, setError] = useState('')
   const [notif, setNotif] = useState('')
+  const { burst } = useParticleBurst()
 
   function flash(message) {
     setNotif(message)
@@ -113,7 +115,7 @@ export default function AdminSitePanel() {
     loadAll().catch(() => setAllowed(false))
   }, [])
 
-  async function saveBrand(payload, okMessage) {
+  async function saveBrand(payload, okMessage, origin) {
     setSavingBrand(true)
     setError('')
     try {
@@ -130,6 +132,7 @@ export default function AdminSitePanel() {
       setLogoData(null)
       window.dispatchEvent(new CustomEvent('kilap-branding-updated'))
       flash(okMessage)
+      burst(origin)
     } catch (err) {
       setError(err.message)
     }
@@ -231,11 +234,11 @@ export default function AdminSitePanel() {
             type="button"
             className="filter-toolbar-cta"
             disabled={savingBrand}
-            onClick={() => saveBrand({
+            onClick={(event) => saveBrand({
               name,
               tagline,
               ...(logoData ? { logo: logoData } : {}),
-            }, 'Tampilan website disimpan.')}
+            }, 'Tampilan website disimpan.', event.currentTarget)}
           >
             {savingBrand ? 'Menyimpan…' : 'Simpan tampilan'}
           </button>

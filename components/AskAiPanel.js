@@ -5,6 +5,7 @@ import { Check, ChevronDown, Copy, Loader2, Sparkles } from 'lucide-react'
 import { analysisToHtml } from '../lib/ai/reportFormat'
 import { pressProps, spring } from '../lib/motion'
 import { MorphIcon, PRESSABLE_CLASS } from './motion-ui'
+import { useParticleBurst } from './particle-burst'
 
 function toChatHtml(text) {
   return String(text || '')
@@ -46,9 +47,11 @@ export default function AskAiPanel({
   className = '',
 }) {
   const chatEndRef = useRef(null)
+  const generateRef = useRef(null)
   const prevLoading = useRef(false)
   const successTimer = useRef(null)
   const [succeeded, setSucceeded] = useState(false)
+  const { burst } = useParticleBurst()
   const answered = chatCount(chatMessages)
   const generateBusy = reportLoading || generateDisabled
 
@@ -58,6 +61,7 @@ export default function AskAiPanel({
   }, [chatMessages, chatLoading, chatOpen])
 
   useEffect(() => {
+    if (!prevLoading.current && reportLoading) burst(generateRef.current)
     if (prevLoading.current && !reportLoading && !reportError && report) {
       setSucceeded(true)
       clearTimeout(successTimer.current)
@@ -66,7 +70,7 @@ export default function AskAiPanel({
     if (reportLoading) setSucceeded(false)
     prevLoading.current = reportLoading
     return () => clearTimeout(successTimer.current)
-  }, [reportLoading, reportError, report])
+  }, [burst, reportLoading, reportError, report])
 
   const generateIcon = reportLoading ? Loader2 : succeeded ? Check : Sparkles
   const generateIconKey = reportLoading ? 'spin' : succeeded ? 'ok' : 'idle'
@@ -116,6 +120,7 @@ export default function AskAiPanel({
             </motion.button>
           ) : null}
           <motion.button
+            ref={generateRef}
             type="button"
             layout
             className={`ask-ai-btn ask-ai-btn-primary ${PRESSABLE_CLASS}`}

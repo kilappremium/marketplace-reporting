@@ -14,6 +14,7 @@ import {
 import { SectionCard } from '../../../components/ui'
 import { FilterPill, FilterSegGroup } from '../../../components/dashboard/filter-toolbar'
 import { applyThemeWithTransition } from '../../../lib/theme-transition'
+import { useParticleBurst } from '../../../components/particle-burst'
 
 const fieldStyle = {
   width: '100%',
@@ -92,6 +93,7 @@ function snapshot(name, avatar, theme) {
 
 export default function ProfilePage() {
   const fileRef = useRef(null)
+  const saveRef = useRef(null)
   const { setTheme } = useTheme()
   const [name, setName] = useState('')
   const [avatar, setAvatar] = useState('')
@@ -102,6 +104,7 @@ export default function ProfilePage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [notif, setNotif] = useState('')
+  const { burst } = useParticleBurst()
 
   const dirty = !loading && snapshot(name, avatar, theme) !== savedKey
   const initial = (name.trim() || handle || 'A').charAt(0).toUpperCase()
@@ -177,6 +180,7 @@ export default function ProfilePage() {
       if (!res.ok) throw new Error(json.error || 'Gagal menyimpan profil.')
       applySaved(json)
       flash('Perubahan profil disimpan.')
+      burst(saveRef.current)
     } catch (err) {
       setError(err.message)
     }
@@ -312,6 +316,7 @@ export default function ProfilePage() {
 
       <div className="profile-save-bar">
         <button
+          ref={saveRef}
           type="button"
           className="filter-toolbar-cta"
           disabled={saving || loading || !dirty}
