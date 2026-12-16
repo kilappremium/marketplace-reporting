@@ -6,140 +6,95 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import XLSX from 'xlsx'
-import { BASELINES, KNOWN_ISSUES, TAB_MAP } from './migration-map.js'
-import {
-  isAmbiguousMoney,
-  normalizeContact,
-  normalizePlatform,
-  normalizeUsername,
-  parseDateId,
-  parseMoneyField,
-  parseSow,
-  splitUsernames,
-} from '../lib/affiliate-shopee/parse.js'
+import { KNOWN_ISSUES } from './migration-map.js'
+import { compareBaselines, extractAll, readWorkbook } from './affiliate-xlsx.mjs'
 
 const args = process.argv.slice(2)
-const fileArg = args[args.indexOf('--file') + 1]
+const fileArg = args.includes('--file') ? args[args.indexOf('--file') + 1] : ''
 const apply = args.includes('--apply')
 const file = fileArg && !fileArg.startsWith('--')
   ? fileArg
-  : path.join(process.cwd(), 'data', 'TRACKER KILAP SHOPEE - SUSI.xlsx')
+  : '/root/.cursor/projects/root/uploads/TRACKER_KILAP_SHOPEE_-_SUSI__1__1b7c.xlsx'
 
-function colIndex(letter) {
-  let n = 0
-  for (const ch of String(letter)) n = n * 26 + (ch.toUpperCase().charCodeAt(0) - 64)
-  return n - 1
+function loadEnv() {
+  for (const candidate of ['.env.production', '.env']) {
+    const full = path.resolve(process.cwd(), candidate)
+    if (!fs.existsSync(full)) continue
+    for (const line of fs.readFileSync(full, 'utf8').split('\n')) {
+      const match = line.match(/^([A-Z0-9_]+)=(.*)$/)
+      if (match && !process.env[match[1]]) process.env[match[1]] = match[2]
+    }
+  }
 }
 
-function shiftCol(letter, offset) {
-  return colIndex(letter) + offset
-}
-
-function cellOf(sheet, r, c) {
-  const addr = XLSX.utils.encode_cell({ r, c })
-  return sheet[addr] || null
-}
-
-function cellText(cell) {
-  if (!cell) return ''
-  if (cell.f) return `=${String(cell.f).replace(/^=/, '')}`
-  if (cell.w != null) return String(cell.w)
-  if (cell.v == null) return ''
-  return String(cell.v)
-}
-
-function cellContact(cell) {
-  if (!cell) return ''
-  if (cell.f) return normalizeContact(`=${cell.f}`)
-  return normalizeContact(cellText(cell))
-}
-
-function moneyOf(cell) {
-  const raw = cellText(cell)
-  if (isAmbiguousMoney(raw)) return { value: null, error: `Angka tidak valid: ${raw}` }
-  return parseMoneyField(raw)
-}
-
-function sheetRows(wb, name) {
-  const sheet = wb.Sheets[name]
-  if (!sheet) return { missing: true, sheet: null, range: null }
-  const ref = sheet['!ref']
-  const range = XLSX.utils.decode_range(ref || 'A1')
-  return { missing: false, sheet, range }
-}
-
-function extractEsaReachOut(wb) {
-  const spec = TAB_MAP.ESA_REACH_OUT
-  const { missing, sheet, range } = sheetRows(wb, spec.sheet)
-  if (missing) return { tab: spec.sheet, missing: true, rows: [], errors: [] }
-  const rows = []
+function printCompare(extracted) {
+  const { lines, diffs } = compareBaselines(extracted)
+  for (const row of lines) {
+    const mark = row.ok ? 'OK  ' : 'DIFF'
+    console.log(`${mark}  ${row.label}: ${row.got}${row.want == null ? '' : ` (baseline ${row.want})`}`)
+  }
   const errors = []
-  const kategori = {}
-  for (let r = spec.startRow - 1; r <= range.e.r; r += 1) {
-    const username = normalizeUsername(cellText(cellOf(sheet, r, colIndex('C'))))
-    if (!username) continue
-    const tanggal = parseDateId(cellText(cellOf(sheet, r, colIndex('B'))))
-    const kat = cellText(cellOf(sheet, r, colIndex('E'))).trim()
-    kategori[kat] = (kategori[kat] || 0) + 1
-    rows.push({
-      tanggal,
-      username,
-      kontak: cellContact(cellOf(sheet, r, colIndex('D'))),
-      kategori: kat,
-      program: 'ESA',
-      source: `migrasi:${spec.sheet}!C${r + 1}`,
-    })
+  for (const [key, pack] of Object.entries(extracted)) {
+    for (const err of pack.errors || []) errors.push({ tab: key, ...err })
   }
-  return { tab: spec.sheet, rows, errors, kategori }
-}
-
-function extractGenericCount(wb, sheetName, startRow, col) {
-  const { missing, sheet, range } = sheetRows(wb, sheetName)
-  if (missing) return { missing: true, rows: 0 }
-  let n = 0
-  for (let r = startRow - 1; r <= range.e.r; r += 1) {
-    if (cellText(cellOf(sheet, r, colIndex(col))).trim()) n += 1
+  if (errors.length) {
+    console.log('\nError data:')
+    for (const err of errors) console.log(' -', err.tab, err.username || '', err.error || err.reason, err.source || '')
   }
-  return { missing: false, rows: n }
+  console.log('\nMasalah yang sudah ditangani:')
+  for (const item of KNOWN_ISSUES) console.log(' -', item)
+  return diffs
 }
 
-function reportLine(ok, label, got, want) {
-  const match = want == null || got === want
-  return `${ok && match ? 'OK' : 'DIFF'}  ${label}: ${got}${want == null ? '' : ` (baseline ${want})`}`
+function writeReport(extracted, diffs, applied) {
+  const lines = ['# Laporan migrasi Affiliate Shopee', '', `File: TRACKER KILAP SHOPEE - SUSI (xlsx). Apply: ${applied ? 'ya' : 'dry-run'}.`, '']
+  lines.push('## Baseline 8.4')
+  const { lines: cmp } = compareBaselines(extracted)
+  for (const row of cmp) {
+    lines.push(`- ${row.ok ? 'OK' : 'DIFF'} ${row.label}: ${row.got}${row.want == null ? '' : ` (harus ${row.want})`}`)
+  }
+  lines.push('', '## Skip / error')
+  for (const [key, pack] of Object.entries(extracted)) {
+    for (const skip of pack.skipped || []) lines.push(`- ${key}: ${skip.reason}${skip.row ? ` (baris ${skip.row})` : ''}`)
+    for (const err of pack.errors || []) lines.push(`- ${key}: ${err.error || ''} ${err.username || ''} ${err.source || ''}`)
+  }
+  if (diffs.length) {
+    lines.push('', '## Selisih vs baseline')
+    for (const row of diffs) lines.push(`- ${row.label}: dapat ${row.got}, baseline ${row.want}`)
+  }
+  const out = path.resolve(process.cwd(), 'migration_report.md')
+  fs.writeFileSync(out, `${lines.join('\n')}\n`)
+  console.log('\nTulis', out)
 }
 
-function main() {
+async function applyAll(extracted) {
+  loadEnv()
+  const { applyMigration } = await import('./affiliate-apply.mjs')
+  return applyMigration(extracted)
+}
+
+async function main() {
   console.log(apply ? 'APPLY' : 'DRY-RUN', file)
   if (!fs.existsSync(file)) {
-    console.error('File xlsx tidak ditemukan. Kirim --file path.xlsx')
-    console.error('Baseline 8.4 (harus sama setelah ekstrak):')
-    console.log(JSON.stringify(BASELINES, null, 2))
+    console.error('File xlsx tidak ditemukan.')
     process.exit(1)
   }
-  const wb = XLSX.readFile(file, { cellFormula: true, cellDates: true })
+  const wb = readWorkbook(file)
   console.log('Sheets:', wb.SheetNames.join(' | '))
-  const esa = extractEsaReachOut(wb)
-  const lines = []
-  if (!esa.missing) {
-    lines.push(reportLine(true, '(ESA) REACH OUT baris', esa.rows.length, BASELINES.ESA_REACH_OUT.rows))
-    for (const [kat, n] of Object.entries(BASELINES.ESA_REACH_OUT.kategori)) {
-      lines.push(reportLine(true, `  kategori ${kat}`, esa.kategori[kat] || 0, n))
-    }
-  } else {
-    lines.push('SKIP  (ESA) REACH OUT — tab tidak ada di file ini')
+  const extracted = extractAll(wb)
+  const diffs = printCompare(extracted)
+  writeReport(extracted, diffs, false)
+  if (!apply) {
+    if (diffs.length) console.log(`\n${diffs.length} selisih vs baseline — cek migration_report.md`)
+    else console.log('\nBaseline 8.4 cocok. Jalankan --apply untuk menulis DB.')
+    return
   }
-  for (const [key, spec] of Object.entries(TAB_MAP)) {
-    if (key === 'ESA_REACH_OUT') continue
-    const found = wb.SheetNames.includes(spec.sheet)
-    lines.push(found ? `OK    tab ${spec.sheet}` : `MISS  tab ${spec.sheet}`)
-  }
-  console.log(lines.join('\n'))
-  console.log('\nMasalah data yang wajib ditangani:')
-  for (const item of KNOWN_ISSUES) console.log(' -', item)
-  if (apply) {
-    console.log('\n--apply belum menulis DB di langkah ini. Jalankan lagi setelah dry-run angka 8.4 cocok.')
-  }
+  const result = await applyAll(extracted)
+  console.log('\nDB:', result)
+  writeReport(extracted, diffs, true)
 }
 
-main()
+main().catch((err) => {
+  console.error(err)
+  process.exit(1)
+})
