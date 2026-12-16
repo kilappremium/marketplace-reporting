@@ -81,7 +81,7 @@ export async function middleware(request) {
 
   // Login, Tracker Garansi, and marketplace OAuth callbacks stay reachable
   // without a dashboard session so the platform can redirect back with code.
-  if (!user && !isLoginPage && !isRobotsTxt && !isGaransiPublic && !isShopeeAuthPublic && !isShopifyAuthPublic && !isTiktokShopAuthPublic && !isMaintenancePage) {
+  if (!user && !isLoginPage && !isRobotsTxt && !isGaransiPublic && !isShopeeAuthPublic && !isShopifyAuthPublic && !isTiktokShopAuthPublic && !isMaintenancePage && !isReleaseApi) {
     const dest = request.nextUrl.clone();
     dest.pathname = maintenanceOn ? "/maintenance" : "/login";
     return NextResponse.redirect(dest);
