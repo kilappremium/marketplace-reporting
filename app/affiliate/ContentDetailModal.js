@@ -422,16 +422,12 @@ export default function ContentDetailModal({ rows, index, onClose, onIndex }) {
               href={url}
               target="_blank"
               rel="noreferrer"
+              className="btn-primary"
               style={{
                 display: 'block',
                 marginTop: 16,
                 textAlign: 'center',
-                background: 'var(--accent-primary)',
-                color: 'var(--primary-foreground)',
-                borderRadius: 8,
                 padding: '10px 14px',
-                fontSize: 13,
-                fontWeight: 600,
                 textDecoration: 'none',
               }}
             >

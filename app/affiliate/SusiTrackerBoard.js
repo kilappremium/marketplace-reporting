@@ -352,7 +352,7 @@ function Board({ sheet }) {
     fontSize: 13, cursor: 'pointer', fontFamily: 'inherit',
   }
   const primaryBtn = {
-    ...ghostBtn, border: 'none', background: 'var(--accent-primary)', color: 'var(--primary-foreground)', fontWeight: 600,
+    ...ghostBtn, border: 'none', background: 'var(--brand)', color: 'var(--brand-foreground)', fontWeight: 600,
   }
 
   return (

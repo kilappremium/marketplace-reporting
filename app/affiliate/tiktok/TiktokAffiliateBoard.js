@@ -1216,7 +1216,7 @@ export function TiktokAffiliatePage({ mode = 'performa' } = {}) {
                               <img src={row.avatar} alt="" width={56} height={56} style={{ borderRadius: 99, objectFit: 'cover' }} />
                             ) : (
                               <div style={{
-                                width: 56, height: 56, borderRadius: 99, background: 'var(--accent-primary)', color: 'var(--primary-foreground)',
+                                width: 56, height: 56, borderRadius: 99, background: 'var(--brand)', color: 'var(--brand-foreground)',
                                 display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600, fontSize: 18,
                               }}>{(row.nama || '?').slice(0, 1).toUpperCase()}</div>
                             )}
@@ -1238,8 +1238,8 @@ export function TiktokAffiliatePage({ mode = 'performa' } = {}) {
                                   marginLeft: 'auto',
                                   padding: '8px 12px',
                                   borderRadius: 8,
-                                  background: 'var(--accent-primary)',
-                                  color: 'var(--primary-foreground)',
+                                  background: 'var(--brand)',
+                                  color: 'var(--brand-foreground)',
                                   fontSize: 12,
                                   fontWeight: 600,
                                   textDecoration: 'none',

@@ -157,17 +157,11 @@ export default function LoginPage() {
 
           <button
             type="submit"
+            className="btn-primary"
             disabled={loading}
             style={{
               width: '100%', padding: '12px 0',
-              borderRadius: 10, border: 'none',
-              background: loading
-                ? 'var(--primary-hover)'
-                : 'var(--accent-primary)',
-              color: 'var(--primary-foreground)', fontSize: 15, fontWeight: 600,
-              cursor: loading ? 'default' : 'pointer',
-              boxShadow: 'none',
-              transition: 'background-color 150ms var(--motion-ease-out), opacity 150ms var(--motion-ease-out)',
+              borderRadius: 10, fontSize: 15,
               display: 'flex', alignItems: 'center',
               justifyContent: 'center', gap: 8,
             }}
@@ -176,8 +170,8 @@ export default function LoginPage() {
               <>
                 <span aria-hidden="true" style={{
                   width: 16, height: 16, borderRadius: '50%',
-                  border: '2px solid rgba(255,255,255,0.4)',
-                  borderTop: '2px solid #fff',
+                  border: '2px solid color-mix(in srgb, var(--brand-foreground) 40%, transparent)',
+                  borderTop: '2px solid var(--brand-foreground)',
                   animation: 'spin 1s linear infinite',
                   display: 'inline-block',
                 }} />

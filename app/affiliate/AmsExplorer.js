@@ -1040,16 +1040,8 @@ ${reportAnalysisFormat({
             type="button"
             disabled={uploading}
             onClick={() => fileRef.current?.click()}
-            style={{
-              border: 'none',
-              background: 'var(--accent-primary)',
-              color: 'var(--primary-foreground)',
-              borderRadius: 8,
-              padding: '8px 14px',
-              fontSize: 12,
-              fontWeight: 600,
-              cursor: uploading ? 'default' : 'pointer',
-            }}
+            className="btn-primary"
+            style={{ padding: '8px 14px', fontSize: 12 }}
           >
             {uploading ? 'Mengunggah…' : `Unggah Excel ${channel}`}
           </button>
@@ -1116,17 +1108,8 @@ ${reportAnalysisFormat({
             type="button"
             disabled={uploading}
             onClick={pasteSocialTable}
-            style={{
-              border: 'none',
-              background: 'var(--accent-primary)',
-              color: 'var(--primary-foreground)',
-              borderRadius: 8,
-              padding: '10px 14px',
-              fontSize: 12,
-              fontWeight: 600,
-              cursor: uploading ? 'default' : 'pointer',
-              whiteSpace: 'nowrap',
-            }}
+            className="btn-primary"
+            style={{ padding: '10px 14px', fontSize: 12, whiteSpace: 'nowrap' }}
           >
             {uploading ? 'Memasukkan…' : 'Masukkan'}
           </button>

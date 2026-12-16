@@ -166,15 +166,13 @@ export default function TiktokSamplePage() {
                 <div style={{ height: 8, background: '#FFF1F3', borderRadius: 99 }}>
                   <div style={{
                     width: `${width}%`, height: 8, borderRadius: 99,
-                    background: 'var(--accent-primary)',
+                    background: 'var(--brand)',
                   }} />
                 </div>
               </div>
             )
           }) : (
-            <button type="button" onClick={loadPipeline} disabled={pipelineLoading} style={{
-              border: '1px solid var(--border-default)', background: 'var(--bg-surface)', borderRadius: 8, padding: '8px 12px', cursor: 'pointer',
-            }}>
+            <button type="button" className="btn-outline" onClick={loadPipeline} disabled={pipelineLoading}>
               {pipelineLoading ? 'Memuat pipeline…' : 'Muat pipeline saat ini'}
             </button>
           )}

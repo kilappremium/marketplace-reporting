@@ -270,12 +270,8 @@ export default function AksesPage() {
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 16 }}>
             <button
               type="submit"
+              className="btn-primary"
               disabled={saving}
-              style={{
-                padding: '9px 18px', borderRadius: 10, border: 'none', fontSize: 13, fontWeight: 600,
-                background: 'var(--accent-primary)', color: 'var(--primary-foreground)',
-                cursor: saving ? 'default' : 'pointer', opacity: saving ? 0.7 : 1,
-              }}
             >
               {saving ? 'Menyimpan…' : 'Tambah user'}
             </button>

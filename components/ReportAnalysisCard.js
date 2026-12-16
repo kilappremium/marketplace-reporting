@@ -6,6 +6,7 @@ import remarkGfm from 'remark-gfm'
 import AskAiPanel from './AskAiPanel'
 import { FilterInlineField } from './dashboard/filter-toolbar'
 import { ANALYSIS_ROLES, resolveAnalysisRole } from '../lib/ai/roles.js'
+import { Gauge, Sparkles } from 'lucide-react'
 
 function todayWib() {
   return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' })
@@ -254,11 +255,21 @@ export default function ReportAnalysisCard({
         </button>
         <button
           type="button"
-          className="ask-ai-btn ask-ai-btn-primary"
+          className="ask-ai-btn ask-ai-btn-tonal"
           disabled={busy}
           onClick={() => generate('monthly', false)}
         >
           {loading && kind === 'monthly' ? 'Menganalisa monthly' : 'Buat Analisis Monthly'}
+        </button>
+        <button
+          type="button"
+          className="ask-ai-btn ask-ai-btn-tonal"
+          disabled={disabled}
+          onClick={() => setChatOpen((open) => !open)}
+          aria-expanded={chatOpen}
+        >
+          <Sparkles size={14} strokeWidth={2} />
+          Tanya
         </button>
         <button
           type="button"
@@ -286,7 +297,10 @@ export default function ReportAnalysisCard({
           <span className="ask-ai-chat-meta">
             Jatah AI bulan ini: US$ {(Number(usage.spent_usd) || 0).toFixed(2)} dari US$ {(Number(usage.budget_usd) || 0).toFixed(0)}
           </span>
-          <Link href="/pengaturan/ai" className="ask-ai-text-btn">Pemakaian AI</Link>
+          <Link href="/pengaturan/ai" className="ask-ai-text-btn">
+            <Gauge size={14} strokeWidth={2} />
+            Pemakaian AI
+          </Link>
         </div>
       ) : null}
     </AskAiPanel>

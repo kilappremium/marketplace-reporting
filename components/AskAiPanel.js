@@ -109,14 +109,15 @@ export default function AskAiPanel({
               </motion.span>
             </motion.button>
           ) : null}
-          {chatEnabled ? (
+          {chatEnabled && !hideGenerate ? (
             <motion.button
               type="button"
-              className={`ask-ai-btn ask-ai-btn-ghost ${PRESSABLE_CLASS}${chatOpen ? ' is-on' : ''}`}
+              className={`ask-ai-btn ask-ai-btn-tonal ${PRESSABLE_CLASS}${chatOpen ? ' is-on' : ''}`}
               onClick={onToggleChat}
               aria-expanded={chatOpen}
               {...pressProps('button')}
             >
+              <Sparkles size={14} strokeWidth={2} />
               Tanya
             </motion.button>
           ) : null}

@@ -267,7 +267,7 @@ export default function InputPage() {
         <button
           type="submit"
           disabled={loading}
-          className="mt-6 w-full rounded-[10px] bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+          className="btn-primary mt-6 w-full rounded-[10px] px-4 py-3 text-sm"
         >
           {loading ? "Menyimpan" : `Simpan ${activeConfig?.label}`}
         </button>

@@ -69,7 +69,7 @@ export default function AiUsagePage() {
     <div className="page-stack" style={{ maxWidth: 880, margin: '0 auto', padding: '8px 0 40px' }}>
       <p style={{ margin: '0 0 16px', fontSize: 13, color: 'var(--text-muted)' }}>
         Jatah kredit tim. Semua anggota bisa melihat supaya pemakaian tidak habis di tengah bulan.{' '}
-        <Link href="/website-sales" style={{ color: 'var(--accent-primary)' }}>Buka Website Report</Link>
+        <Link href="/website-sales" className="btn-link" style={{ fontSize: 13 }}>Buka Website Report</Link>
       </p>
 
       {error ? <p className="ask-ai-error">{error}</p> : null}
@@ -94,7 +94,7 @@ export default function AiUsagePage() {
               ))}
             </div>
             <div style={{ height: 8, borderRadius: 99, background: 'var(--bg-elevated)', overflow: 'hidden', border: '1px solid var(--border-subtle)' }}>
-              <div style={{ width: `${pct}%`, height: '100%', background: 'var(--accent-primary)' }} />
+              <div style={{ width: `${pct}%`, height: '100%', background: 'var(--brand)' }} />
             </div>
             <p style={{ margin: '8px 0 0', fontSize: 12, color: 'var(--text-muted)' }}>{pct}% dari batas US$ {budget.toFixed(0)}</p>
           </>

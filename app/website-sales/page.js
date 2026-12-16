@@ -728,12 +728,7 @@ export default function WebsiteSalesPage() {
           <p style={{ margin:'0 0 16px', fontSize:13, color:'var(--status-negative)' }}>
             {error}
           </p>
-          <button onClick={fetchAll}
-            style={{
-              padding:'10px 20px', borderRadius:8, fontSize:13, fontWeight:600,
-              cursor:'pointer', border:'none',
-              background:'var(--accent-primary)', color:'var(--primary-foreground)',
-            }}>
+          <button type="button" className="btn-primary" onClick={fetchAll}>
             Coba lagi
           </button>
         </div>

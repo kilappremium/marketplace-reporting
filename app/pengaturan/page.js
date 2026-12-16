@@ -291,8 +291,8 @@ export default function PengaturanPage() {
 
       {/* Tombol Simpan */}
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 8 }}>
-        <button onClick={(event) => handleSimpanPengaturan(event.currentTarget)} disabled={saving}
-          style={{ padding: '10px 28px', borderRadius: 8, border: 'none', background: 'var(--accent-primary)', color: 'var(--primary-foreground)', cursor: 'pointer', fontSize: 14, fontWeight: 600, display: 'inline-flex', alignItems: 'center' }}>
+        <button type="button" className="btn-primary" onClick={(event) => handleSimpanPengaturan(event.currentTarget)} disabled={saving}
+          style={{ padding: '10px 28px', fontSize: 14, display: 'inline-flex', alignItems: 'center' }}>
           {saving ? 'Menyimpan...' : (
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               <Save size={15} strokeWidth={2.2} /> Simpan Pengaturan

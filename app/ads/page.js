@@ -144,7 +144,7 @@ const META_FIELDS = [
 const PLATFORM_CONFIG = {
   shopee: { label: 'Shopee Ads', table: 'ads_shopee', fields: SHOPEE_FIELDS, color: { bg: 'color-mix(in srgb, var(--chart-shopee) 16%, var(--bg-surface))', text: 'var(--chart-shopee)' } },
   tiktok: { label: 'TikTok GMV Max', table: 'ads_tiktok', fields: TIKTOK_FIELDS, color: { bg: 'color-mix(in srgb, var(--chart-tiktok) 16%, var(--bg-surface))', text: 'var(--chart-tiktok)' } },
-  meta:   { label: 'Meta Ads', table: 'ads_meta', fields: META_FIELDS, color: { bg: 'var(--accent-soft)', text: 'var(--accent-primary)' } },
+  meta:   { label: 'Meta Ads', table: 'ads_meta', fields: META_FIELDS, color: { bg: 'color-mix(in srgb, #0081FB 16%, var(--bg-surface))', text: '#0081FB' } },
 }
 
 const ALL_FIELDS = {
@@ -726,10 +726,8 @@ export default function AdsPage() {
                 </table>
               </div>
               <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 14 }}>
-                <button onClick={() => { setUploadPreview([]); setUploadNotif('') }}
-                  style={{ padding: '8px 18px', borderRadius: 8, border: '1px solid var(--border-default)', background: 'var(--bg-surface)', cursor: 'pointer', fontSize: 13, color: 'var(--text-secondary)' }}>Batal</button>
-                <button onClick={handleUploadSimpan} disabled={uploading}
-                  style={{ padding: '8px 24px', borderRadius: 8, border: 'none', background: 'var(--accent-primary)', color: 'var(--primary-foreground)', cursor: 'pointer', fontSize: 13, fontWeight: 600 }}>
+                <button type="button" className="btn-outline" onClick={() => { setUploadPreview([]); setUploadNotif('') }}>Batal</button>
+                <button type="button" className="btn-primary" onClick={handleUploadSimpan} disabled={uploading}>
                   {uploading ? 'Menyimpan...' : 'Simpan ' + uploadPreview.length + ' data'}
                 </button>
               </div>
@@ -820,10 +818,8 @@ export default function AdsPage() {
           ))}
 
           <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 8 }}>
-            <button onClick={() => { setShowForm(false); setForm(buildEmpty(formPlatform)); setEditId(null) }}
-              style={{ padding: '9px 20px', borderRadius: 8, border: '1px solid var(--border-default)', background: 'var(--bg-surface)', cursor: 'pointer', fontSize: 13, color: 'var(--text-secondary)' }}>Batal</button>
-            <button onClick={handleSubmit} disabled={saving}
-              style={{ padding: '9px 24px', borderRadius: 8, border: 'none', background: 'var(--accent-primary)', color: 'var(--primary-foreground)', cursor: 'pointer', fontSize: 13, fontWeight: 600 }}>
+            <button type="button" className="btn-outline" onClick={() => { setShowForm(false); setForm(buildEmpty(formPlatform)); setEditId(null) }}>Batal</button>
+            <button type="button" className="btn-primary" onClick={handleSubmit} disabled={saving}>
               {saving ? 'Menyimpan...' : editId ? 'Perbarui data' : 'Simpan data'}
             </button>
           </div>

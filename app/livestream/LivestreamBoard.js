@@ -665,10 +665,8 @@ export default function LivestreamBoard({ lockedPlatform = 'Shopee' }) {
                         setForm(f => ({...f, nama_host: hostBaru.trim()}))
                         setHostBaru('')
                       }}
-                      style={{ padding:'7px 14px', borderRadius:8,
-                        background: 'var(--accent-primary)',
-                        color: 'var(--primary-foreground)', border:'none', cursor:'pointer',
-                        fontSize:12, fontWeight:500, whiteSpace:'nowrap' }}>
+                      className="btn-tonal"
+                      style={{ padding:'7px 14px', fontSize:12, whiteSpace:'nowrap' }}>
                       Pakai nama ini
                     </button>
                   </div>
@@ -785,16 +783,10 @@ export default function LivestreamBoard({ lockedPlatform = 'Shopee' }) {
           </div>
 
           <div style={{ display:'flex', gap:10, justifyContent:'flex-end' }}>
-            <button onClick={() => { setShowForm(false); setForm({ ...EMPTY_FORM, platform: lockedPlatform }); setEditId(null) }}
-              style={{ padding:'9px 20px', borderRadius:8,
-                border:'1px solid var(--border-default)', background: 'var(--bg-surface)',
-                cursor:'pointer', fontSize:13, color: 'var(--text-secondary)' }}>
+            <button type="button" className="btn-outline" onClick={() => { setShowForm(false); setForm({ ...EMPTY_FORM, platform: lockedPlatform }); setEditId(null) }}>
               Batal
             </button>
-            <button onClick={handleSubmit} disabled={saving}
-              style={{ padding:'9px 24px', borderRadius:8, border:'none',
-                background: 'var(--accent-primary)',
-                color: 'var(--primary-foreground)', cursor:'pointer', fontSize:13, fontWeight:600 }}>
+            <button type="button" className="btn-primary" onClick={handleSubmit} disabled={saving}>
               {saving ? 'Menyimpan...' : editId ? 'Perbarui data' : 'Simpan data'}
             </button>
           </div>
@@ -1061,10 +1053,10 @@ export default function LivestreamBoard({ lockedPlatform = 'Shopee' }) {
                             <div style={{ display:'flex', alignItems:'center', gap:8 }}>
                               <div style={{
                                 width:32, height:32, borderRadius:'50%',
-                                background: 'var(--accent-primary)',
+                                background: 'var(--brand)',
                                 display:'flex', alignItems:'center',
                                 justifyContent:'center', fontSize:13,
-                                color: 'var(--primary-foreground)', fontWeight: 600, flexShrink:0,
+                                color: 'var(--brand-foreground)', fontWeight: 600, flexShrink:0,
                               }}>
                                 {row.nama_host.charAt(0)}
                               </div>
@@ -1255,10 +1247,10 @@ export default function LivestreamBoard({ lockedPlatform = 'Shopee' }) {
                             <div style={{ display:'flex', alignItems:'center', gap:6 }}>
                               <div style={{
                                 width:24, height:24, borderRadius:'50%',
-                                background: 'var(--accent-primary)',
+                                background: 'var(--brand)',
                                 display:'flex', alignItems:'center',
                                 justifyContent:'center', fontSize:10,
-                                color: 'var(--primary-foreground)', fontWeight: 600,
+                                color: 'var(--brand-foreground)', fontWeight: 600,
                               }}>
                                 {(row.nama_host || '?').charAt(0)}
                               </div>
