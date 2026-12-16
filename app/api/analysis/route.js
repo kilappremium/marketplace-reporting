@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { requireDashboardUser } from '../../../lib/access/auth'
 import { createSupabaseAdmin } from '../../../lib/supabaseServer'
-import { claude, MODEL } from '../../../lib/claude'
+import { anthropicKey, getClaude, MODEL } from '../../../lib/claude'
 import { SYSTEM_PROMPT } from '../../../lib/ai/analysisPrompt.js'
 import { buildWebsiteAnalysisPayload } from '../../../lib/ai/websiteAnalysisData.js'
 import { monthlyBudgetUsd, spendUsd, utcMonthStartIso } from '../../../lib/ai/budget.js'
@@ -89,7 +89,7 @@ export async function POST(request) {
     return fail('Jatah analisa AI bulan ini sudah habis. Akan tersedia lagi awal bulan depan.', 402)
   }
 
-  if (!process.env.ANTHROPIC_API_KEY) return fail('ANTHROPIC_API_KEY belum diisi di server.', 500)
+  if (!anthropicKey()) return fail('ANTHROPIC_API_KEY belum diisi di server.', 500)
 
   let payload
   try {
@@ -101,7 +101,7 @@ export async function POST(request) {
   }
 
   try {
-    const msg = await claude.messages.create({
+    const msg = await getClaude().messages.create({
       model: MODEL,
       max_tokens: 4000,
       system: SYSTEM_PROMPT,
