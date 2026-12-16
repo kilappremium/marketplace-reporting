@@ -1,8 +1,16 @@
-import { requireAdmin } from '../../../lib/access/auth'
+import Anthropic from '@anthropic-ai/sdk'
+import { requireDashboardUser } from '../../../lib/access/auth'
 import { createSupabaseAdmin } from '../../../lib/supabaseServer'
-import { generateWithClaude } from '../../../lib/ai/client.js'
+import { claude, MODEL } from '../../../lib/claude'
 import { SYSTEM_PROMPT } from '../../../lib/ai/analysisPrompt.js'
 import { buildWebsiteAnalysisPayload } from '../../../lib/ai/websiteAnalysisData.js'
+import { monthlyBudgetUsd, spendUsd, utcMonthStartIso } from '../../../lib/ai/budget.js'
+import {
+  countUserAnalysesSince,
+  findCachedAnalysis,
+  insertAnalysis,
+  usageByModelSince,
+} from '../../../lib/ai/store.js'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -26,14 +34,13 @@ function validRange(start, end) {
     && start <= end && rangeDays(start, end) <= MAX_RANGE_DAYS
 }
 
-function startOfTodayWib() {
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' })
-  return new Date(`${today}T00:00:00+07:00`).toISOString()
+function dayAgoIso() {
+  return new Date(Date.now() - 86_400_000).toISOString()
 }
 
 function claudeError(err) {
   const status = Number(err?.status) || 0
-  const text = `${err?.type || ''} ${err?.message || ''}`.toLowerCase()
+  const text = `${err?.error?.type || ''} ${err?.message || ''}`.toLowerCase()
   if (text.includes('credit')) return fail('Saldo AI habis, hubungi admin untuk top up.', 402)
   if (status === 401) return fail('API key tidak valid.', 500)
   if (status === 429 || status === 529) return fail('Claude sedang sibuk, coba lagi 1 menit.', 503)
@@ -43,9 +50,9 @@ function claudeError(err) {
 export async function POST(request) {
   let user
   try {
-    ({ user } = await requireAdmin())
+    ({ user } = await requireDashboardUser())
   } catch (err) {
-    return fail(err.status === 403 ? 'Fitur analisis hanya untuk admin.' : err.message, err.status || 401)
+    return fail(err.message || 'Belum login', err.status || 401)
   }
 
   let body
@@ -60,62 +67,77 @@ export async function POST(request) {
     return fail(`Periode tidak valid (format YYYY-MM-DD, awal ≤ akhir, maksimal ${MAX_RANGE_DAYS} hari).`, 400)
   }
 
-  const supabase = createSupabaseAdmin()
-  const period = { cur_start: curStart, cur_end: curEnd, prev_start: prevStart, prev_end: prevEnd }
-
   if (!force) {
-    const { data: cached, error } = await supabase
-      .from('ai_analyses')
-      .select('result, model, created_at')
-      .match(period)
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle()
-    if (error) return fail(error.message, 500)
+    const cached = findCachedAnalysis({ curStart, curEnd, prevStart, prevEnd })
     if (cached) {
-      return Response.json({ result: cached.result, cached: true, model: cached.model, createdAt: cached.created_at })
+      return Response.json({
+        result: cached.result,
+        cached: true,
+        model: cached.model,
+        createdAt: cached.created_at,
+      })
     }
   }
 
-  const { count, error: countError } = await supabase
-    .from('ai_analyses')
-    .select('id', { count: 'exact', head: true })
-    .eq('user_id', user.id)
-    .gte('created_at', startOfTodayWib())
-  if (countError) return fail(countError.message, 500)
-  if ((count ?? 0) >= DAILY_LIMIT) return fail(`Batas ${DAILY_LIMIT} analisa per hari tercapai.`, 429)
+  if (countUserAnalysesSince(user.id, dayAgoIso()) >= DAILY_LIMIT) {
+    return fail(`Batas ${DAILY_LIMIT} analisa per hari tercapai.`, 429)
+  }
+
+  const budget = monthlyBudgetUsd()
+  const spent = spendUsd(usageByModelSince(utcMonthStartIso()))
+  if (spent >= budget) {
+    return fail('Jatah analisa AI bulan ini sudah habis. Akan tersedia lagi awal bulan depan.', 402)
+  }
 
   if (!process.env.ANTHROPIC_API_KEY) return fail('ANTHROPIC_API_KEY belum diisi di server.', 500)
 
   let payload
   try {
-    payload = await buildWebsiteAnalysisPayload(supabase, { curStart, curEnd, prevStart, prevEnd })
+    payload = await buildWebsiteAnalysisPayload(createSupabaseAdmin(), {
+      curStart, curEnd, prevStart, prevEnd,
+    })
   } catch (err) {
     return fail(err.message, 502)
   }
 
-  let msg
   try {
-    msg = await generateWithClaude(
-      `Periode ini: ${curStart} s/d ${curEnd}\nPeriode pembanding: ${prevStart} s/d ${prevEnd}\n\nData:\n${JSON.stringify(payload, null, 2)}`,
-      { systemPrompt: SYSTEM_PROMPT, max_tokens: 4000 },
-    )
+    const msg = await claude.messages.create({
+      model: MODEL,
+      max_tokens: 4000,
+      system: SYSTEM_PROMPT,
+      messages: [{
+        role: 'user',
+        content: `Periode ini: ${curStart} s/d ${curEnd}\nPeriode pembanding: ${prevStart} s/d ${prevEnd}\n\nData:\n${JSON.stringify(payload, null, 2)}`,
+      }],
+    })
+    const result = msg.content
+      .filter((block) => block.type === 'text')
+      .map((block) => block.text)
+      .join('\n')
+    if (!result) return fail('Gagal membuat analisis.', 500)
+
+    const createdAt = new Date().toISOString()
+    try {
+      insertAnalysis({
+        userId: user.id,
+        curStart,
+        curEnd,
+        prevStart,
+        prevEnd,
+        model: msg.model || MODEL,
+        inputTokens: Number(msg.usage?.input_tokens) || 0,
+        outputTokens: Number(msg.usage?.output_tokens) || 0,
+        result,
+        createdAt,
+      })
+    } catch (err) {
+      console.error('[analysis] save failed', err?.message)
+    }
+
+    return Response.json({ result, cached: false, model: msg.model || MODEL, createdAt })
   } catch (err) {
-    console.error('[analysis] Claude error', err?.status, err?.type, err?.message)
-    return claudeError(err)
+    console.error('[analysis] Claude error', err?.status, err?.error?.type, err?.message)
+    if (err instanceof Anthropic.APIError) return claudeError(err)
+    return fail('Gagal membuat analisis.', 500)
   }
-
-  const createdAt = new Date().toISOString()
-  const { error: saveError } = await supabase.from('ai_analyses').insert({
-    user_id: user.id,
-    ...period,
-    model: msg.model,
-    input_tokens: msg.usage.input_tokens,
-    output_tokens: msg.usage.output_tokens,
-    result: msg.text,
-    created_at: createdAt,
-  })
-  if (saveError) console.error('[analysis] save failed', saveError.message)
-
-  return Response.json({ result: msg.text, cached: false, model: msg.model, createdAt })
 }

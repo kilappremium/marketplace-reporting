@@ -4031,6 +4031,7 @@ button:active:not(:disabled):not(.pressable),
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
+  text-decoration: none;
 }
 
 .ask-ai-thread {

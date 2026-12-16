@@ -13,6 +13,7 @@ import {
   Menu,
   UserCog,
   UserRound,
+  Sparkles,
 } from 'lucide-react'
 import ChannelLogo from './ChannelLogo'
 import { IconBubble, KilapIcon } from './icon-bubble'
@@ -57,6 +58,7 @@ const PAGE_TITLES = {
   '/maintenance': { title: 'Maintenance', sub: 'Situs sedang dalam patch', icon: Settings },
   '/pengaturan': { title: 'Pengaturan', sub: 'Koneksi toko dan preferensi', icon: Settings },
   '/pengaturan/profil': { title: 'Profil', sub: 'Foto, nama tampilan, dan tema dashboard', icon: UserRound },
+  '/pengaturan/ai': { title: 'Pemakaian AI', sub: 'Jatah kredit Claude dan riwayat analisa', icon: Sparkles },
   '/akses': { title: 'Akses User', sub: 'Tambah akun dan atur role sesuai jobdesk', icon: UserCog },
   '/akses/profil': { title: 'Profil', sub: 'Foto, nama tampilan, dan tema dashboard', icon: UserRound },
 }

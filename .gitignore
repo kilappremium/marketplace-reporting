@@ -105,5 +105,10 @@ __pycache__/
 
 /data/tiktok-live-minutes.json
 /data/*.xlsx
+
+# AI analysis SQLite (default dir when AI_DATA_DIR is unset)
+/data/*.db
+/data/*.db-wal
+/data/*.db-shm
 /Order september 1-28
 /0

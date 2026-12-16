@@ -1,5 +1,6 @@
 'use client'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import AskAiPanel from '../../components/AskAiPanel'
@@ -50,8 +51,20 @@ export default function WebsiteAnalysisCard({ subtitle = '', disabled = false })
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
   const [copied, setCopied] = useState(false)
+  const [usage, setUsage] = useState(null)
   const requestId = useRef(0)
   const today = todayWib()
+
+  useEffect(() => {
+    let cancelled = false
+    fetch('/api/analysis/usage')
+      .then((res) => res.json().then((json) => ({ ok: res.ok, json })))
+      .then(({ ok, json }) => {
+        if (!cancelled && ok) setUsage(json)
+      })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [result])
 
   function updatePeriod(key, value) {
     requestId.current += 1
@@ -153,6 +166,15 @@ export default function WebsiteAnalysisCard({ subtitle = '', disabled = false })
           <button type="button" className="ask-ai-text-btn" onClick={() => generate(true)} disabled={disabled}>
             Analisa ulang
           </button>
+        </div>
+      ) : null}
+
+      {usage && !loading ? (
+        <div className="ask-ai-chat-bar ask-ai-cached">
+          <span className="ask-ai-chat-meta">
+            Jatah AI bulan ini: US$ {(Number(usage.spent_usd) || 0).toFixed(2)} dari US$ {(Number(usage.budget_usd) || 0).toFixed(0)}
+          </span>
+          <Link href="/pengaturan/ai" className="ask-ai-text-btn">Pemakaian AI</Link>
         </div>
       ) : null}
     </AskAiPanel>

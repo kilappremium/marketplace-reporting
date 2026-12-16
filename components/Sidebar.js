@@ -18,6 +18,7 @@ import {
   Shield,
   UserCog,
   UserRound,
+  Sparkles,
 } from 'lucide-react'
 import { KilapIcon } from './icon-bubble'
 import { supabase } from '../lib/supabase'
@@ -119,6 +120,7 @@ const MENU = [
     items: [
       { label: 'Pengaturan', href: '/pengaturan', icon: Settings, exact: true },
       { label: 'Profil', href: '/pengaturan/profil', icon: UserRound },
+      { label: 'Pemakaian AI', href: '/pengaturan/ai', icon: Sparkles },
       { label: 'Akses User', href: '/akses', icon: UserCog, adminOnly: true, exact: true },
     ],
   },
