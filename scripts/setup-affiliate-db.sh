@@ -42,3 +42,15 @@ rm -f "$mig"
 runuser -u postgres -- psql -d kilap_affiliate -v ON_ERROR_STOP=1 -c "GRANT CONNECT ON DATABASE kilap_affiliate TO app_affiliate;"
 runuser -u postgres -- psql -d kilap_affiliate -v ON_ERROR_STOP=1 -c "GRANT USAGE ON SCHEMA public TO app_affiliate; GRANT ALL ON ALL TABLES IN SCHEMA public TO app_affiliate; GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO app_affiliate; ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO app_affiliate; ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO app_affiliate;"
 echo "Schema applied"
+
+if ! grep -q '^AFFILIATE_DATA_KEY=' .env 2>/dev/null; then
+  key=$(openssl rand -hex 32)
+  printf '\nAFFILIATE_DATA_KEY=%s\n' "$key" >> .env
+  if [ -f .env.production ]; then
+    grep -q '^AFFILIATE_DATA_KEY=' .env.production || printf '\nAFFILIATE_DATA_KEY=%s\n' "$key" >> .env.production
+  fi
+  unset key
+  echo "AFFILIATE_DATA_KEY written"
+else
+  echo "AFFILIATE_DATA_KEY already set"
+fi
