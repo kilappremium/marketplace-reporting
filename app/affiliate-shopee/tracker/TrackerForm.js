@@ -1,14 +1,63 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { yesterdayWib } from '../../../lib/affiliate-shopee/parse'
 import { formatDateId, formatRp } from '../../../lib/affiliate-shopee/format'
-import SubNav from '../SubNav'
+import { FilterPill, FilterSegGroup, FilterToolbar, FilterToolbarRow } from '../../../components/dashboard/filter-toolbar'
 
-const TRACKER_TABS = [
-  { href: '/affiliate-shopee/tracker/dashboard', label: 'Dashboard AMS' },
-  { href: '/affiliate-shopee/tracker/produk', label: 'Produk' },
-  { href: '/affiliate-shopee/tracker/video', label: 'Video' },
-]
+const inputStyle = {
+  width: '100%',
+  padding: '9px 12px',
+  borderRadius: 8,
+  border: '1px solid var(--border-default)',
+  fontSize: 13,
+  color: 'var(--text-primary)',
+  background: 'var(--bg-surface)',
+  boxSizing: 'border-box',
+  outline: 'none',
+}
+
+const ghostBtn = {
+  padding: '8px 12px',
+  borderRadius: 8,
+  border: '1px solid var(--border-default)',
+  background: 'var(--bg-surface)',
+  color: 'var(--text-secondary)',
+  textDecoration: 'none',
+  fontSize: 13,
+  cursor: 'pointer',
+  fontFamily: 'inherit',
+}
+
+const primaryBtn = {
+  ...ghostBtn,
+  border: 'none',
+  background: 'var(--brand)',
+  color: 'var(--brand-foreground)',
+  fontWeight: 600,
+}
+
+function Chip({ children }) {
+  return <span className="aff-chip">{children}</span>
+}
+
+function Field({ label, children }) {
+  return (
+    <div>
+      <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: 5 }}>
+        {label}
+      </label>
+      {children}
+    </div>
+  )
+}
+
+function cellValue(col, row) {
+  const value = row[col.key]
+  if (col.format === 'rp') return formatRp(value)
+  if (col.format === 'date') return formatDateId(value || row.periode_start || row.tanggal)
+  if (value == null || value === '') return '—'
+  return String(value)
+}
 
 export default function TrackerForm({
   title,
@@ -18,15 +67,22 @@ export default function TrackerForm({
   extra = null,
   listKey = 'rows',
   statusTabs = null,
+  defaultStatus = '',
+  classifyOnSave = '',
 }) {
   const [tanggal, setTanggal] = useState(yesterdayWib())
   const [paste, setPaste] = useState('')
   const [preview, setPreview] = useState([])
   const [rows, setRows] = useState([])
   const [missing, setMissing] = useState([])
+  const [counts, setCounts] = useState({})
+  const [canClassify, setCanClassify] = useState(false)
   const [error, setError] = useState('')
+  const [notif, setNotif] = useState('')
   const [saving, setSaving] = useState(false)
-  const [status, setStatus] = useState(statusTabs ? statusTabs[0].id : '')
+  const [openForm, setOpenForm] = useState(false)
+  const [q, setQ] = useState('')
+  const [status, setStatus] = useState(defaultStatus || (statusTabs ? statusTabs[0].id : ''))
   const [form, setForm] = useState({})
 
   function load() {
@@ -38,11 +94,20 @@ export default function TrackerForm({
         if (json.error) throw new Error(json.error)
         setRows(json[listKey] || json.rows || [])
         setMissing(json.missing || [])
+        setCounts(json.counts || {})
+        setCanClassify(Boolean(json.canClassify))
+        setError('')
       })
       .catch((err) => setError(err.message))
   }
 
   useEffect(() => { load() }, [endpoint, status])
+
+  const visible = useMemo(() => {
+    const needle = q.trim().toLowerCase()
+    if (!needle) return rows
+    return rows.filter((row) => columns.some((col) => String(row[col.key] ?? '').toLowerCase().includes(needle)))
+  }, [rows, q, columns])
 
   async function runPreview() {
     setError('')
@@ -61,16 +126,22 @@ export default function TrackerForm({
     if (!valid.length) return
     setSaving(true)
     setError('')
+    setNotif('')
     try {
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rows: valid, source: 'paste' }),
+        body: JSON.stringify({
+          rows: valid,
+          source: 'paste',
+          classify: classifyOnSave || undefined,
+        }),
       })
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || 'Gagal simpan.')
       setPreview([])
       setPaste('')
+      setNotif(`${valid.length} baris disimpan.`)
       load()
     } catch (err) {
       setError(err.message)
@@ -82,15 +153,23 @@ export default function TrackerForm({
     event.preventDefault()
     setSaving(true)
     setError('')
+    setNotif('')
     try {
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tanggal, ...form, source: 'form' }),
+        body: JSON.stringify({
+          tanggal,
+          ...form,
+          source: 'form',
+          classify: classifyOnSave || undefined,
+        }),
       })
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || 'Gagal simpan.')
       setForm({})
+      setOpenForm(false)
+      setNotif('Data baru ditambahkan.')
       load()
     } catch (err) {
       setError(err.message)
@@ -98,72 +177,153 @@ export default function TrackerForm({
     setSaving(false)
   }
 
+  async function setVideoStatus(row, nextStatus) {
+    if (!row.video_id) return
+    setError('')
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'status', video_id: row.video_id, status: nextStatus }),
+    })
+    const json = await res.json()
+    if (!res.ok) {
+      setError(json.error || 'Gagal set status.')
+      return
+    }
+    load()
+  }
+
+  const previewKeys = preview[0] ? Object.keys(preview[0]).filter((key) => key !== 'index') : []
+  const showClassify = canClassify && Boolean(classifyOnSave)
+
   return (
-    <>
-      <SubNav items={TRACKER_TABS} />
-      <h1 className="text-page-title" style={{ margin: '0 0 8px' }}>{title}</h1>
-      <p style={{ margin: '0 0 16px', fontSize: 13, color: 'var(--text-secondary)' }}>{hint}</p>
-      {error ? <p style={{ color: 'var(--status-negative)' }}>{error}</p> : null}
+    <div className="aff-tracker">
+      <FilterToolbar stacked>
+        <FilterToolbarRow>
+          <div style={{ flex: 1, minWidth: 220 }}>
+            <h1 className="text-page-title" style={{ margin: 0 }}>{title}</h1>
+            <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--accent-primary)' }}>{hint}</p>
+          </div>
+          {Object.keys(counts).length ? (
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {Object.entries(counts).map(([key, value]) => (
+                <Chip key={key}>{key}: {value}</Chip>
+              ))}
+            </div>
+          ) : (
+            <Chip>{rows.length} baris</Chip>
+          )}
+        </FilterToolbarRow>
+      </FilterToolbar>
+
+      {error ? <p style={{ color: 'var(--status-negative)', fontSize: 13 }}>{error}</p> : null}
+      {notif ? <p style={{ color: 'var(--status-positive)', fontSize: 13 }}>{notif}</p> : null}
       {missing.length ? (
-        <p style={{ fontSize: 13, marginBottom: 12 }}>Tanggal belum diisi bulan ini: {missing.join(', ')}</p>
+        <p className="aff-missing">Tanggal belum diisi bulan ini: {missing.join(', ')}</p>
       ) : null}
+
       {statusTabs ? (
-        <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
-          {statusTabs.map((tab) => (
-            <button key={tab.id} type="button" className={status === tab.id ? 'filter-toolbar-cta' : 'filter-toolbar-ghost'} onClick={() => setStatus(tab.id)}>
-              {tab.label}
-            </button>
-          ))}
+        <div style={{ marginTop: 4 }}>
+          <FilterSegGroup id="aff-tracker-status" label="Status video">
+            {statusTabs.map((tab) => (
+              <FilterPill key={tab.id} active={status === tab.id} onClick={() => setStatus(tab.id)}>
+                {tab.label}
+                {counts[tab.id] != null ? ` · ${counts[tab.id]}` : ''}
+              </FilterPill>
+            ))}
+          </FilterSegGroup>
         </div>
       ) : null}
 
-      <div className="widget-card" style={{ padding: 16, marginBottom: 16 }}>
-        <form onSubmit={saveForm} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10, marginBottom: 12 }}>
-          <label style={{ fontSize: 12 }}>
-            Tanggal
-            <input type="date" value={tanggal} onChange={(e) => setTanggal(e.target.value)} style={{ display: 'block', width: '100%', marginTop: 4, padding: '8px 10px' }} />
-          </label>
-          {extra}
-          {columns.filter((col) => col.input).map((col) => (
-            <label key={col.key} style={{ fontSize: 12 }}>
-              {col.label}
-              <input
-                value={form[col.key] || ''}
-                onChange={(e) => setForm((prev) => ({ ...prev, [col.key]: e.target.value }))}
-                style={{ display: 'block', width: '100%', marginTop: 4, padding: '8px 10px' }}
-              />
-            </label>
-          ))}
-          <div style={{ display: 'flex', alignItems: 'end' }}>
-            <button type="submit" className="filter-toolbar-cta" disabled={saving}>{saving ? 'Menyimpan…' : 'Simpan baris'}</button>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', margin: '16px 0' }}>
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Cari di tabel"
+          style={{ ...inputStyle, maxWidth: 240, padding: '8px 12px' }}
+        />
+        <span style={{ flex: 1 }} />
+        <button
+          type="button"
+          onClick={() => { setOpenForm(true); setForm({}) }}
+          style={primaryBtn}
+        >
+          + Input
+        </button>
+      </div>
+
+      {openForm ? (
+        <form onSubmit={saveForm} className="glass-box aff-tracker-form">
+          <p style={{ margin: '0 0 12px', fontWeight: 600, fontSize: 14 }}>Input data</p>
+          <div className="aff-tracker-grid">
+            <Field label="Tanggal">
+              <input type="date" value={tanggal} onChange={(e) => setTanggal(e.target.value)} style={inputStyle} />
+            </Field>
+            {extra}
+            {columns.filter((col) => col.input).map((col) => (
+              <Field key={col.key} label={col.label}>
+                <input
+                  value={form[col.key] || ''}
+                  onChange={(e) => setForm((prev) => ({ ...prev, [col.key]: e.target.value }))}
+                  style={inputStyle}
+                />
+              </Field>
+            ))}
+          </div>
+          <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
+            <button type="submit" disabled={saving} style={{ ...primaryBtn, opacity: saving ? 0.6 : 1 }}>
+              {saving ? 'Menyimpan...' : 'Simpan'}
+            </button>
+            <button
+              type="button"
+              onClick={() => { setOpenForm(false); setForm({}) }}
+              style={ghostBtn}
+            >
+              Batal
+            </button>
           </div>
         </form>
+      ) : null}
+
+      <div className="glass-box aff-tracker-form">
+        <p style={{ margin: '0 0 8px', fontWeight: 600, fontSize: 14 }}>Paste dari dashboard</p>
+        <p style={{ margin: '0 0 10px', fontSize: 12, color: 'var(--text-secondary)' }}>
+          Copy tabel AMS / sheet, tempel di sini, lalu preview sebelum simpan.
+        </p>
         <textarea
           value={paste}
           onChange={(e) => setPaste(e.target.value)}
           placeholder="Paste TSV dari AMS / sheet di sini"
-          rows={5}
-          style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid var(--border-default)', background: 'var(--bg-surface)', color: 'var(--text-primary)' }}
+          rows={6}
+          style={{ ...inputStyle, resize: 'vertical', minHeight: 96, fontFamily: 'inherit' }}
         />
-        <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-          <button type="button" className="filter-toolbar-ghost" onClick={() => runPreview().catch((err) => setError(err.message))}>Preview paste</button>
+        <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+          <button type="button" style={ghostBtn} onClick={() => runPreview().catch((err) => setError(err.message))}>
+            Preview paste
+          </button>
           {preview.length ? (
-            <button type="button" className="filter-toolbar-cta" disabled={saving} onClick={savePreview}>Simpan paste</button>
+            <button type="button" style={primaryBtn} disabled={saving} onClick={savePreview}>
+              Simpan paste
+            </button>
           ) : null}
         </div>
       </div>
 
       {preview.length ? (
-        <div className="widget-card" style={{ overflowX: 'auto', marginBottom: 16 }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+        <div className="aff-sheet-scroller" style={{ marginBottom: 16 }}>
+          <table className="aff-sheet-table">
             <thead>
-              <tr>{preview[0] && Object.keys(preview[0]).filter((k) => k !== 'index').map((k) => <th key={k} style={{ textAlign: 'left', padding: 8 }}>{k}</th>)}</tr>
+              <tr>
+                {previewKeys.map((key) => (
+                  <th key={key}>{key}</th>
+                ))}
+              </tr>
             </thead>
             <tbody>
               {preview.map((row) => (
-                <tr key={row.index} style={{ background: row.error ? 'rgba(239,68,68,.12)' : undefined }}>
-                  {Object.entries(row).filter(([k]) => k !== 'index').map(([k, v]) => (
-                    <td key={k} style={{ padding: 8 }}>{String(v ?? '')}</td>
+                <tr key={row.index} className={row.error ? 'is-error' : undefined}>
+                  {previewKeys.map((key) => (
+                    <td key={key}>{String(row[key] ?? '')}</td>
                   ))}
                 </tr>
               ))}
@@ -172,30 +332,41 @@ export default function TrackerForm({
         </div>
       ) : null}
 
-      <div className="widget-card" style={{ overflowX: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+      <div className="aff-sheet-scroller">
+        <table className="aff-sheet-table">
           <thead>
             <tr>
               {columns.map((col) => (
-                <th key={col.key} style={{ textAlign: 'left', padding: '10px 12px', borderBottom: '1px solid var(--border-subtle)' }}>{col.label}</th>
+                <th key={col.key}>{col.label}</th>
               ))}
+              {showClassify ? <th /> : null}
             </tr>
           </thead>
           <tbody>
-            {rows.length ? rows.map((row) => (
+            {visible.length ? visible.map((row) => (
               <tr key={row.id}>
                 {columns.map((col) => (
-                  <td key={col.key} style={{ padding: '10px 12px' }}>
-                    {col.format === 'rp' ? formatRp(row[col.key]) : col.format === 'date' ? formatDateId(row[col.key] || row.periode_start || row.tanggal) : (row[col.key] ?? '—')}
-                  </td>
+                  <td key={col.key}>{cellValue(col, row)}</td>
                 ))}
+                {showClassify ? (
+                  <td>
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      <button type="button" style={ghostBtn} onClick={() => setVideoStatus(row, 'baru')}>Baru</button>
+                      <button type="button" style={ghostBtn} onClick={() => setVideoStatus(row, 'lama')}>Lama</button>
+                    </div>
+                  </td>
+                ) : null}
               </tr>
             )) : (
-              <tr><td colSpan={columns.length} style={{ padding: 16, color: 'var(--text-muted)' }}>Belum ada data.</td></tr>
+              <tr>
+                <td colSpan={columns.length + (showClassify ? 1 : 0)} style={{ padding: 16, color: 'var(--text-muted)' }}>
+                  Belum ada data.
+                </td>
+              </tr>
             )}
           </tbody>
         </table>
       </div>
-    </>
+    </div>
   )
 }

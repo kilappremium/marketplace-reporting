@@ -4,7 +4,7 @@ import TrackerForm from '../TrackerForm'
 export default function ProdukTrackerPage() {
   return (
     <TrackerForm
-      title="Performa produk harian"
+      title="Produk"
       hint="Paste tabel produk AMS. Produk baru otomatis masuk master. Net profit butuh gross margin di Settings."
       endpoint="/api/affiliate-shopee/products"
       columns={[

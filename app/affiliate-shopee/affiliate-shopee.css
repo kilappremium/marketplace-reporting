@@ -93,6 +93,96 @@
 .aff-heat-cell { display: flex; flex-direction: column; gap: 2px; }
 .aff-heat-cell small { color: var(--text-muted); }
 
+.aff-chip {
+  display: inline-block;
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.aff-missing {
+  font-size: 13px;
+  margin: 0 0 12px;
+  color: var(--status-warning, #EEB146);
+}
+
+.aff-tracker .filter-seg-group {
+  margin-top: 12px;
+}
+
+.aff-tracker-form {
+  padding: 18px;
+  margin-bottom: 16px;
+}
+
+.aff-tracker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 12px;
+}
+
+.aff-sheet-scroller {
+  background: var(--glass-fill);
+  border: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  border-radius: var(--radius-card);
+  overflow: auto;
+  max-height: calc(100vh - 280px);
+  scrollbar-color: var(--border) var(--bg-canvas);
+}
+
+.aff-sheet-scroller::-webkit-scrollbar { width: 10px; height: 10px; }
+.aff-sheet-scroller::-webkit-scrollbar-track { background: var(--bg-canvas); border-radius: 10px; }
+.aff-sheet-scroller::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+.aff-sheet-scroller::-webkit-scrollbar-thumb:hover { background: var(--muted-foreground); }
+
+.aff-sheet-table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.aff-sheet-table th,
+.aff-sheet-table td {
+  text-align: left;
+  font-size: 12px;
+  padding: 12px 14px;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.aff-sheet-table th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--bg-elevated);
+  box-shadow: inset 0 -1px 0 var(--border-default);
+  color: var(--accent-primary);
+  font-weight: 600;
+}
+
+.aff-sheet-table th:first-child,
+.aff-sheet-table td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--bg-surface);
+  box-shadow: 4px 0 8px rgba(17, 24, 39, 0.04);
+}
+
+.aff-sheet-table th:first-child {
+  z-index: 5;
+  background: var(--bg-elevated);
+}
+
+.aff-sheet-table tr.is-error td {
+  background: color-mix(in srgb, var(--status-negative, #c45c4a) 12%, transparent);
+}
+
 @media (max-width: 1200px) {
   .aff-kpi-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .aff-pipeline-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }

@@ -4,7 +4,7 @@ import TrackerForm from '../TrackerForm'
 export default function DashboardTrackerPage() {
   return (
     <TrackerForm
-      title="Dashboard AMS harian"
+      title="Dashboard AMS"
       hint="Copy angka dari dashboard Shopee AMS. Default tanggal kemarin. Paste TSV banyak hari sekaligus."
       endpoint="/api/affiliate-shopee/dashboard"
       columns={[

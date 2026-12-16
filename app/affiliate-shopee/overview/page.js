@@ -124,7 +124,12 @@ export default function OverviewPage() {
     <>
       <FilterToolbar stacked>
         <FilterToolbarRow>
-          <h1 className="text-page-title" style={{ margin: 0, flex: 1 }}>Overview Affiliate Shopee</h1>
+          <div style={{ flex: 1, minWidth: 220 }}>
+            <h1 className="text-page-title" style={{ margin: 0 }}>Overview</h1>
+            <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--accent-primary)' }}>
+              Rekapan seluruh tracker Affiliate Shopee.
+            </p>
+          </div>
           <FilterSegGroup id="aff-ov-period" label="Periode">
             {PERIODS.map((item) => (
               <FilterPill key={item.id} active={period === item.id} onClick={() => setPeriod(item.id)}>

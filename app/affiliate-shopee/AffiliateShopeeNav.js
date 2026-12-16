@@ -1,17 +1,56 @@
 'use client'
-import { BarChart3, ClipboardList, GitBranch, LineChart, Settings2, Users, Wallet } from 'lucide-react'
+import { usePathname } from 'next/navigation'
+import {
+  BarChart3,
+  Clapperboard,
+  Folders,
+  History,
+  LayoutDashboard,
+  LineChart,
+  Package,
+} from 'lucide-react'
 import ReportNav from '../../components/ReportNav'
+import SubNav from './SubNav'
 
-const TABS = [
-  { href: '/affiliate-shopee/overview', label: 'Overview', icon: BarChart3 },
-  { href: '/affiliate-shopee/growth', label: 'Growth', icon: LineChart },
-  { href: '/affiliate-shopee/tracker/dashboard', label: 'Tracker', icon: ClipboardList },
-  { href: '/affiliate-shopee/pipeline/reach-out', label: 'Pipeline', icon: GitBranch },
-  { href: '/affiliate-shopee/creator', label: 'Creator', icon: Users },
-  { href: '/affiliate-shopee/paid/evaluasi', label: 'Paid', icon: Wallet },
-  { href: '/affiliate-shopee/settings/produk', label: 'Settings', icon: Settings2 },
+const KELOLA_PREFIXES = [
+  '/affiliate-shopee/pipeline',
+  '/affiliate-shopee/creator',
+  '/affiliate-shopee/paid',
+  '/affiliate-shopee/settings',
+  '/affiliate-shopee/partner',
+]
+
+const KELOLA_TABS = [
+  { href: '/affiliate-shopee/pipeline', label: 'Pipeline' },
+  { href: '/affiliate-shopee/creator', label: 'Creator' },
+  { href: '/affiliate-shopee/paid', label: 'Paid' },
+  { href: '/affiliate-shopee/settings', label: 'Settings' },
+]
+
+const SETTINGS_TABS = [
+  { href: '/affiliate-shopee/settings/produk', label: 'Master produk' },
+  { href: '/affiliate-shopee/settings/benchmark', label: 'Benchmark' },
+  { href: '/affiliate-shopee/settings/template-jadwal', label: 'Jadwal' },
 ]
 
 export default function AffiliateShopeeNav() {
-  return <ReportNav tabs={TABS} />
+  const pathname = usePathname()
+  const kelola = KELOLA_PREFIXES.some((path) => pathname === path || pathname.startsWith(`${path}/`))
+  const tabs = [
+    { href: '/affiliate-shopee/overview', label: 'Overview', icon: BarChart3 },
+    { href: '/affiliate-shopee/growth', label: 'Growth', icon: LineChart },
+    { href: '/affiliate-shopee/tracker/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { href: '/affiliate-shopee/tracker/produk', label: 'Produk', icon: Package },
+    { href: '/affiliate-shopee/tracker/video-baru', label: 'Video baru', icon: Clapperboard },
+    { href: '/affiliate-shopee/tracker/video-lama', label: 'Video lama', icon: History },
+    { href: '/affiliate-shopee/pipeline', label: 'Kelola', icon: Folders, active: kelola },
+  ]
+  const settings = pathname === '/affiliate-shopee/settings' || pathname.startsWith('/affiliate-shopee/settings/')
+  return (
+    <>
+      <ReportNav tabs={tabs} />
+      {kelola ? <SubNav items={KELOLA_TABS} /> : null}
+      {settings ? <SubNav items={SETTINGS_TABS} /> : null}
+    </>
+  )
 }

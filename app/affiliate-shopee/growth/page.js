@@ -39,6 +39,7 @@ const METRICS = [
   { id: 'dealing', label: 'Dealing', kind: 'count' },
   { id: 'done_post', label: 'Done post', kind: 'count' },
   { id: 'video_baru', label: 'Video baru', kind: 'count' },
+  { id: 'video_lama', label: 'Video lama', kind: 'count' },
 ]
 
 const WEEK_RANGES = [8, 12, 26]
@@ -139,7 +140,12 @@ function GrowthBoard() {
     <>
       <FilterToolbar stacked>
         <FilterToolbarRow>
-          <h1 className="text-page-title" style={{ margin: 0, flex: 1 }}>Growth</h1>
+          <div style={{ flex: 1, minWidth: 180 }}>
+            <h1 className="text-page-title" style={{ margin: 0 }}>Growth</h1>
+            <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--accent-primary)' }}>
+              Per minggu dan per bulan.
+            </p>
+          </div>
           <FilterSegGroup id="aff-growth-mode" label="Mode">
             <FilterPill active={mode === 'week'} onClick={() => setQuery({ mode: 'week', range: 8 })}>Minggu</FilterPill>
             <FilterPill active={mode === 'month'} onClick={() => setQuery({ mode: 'month', range: 6 })}>Bulan</FilterPill>
