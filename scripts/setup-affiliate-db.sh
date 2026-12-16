@@ -34,11 +34,14 @@ EOF
   echo "Created app_affiliate role and wrote AFFILIATE_DATABASE_URL"
 fi
 
-mig=/var/lib/postgresql/aff-001.sql
-cp "$APP_DIR/db/affiliate/migrations/001_init.sql" "$mig"
-chown postgres:postgres "$mig"
-runuser -u postgres -- psql -d kilap_affiliate -v ON_ERROR_STOP=1 -f "$mig"
-rm -f "$mig"
+for sql in "$APP_DIR"/db/affiliate/migrations/*.sql; do
+  name=$(basename "$sql")
+  mig=/var/lib/postgresql/aff-"$name"
+  cp "$sql" "$mig"
+  chown postgres:postgres "$mig"
+  runuser -u postgres -- psql -d kilap_affiliate -v ON_ERROR_STOP=1 -f "$mig"
+  rm -f "$mig"
+done
 runuser -u postgres -- psql -d kilap_affiliate -v ON_ERROR_STOP=1 -c "GRANT CONNECT ON DATABASE kilap_affiliate TO app_affiliate;"
 runuser -u postgres -- psql -d kilap_affiliate -v ON_ERROR_STOP=1 -c "GRANT USAGE ON SCHEMA public TO app_affiliate; GRANT ALL ON ALL TABLES IN SCHEMA public TO app_affiliate; GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO app_affiliate; ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO app_affiliate; ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO app_affiliate;"
 echo "Schema applied"

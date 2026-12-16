@@ -1,4 +1,5 @@
 import AffiliateShopeeNav from './AffiliateShopeeNav'
+import './affiliate-shopee.css'
 
 export default function AffiliateShopeeLayout({ children }) {
   return (

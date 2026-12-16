@@ -10,12 +10,13 @@ function jsonError(err) {
 
 export async function GET(request) {
   try {
-    const { isAdmin } = await requireAffiliateUser()
+    const { isAdmin, user } = await requireAffiliateUser()
     const { searchParams } = request.nextUrl
     const rows = await listReachOut({
       from: searchParams.get('from') || undefined,
       to: searchParams.get('to') || undefined,
       isAdmin,
+      user: actorOf(user),
     })
     return Response.json({ rows }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (err) {
