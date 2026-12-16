@@ -33,6 +33,10 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 !.env.example
+.env.local
+.env.production
+.env.save
+.env.save.*
 
 # vercel
 .vercel
@@ -82,10 +86,22 @@ next-env.d.ts
 /tmp-test-*.mjs
 /scripts/tmp-*
 
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
 # Supabase to VPS migration artifacts. Dumps can contain customer data.
 /migration/dumps/
 /migration/logs/
 /migration/storage/
+*.dump
+*.sql.gz
+*.pgdump
+*.backup
+
+# Accidental shell-output junk files
+/-tree*
 
 /data/tiktok-live-minutes.json
 /data/*.xlsx
