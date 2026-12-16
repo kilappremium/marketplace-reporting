@@ -13,8 +13,7 @@ import { ChartSkeleton, useChartSeries } from '../../components/dashboard/chart-
 import {
   Eye, Link2, Megaphone, MousePointerClick, Plus, Receipt, ShoppingBag, ShoppingCart, TriangleAlert, TrendingUp, Upload, Wallet,
 } from 'lucide-react'
-import { reportAnalysisFormat } from '../../lib/ai/reportFormat'
-import AskAiPanel from '../../components/AskAiPanel'
+import ReportAnalysisCard from '../../components/ReportAnalysisCard'
 import ChannelLogo from '../../components/ChannelLogo'
 import { fetchAdsTables, peekAdsTables } from '../../lib/adsTablesQuery'
 const AdsTrendChart = dynamic(
@@ -362,13 +361,6 @@ export default function AdsPage() {
   const [halamanTabel, setHalamanTabel] = useState(1)
   const [grafikHarian, setGrafikHarian] = useState({ shopee: [], tiktok: [], meta: [] })
   const [anomaliAds, setAnomaliAds] = useState([])
-  const [aiLoading, setAiLoading] = useState(false)
-  const [aiText, setAiText]       = useState('')
-  const [aiError, setAiError]     = useState('')
-  const [chatOpen, setChatOpen]         = useState(false)
-  const [chatMessages, setChatMessages] = useState([])
-  const [chatInput, setChatInput]       = useState('')
-  const [chatLoading, setChatLoading]   = useState(false)
   const [adsAuthStatus, setAdsAuthStatus] = useState(null)
   const [filterStart, setFilterStart] = useState(firstDayOfMonth)
   const [filterEnd, setFilterEnd] = useState(lastDayOfMonth)
@@ -467,10 +459,6 @@ export default function AdsPage() {
 
   useEffect(() => {
     setFilterJenisShopee('semua')
-    setAiText('')
-    setAiError('')
-    setChatMessages([])
-    setChatInput('')
   }, [activeTab])
 
   async function fetchAll({ force = false } = {}) {
@@ -540,101 +528,6 @@ export default function AdsPage() {
     if (!confirm('Yakin hapus data ini?')) return
     await supabase.from(PLATFORM_CONFIG[platform].table).delete().eq('id', id)
     fetchAll({ force: true })
-  }
-
-  async function generateAI() {
-    setAiLoading(true)
-    setAiText('')
-    setAiError('')
-
-    const cards = summaryCards[activeTab] || []
-    const dataRingkas = cards.map(c => `${c.label}: ${c.value}`).join(', ')
-    const platformLabel = PLATFORM_CONFIG[activeTab].label
-
-    const konteks = `Kamu adalah analis digital marketing e-commerce Indonesia.
-Analisis performa iklan ${platformLabel} berikut. Satu analisis mencakup seluruh kartu metrik iklan pada tab ini.
-
-Periode: ${filterStart} s/d ${filterEnd}
-Pembanding jumlah hari yang sama: ${prevRange ? `${prevRange.start} s/d ${prevRange.end}` : '-'}
-Platform: ${platformLabel}
-${activeTab === 'shopee' && filterJenisShopee !== 'semua' ? `Filter: ${filterJenisShopee}` : ''}
-
-Data summary:
-${dataRingkas}
-
-${anomaliAds.length > 0 ? `Anomali terdeteksi: ${anomaliAds.join(', ')}` : 'Tidak ada anomali terdeteksi.'}
-
-${reportAnalysisFormat({
-  reportName: 'Iklan ' + platformLabel,
-  highlight: 'Cakup biaya, impresi, klik, CTR, pesanan atau GMV iklan, dan ROAS atau ROI bila ada di data.',
-  issue: 'Sebutkan metrik efisiensi yang lemah dari summary dan anomali. Jangan mengarang budget di luar data.',
-})}`
-
-    try {
-      const res  = await fetch('/api/ai-analysis', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: konteks, max_tokens: 4096 }),
-      })
-      const json = await res.json()
-      if (json.error) throw new Error(json.error)
-      setAiText(json.text)
-    } catch (err) {
-      setAiError('Gagal memuat analisis AI. Coba lagi.')
-    }
-    setAiLoading(false)
-  }
-
-  function buildKonteksAds() {
-    const cards = summaryCards[activeTab] || []
-    const dataRingkas = cards.map(c => `${c.label}: ${c.value}`).join(', ')
-    const platformLabel = PLATFORM_CONFIG[activeTab].label
-    return `Kamu adalah AI analyst iklan digital untuk platform marketplace Kilap.
-Kamu memiliki data performa iklan berikut dan harus menjawab berdasarkan data ini.
-
-Platform aktif: ${platformLabel}
-Periode: ${filterStart} s/d ${filterEnd}
-Pembanding jumlah hari yang sama: ${prevRange ? `${prevRange.start} s/d ${prevRange.end}` : '-'}
-${activeTab === 'shopee' && filterJenisShopee !== 'semua' ? `Filter: ${filterJenisShopee}` : ''}
-
-DATA SUMMARY:
-${dataRingkas}
-
-${anomaliAds.length > 0 ? `ANOMALI:\n${anomaliAds.map(a => '- ' + a).join('\n')}` : 'Tidak ada anomali.'}
-
-Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat menjawab. Jika ditanya di luar data yang tersedia, katakan data tersebut tidak tersedia.`
-  }
-
-  async function sendChat(preset) {
-    const msg = String(preset || chatInput).trim()
-    if (!msg || chatLoading) return
-
-    const userMsg = { role: 'user', content: msg }
-    const newMessages = [...chatMessages, userMsg]
-    setChatMessages(newMessages)
-    setChatInput('')
-    setChatLoading(true)
-    setChatOpen(true)
-
-    try {
-      const konteks = buildKonteksAds()
-      const historyText = [
-        `System: ${konteks}`,
-        ...newMessages.map(m => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.content}`)
-      ].join('\n\n')
-
-      const res  = await fetch('/api/ai-analysis', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: historyText }),
-      })
-      const json = await res.json()
-      if (json.error) throw new Error(json.error)
-      setChatMessages(prev => [...prev, { role: 'assistant', content: json.text }])
-    } catch (err) {
-      setChatMessages(prev => [...prev, { role: 'assistant', content: 'Maaf, terjadi kesalahan. Silakan coba lagi.', error: true }])
-    }
-    setChatLoading(false)
   }
 
   async function handleFileUpload(e) {
@@ -1070,30 +963,10 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
         </FilterToolbarRow>
       </FilterToolbar>
 
-      <AskAiPanel
-        title="Analisis iklan"
-        subtitle={`${filterStart} – ${filterEnd}`}
-        report={aiText}
-        reportLoading={aiLoading}
-        reportError={aiError}
-        onGenerate={generateAI}
-        chatEnabled
-        chatPlaceholder="Tanya iklan"
-        samples={[
-          activeTab === 'shopee' ? 'Kenapa CTR Iklan Produk rendah?' : activeTab === 'tiktok' ? 'Bagaimana efisiensi budget TikTok?' : 'Analisis CPM Meta bulan ini',
-          'Apa penyebab ROI turun?',
-          'Campaign mana yang paling efisien?',
-          'Rekomendasi untuk meningkatkan konversi',
-          'Bandingkan performa vs periode lalu',
-        ]}
-        chatOpen={chatOpen}
-        onToggleChat={() => setChatOpen((open) => !open)}
-        chatMessages={chatMessages}
-        chatInput={chatInput}
-        onChatInput={setChatInput}
-        onSendChat={sendChat}
-        onClearChat={() => { setChatMessages([]); setChatInput('') }}
-        chatLoading={chatLoading}
+      <ReportAnalysisCard
+        key={activeTab}
+        role={`ads-${activeTab}`}
+        subtitle={`${PLATFORM_CONFIG[activeTab].label} · ${filterStart} – ${filterEnd}`}
       />
 
       {/* ANOMALI ALERT */}

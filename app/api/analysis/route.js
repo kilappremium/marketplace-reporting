@@ -3,7 +3,8 @@ import { requireDashboardUser } from '../../../lib/access/auth'
 import { createSupabaseAdmin } from '../../../lib/supabaseServer'
 import { anthropicKey, getClaude, MODEL } from '../../../lib/claude'
 import { analysisSystemPrompt } from '../../../lib/ai/skills.js'
-import { buildWebsiteAnalysisPayload } from '../../../lib/ai/websiteAnalysisData.js'
+import { buildAnalysisPayload } from '../../../lib/ai/payloads.js'
+import { ANALYSIS_ROLES, resolveAnalysisRole } from '../../../lib/ai/roles.js'
 import { monthlyBudgetUsd, spendUsd, utcMonthStartIso } from '../../../lib/ai/budget.js'
 import {
   countUserAnalysesSince,
@@ -67,18 +68,21 @@ export async function POST(request) {
   }
   const { curStart, curEnd, prevStart, prevEnd, force } = body || {}
   const kind = normalizeKind(body?.kind)
+  const role = resolveAnalysisRole(body?.role)
+  const spec = ANALYSIS_ROLES[role]
   if (!curStart || !curEnd || !prevStart || !prevEnd) return fail('Periode belum lengkap', 400)
   if (!validRange(curStart, curEnd) || !validRange(prevStart, prevEnd)) {
     return fail(`Periode tidak valid (format YYYY-MM-DD, awal ≤ akhir, maksimal ${MAX_RANGE_DAYS} hari).`, 400)
   }
 
   if (!force) {
-    const cached = findCachedAnalysis({ kind, curStart, curEnd, prevStart, prevEnd })
+    const cached = findCachedAnalysis({ kind, role, curStart, curEnd, prevStart, prevEnd })
     if (cached) {
       return Response.json({
         result: cached.result,
         cached: true,
         kind,
+        role,
         model: cached.model,
         createdAt: cached.created_at,
       })
@@ -99,7 +103,7 @@ export async function POST(request) {
 
   let payload
   try {
-    payload = await buildWebsiteAnalysisPayload(createSupabaseAdmin(), {
+    payload = await buildAnalysisPayload(createSupabaseAdmin(), role, {
       curStart, curEnd, prevStart, prevEnd,
     })
   } catch (err) {
@@ -110,10 +114,10 @@ export async function POST(request) {
     const msg = await getClaude().messages.create({
       model: MODEL,
       max_tokens: kind === 'monthly' ? 8000 : 4000,
-      system: analysisSystemPrompt(kind),
+      system: analysisSystemPrompt(kind, role),
       messages: [{
         role: 'user',
-        content: `Buat report ${kind === 'monthly' ? 'bulanan' : 'mingguan'} Website & CRM sekarang.\nPeriode ini: ${curStart} s/d ${curEnd}\nPeriode pembanding: ${prevStart} s/d ${prevEnd}\n\nData:\n${JSON.stringify(payload, null, 2)}`,
+        content: `Buat report ${kind === 'monthly' ? 'bulanan' : 'mingguan'} ${spec.title} sekarang.\nPeran: ${spec.label} (${spec.preset})\nPeriode ini: ${curStart} s/d ${curEnd}\nPeriode pembanding: ${prevStart} s/d ${prevEnd}\n\nData:\n${JSON.stringify(payload, null, 2)}`,
       }],
     })
     const result = msg.content
@@ -127,6 +131,7 @@ export async function POST(request) {
       insertAnalysis({
         userId: user.id,
         kind,
+        role,
         curStart,
         curEnd,
         prevStart,
@@ -141,7 +146,7 @@ export async function POST(request) {
       console.error('[analysis] save failed', err?.message)
     }
 
-    return Response.json({ result, cached: false, kind, model: msg.model || MODEL, createdAt })
+    return Response.json({ result, cached: false, kind, role, model: msg.model || MODEL, createdAt })
   } catch (err) {
     console.error('[analysis] Claude error', err?.status, err?.error?.type, err?.message)
     if (err instanceof Anthropic.APIError) return claudeError(err)

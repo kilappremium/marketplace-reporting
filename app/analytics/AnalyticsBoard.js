@@ -20,8 +20,7 @@ import {
   withLockedPengunjung,
 } from '../../lib/marketplace/sellerCentreFilters'
 import ExportButtons, { SUMMARY_COLUMNS, summaryRow } from '../../components/ExportButtons'
-import AmsAiPanel from '../affiliate/AmsAiPanel'
-import { reportAnalysisFormat } from '../../lib/ai/reportFormat'
+import ReportAnalysisCard from '../../components/ReportAnalysisCard'
 import MarketplaceNav from './MarketplaceNav'
 import TiktokTopProducts from './TiktokTopProducts'
 import { DataReveal, FilterBar, FilterLabel, KpiStage, LoadingState, SectionCard, tdStyle, thStyle, ui } from '../../components/ui'
@@ -462,60 +461,9 @@ export default function AnalyticsBoard({ lockedChannel = 'Shopee', refreshKey = 
         </span>
       </FilterBar>
 
-      <AmsAiPanel
-        title={`Analisis ${lockedChannel}`}
+      <ReportAnalysisCard
+        role={isTiktok ? 'marketplace-tiktok' : 'marketplace-shopee'}
         subtitle={`${periodeLabel}${filterBrand ? ` · ${filterBrand}` : ''}`}
-        disabled={loading || !filtered.length}
-        contextKey={`${lockedChannel}-${activeRange.start}-${activeRange.end}-${filterBrand}-${filterPesanan}`}
-        sampleQuestions={[
-          'Kenapa GMV naik atau turun di periode ini?',
-          'Cancel rate sudah wajar atau perlu ditekan?',
-          'Visitor dan CVR sedang sehat?',
-          'Channel ini kalah atau unggul vs periode lalu?',
-        ]}
-        buildPrompt={(mode) => {
-          if (!filtered.length) return ''
-          const batalOmzet = filtered.reduce((total, row) => total + omzetBatalOf(row, filterPesanan), 0)
-          const prevBatalOmzet = filteredPrev.reduce((total, row) => total + omzetBatalOf(row, filterPesanan), 0)
-          const base = `Kamu adalah analis marketplace Kilap Premium untuk ${lockedChannel}.
-Gunakan HANYA angka di bawah. Jangan mengarang. Jangan membulatkan menjadi JT/RB.
-Bahasa Indonesia. Gunakan **bold** untuk angka penting.
-
-Channel: ${lockedChannel}
-Periode: ${periodeLabel} (${activeRange.start} s/d ${activeRange.end})
-Pembanding jumlah hari yang sama: ${prevRange ? `${prevRange.start} s/d ${prevRange.end}` : '-'}
-Brand: ${filterBrand || 'Semua'}
-${isTiktok ? '' : `Filter pesanan: ${filterPesanan}`}
-Hari: ${fmt(filtered.length)}
-
-METRIK:
-- GMV: ${fmtRp(totalGmv)} (pembanding ${fmtRp(prevGmv)}, growth ${gGmv.toFixed(1)}%)
-- Pesanan: ${fmt(pesananMasuk)} (pembanding ${fmt(prevPesanan)})
-- Cancel Rate: ${fmtPct(cancelRate.toFixed(2))} (pembanding ${fmtPct(prevCancelRate.toFixed(2))})
-- Pesanan batal: ${fmt(pesananBatal)}
-- Omzet batal: ${fmtRp(batalOmzet)} (pembanding ${fmtRp(prevBatalOmzet)})
-- AOV: ${fmtRp(Math.round(aovOrder))} (pembanding ${fmtRp(Math.round(prevAov))})
-- Visitor: ${visitorValue == null ? 'tidak tersedia' : fmt(visitorValue)}
-- CVR: ${visitorForCvr > 0 ? fmtPct(visitorCvr.toFixed(2)) : '—'}
-- CTR: ${ctr == null ? '—' : fmtPct(ctr.toFixed(2))}
-- Omzet ads: ${fmtRp(omzetAds)}
-- GMV affiliate: ${fmtRp(gmvAffiliate)}
-- Galpick: ${shopMetrics?.gagalPickup == null ? '—' : fmt(shopMetrics.gagalPickup)}
-- Customer baru: ${shopMetrics?.newCustomers == null ? '—' : fmt(shopMetrics.newCustomers)}
-- Repeat order: ${shopMetrics?.repeatCustomers == null ? '—' : fmt(shopMetrics.repeatCustomers)}`
-          if (mode === 'chat') {
-            return `${base}
-
-Jawab pertanyaan user berdasarkan data di atas. Jika ditanya di luar data, katakan data tersebut tidak tersedia.`
-          }
-          return `${base}
-
-${reportAnalysisFormat({
-  reportName: lockedChannel,
-  highlight: 'Cakup GMV, pesanan, AOV, cancel rate, visitor, dan CVR bila angkanya ada.',
-  issue: 'Bandingkan metrik yang melemah vs pembanding. Jangan mengarang iklan atau stok jika datanya tidak ada.',
-})}`
-        }}
       />
 
       {!loading && !error && filtered.length > 0 && (

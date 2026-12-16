@@ -33,9 +33,16 @@ export const db =
     } catch (err) {
       if (!String(err).includes('duplicate column')) throw err
     }
+    try {
+      conn.exec(`alter table ai_analyses add column role text not null default 'website'`)
+    } catch (err) {
+      if (!String(err).includes('duplicate column')) throw err
+    }
     conn.exec(`
       create index if not exists idx_ai_kind_period
         on ai_analyses (kind, cur_start, cur_end, prev_start, prev_end);
+      create index if not exists idx_ai_kind_role_period
+        on ai_analyses (kind, role, cur_start, cur_end, prev_start, prev_end);
     `)
     return conn
   })()

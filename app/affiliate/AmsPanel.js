@@ -1,8 +1,7 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
-import AmsAiPanel from './AmsAiPanel'
-import { reportAnalysisFormat } from '../../lib/ai/reportFormat'
+import ReportAnalysisCard from '../../components/ReportAnalysisCard'
 import { cachedQuery, peekQuery } from '../../lib/clientQueryCache'
 import ExportButtons, { SUMMARY_COLUMNS, summaryRow } from '../../components/ExportButtons'
 import { DataReveal, KpiStage, LoadingState } from '../../components/ui'
@@ -485,58 +484,9 @@ export default function AmsPanel({ refreshKey }) {
         </p>
       )}
 
-      <AmsAiPanel
-        title="Analisis affiliate"
+      <ReportAnalysisCard
+        role="affiliate-shopee"
         subtitle={[data?.periodLabel, CHANNELS.find((c) => c.id === channel)?.label].filter(Boolean).join(' · ')}
-        disabled={loading && !data}
-        contextKey={`${period}-${channel}-${orderType}-${data?.dateStart || ''}-${data?.dateEnd || ''}`}
-        sampleQuestions={[
-          'Channel mana yang paling efisien ROI-nya?',
-          'Apakah estimasi komisi sudah sebanding dengan penjualan?',
-          'Kenapa pembeli baru penting di periode ini?',
-          'Rekomendasi budget komisi untuk 7 hari ke depan',
-        ]}
-        buildPrompt={(mode) => {
-          if (!data?.metrics) return ''
-          const channelLabel = CHANNELS.find((c) => c.id === channel)?.label || channel
-          const orderLabel = ORDER_TYPES.find((item) => item.id === orderType)?.label || orderType
-          const metricLines = cards.map((card) => `- ${card.label}: ${card.value}`).join('\n')
-          const compositionLines = channel === 'AllChannel'
-            ? composition.map((row) => (
-              `- ${row.label}: ${fmtRp(row.sales)} (${fmtShare(row.share)})`
-            )).join('\n')
-            : ''
-          const dailyLines = (data.daily || []).slice(-10).map((row) => (
-            `- ${row.tanggal}: ${fmtRp(row.sales)}`
-          )).join('\n')
-          const base = `Kamu adalah analis affiliate AMS Shopee untuk brand Kilap Premium.
-Gunakan HANYA angka di bawah. Jangan mengarang metrik. Jangan membulatkan menjadi JT/RB. Tulis angka persis.
-Bahasa Indonesia. Gunakan **bold** untuk angka penting.
-
-Periode: ${data.periodLabel || period} (${data.dateStart || '-'} s/d ${data.dateEnd || '-'})
-Channel: ${channelLabel}
-Tipe pesanan: ${orderLabel}
-
-METRIK UTAMA:
-${metricLines}
-
-${compositionLines ? `KOMPOSISI CHANNEL:\n${compositionLines}` : ''}
-
-TREN HARIAN:
-${dailyLines || 'Tidak ada.'}`
-          if (mode === 'chat') {
-            return `${base}
-
-Jawab pertanyaan user berdasarkan data di atas. Jika ditanya di luar data, katakan data tersebut tidak tersedia.`
-          }
-          return `${base}
-
-${reportAnalysisFormat({
-  reportName: 'Affiliate Shopee',
-  highlight: 'Cakup penjualan, komisi, ROI, pembeli baru, dan komposisi channel bila ada.',
-  issue: 'Bandingkan channel atau metrik yang tidak seimbang. Jangan membulatkan angka menjadi JT atau RB.',
-})}`
-        }}
       />
 
       <DataReveal

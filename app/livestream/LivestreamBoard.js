@@ -16,9 +16,8 @@ import LiveNav from './LiveNav'
 import LiveMetricsPanel from './LiveMetricsPanel'
 import { previousComparisonRange, rangeDayCount } from '../../lib/marketplace/pengunjungPeriode'
 import { syncLivestreamForm } from '../../lib/autoSync'
-import { reportAnalysisFormat } from '../../lib/ai/reportFormat'
 import { Camera } from 'lucide-react'
-import AskAiPanel from '../../components/AskAiPanel'
+import ReportAnalysisCard from '../../components/ReportAnalysisCard'
 import ExportButtons, { SUMMARY_COLUMNS, summaryRow } from '../../components/ExportButtons'
 import { computeLiveMetrics, growthPct, LIVE_DAILY_COLUMNS, liveDailyRows } from '../../lib/liveMetrics'
 import { DataReveal, LoadingState, rowAction } from '../../components/ui'
@@ -187,13 +186,6 @@ export default function LivestreamBoard({ lockedPlatform = 'Shopee' }) {
   // Pagination
   const [halamanHost, setHalamanHost] = useState(1)
   const [halamanSesi, setHalamanSesi] = useState(1)
-  const [aiLoading, setAiLoading] = useState(false)
-  const [aiText, setAiText]       = useState('')
-  const [aiError, setAiError]     = useState('')
-  const [chatOpen, setChatOpen]         = useState(false)
-  const [chatMessages, setChatMessages] = useState([])
-  const [chatInput, setChatInput]       = useState('')
-  const [chatLoading, setChatLoading]   = useState(false)
   const [liveSyncMsg, setLiveSyncMsg] = useState('')
   const BARIS = 10
 
@@ -382,143 +374,6 @@ export default function LivestreamBoard({ lockedPlatform = 'Shopee' }) {
     await supabase.from('livestream').delete().eq('id', id)
     invalidateLivestreamCache()
     fetchData({ force: true })
-  }
-
-  async function generateAI() {
-    setAiLoading(true)
-    setAiText('')
-    setAiError('')
-
-    const topHost = [...perHost].slice(0, 3)
-      .map(h => `${h.nama_host} (GMV: ${fmtRp(h.gmv)}, ${h.sesi} sesi, GPJ: ${fmtRp(h.gmv_per_jam.toFixed(0))})`)
-      .join(', ')
-
-    const topSesi = [...perSesi].slice(0, 3)
-      .map(s => `${s.jadwal_sesi.split('|')[0].trim()} ${s.jadwal_sesi.split('|')[1]?.trim()} (GMV: ${fmtRp(s.gmv)})`)
-      .join(', ')
-
-    const filterInfo = [
-      filterHost ? `Host: ${filterHost}` : '',
-      `Platform: ${lockedPlatform}`,
-      filterSesi ? `Sesi: ${filterSesi}` : '',
-      filterStart && filterEnd ? `Periode: ${filterStart} s/d ${filterEnd}` : '',
-    ].filter(Boolean).join(', ') || 'Semua data'
-
-    const konteks = `Kamu adalah analis livestream e-commerce Indonesia.
-Analisis performa livestream berikut. Satu analisis mencakup seluruh metrik sesi pada filter ini.
-
-Filter aktif: ${filterInfo}
-Pembanding jumlah hari yang sama: ${prevLiveRange ? `${prevLiveRange.start} s/d ${prevLiveRange.end}` : '-'}
-Total sesi: ${totalSesi} sesi
-Total durasi: ${totalDurasi.toFixed(1)} jam
-
-Summary metrik:
-- Omzet GMV: ${fmtRp(totalGmv)}
-- GMV per Jam: ${fmtRp(avgGmvPerJam.toFixed(0))}
-- Total Pesanan: ${fmt(totalPesanan)}
-- Total Penonton: ${fmt(sum(filtered,'penonton'))}
-- Conversion Rate: ${fmtPct(avgCvr.toFixed(2))}
-${isTiktok ? `- Avg CTR TikTok: ${fmtPct(avgCtr.toFixed(2))}
-- Avg ERR TikTok: ${fmtPct(avgErr.toFixed(2))}` : ''}
-- Avg GPM: ${fmtRp(avgGpm.toFixed(0))}
-
-Top 3 host: ${topHost || 'Belum ada data'}
-Top 3 sesi: ${topSesi || 'Belum ada data'}
-
-${reportAnalysisFormat({
-  reportName: 'Livestream ' + lockedPlatform,
-  highlight: 'Cakup GMV, GMV per jam, pesanan, penonton, conversion, serta host dan sesi terkuat.',
-  issue: 'Bandingkan host dan sesi dari angka yang diberikan. Sebut CTR dan ERR hanya jika keduanya ada di data.',
-})}`
-
-    try {
-      const res  = await fetch('/api/ai-analysis', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: konteks, max_tokens: 4096 }),
-      })
-      const json = await res.json()
-      if (json.error) throw new Error(json.error)
-      setAiText(json.text)
-    } catch (err) {
-      setAiError('Gagal memuat analisis AI. Coba lagi.')
-    }
-    setAiLoading(false)
-  }
-
-  function buildKonteksLivestream() {
-    const topHost = [...perHost].slice(0,3)
-      .map(h => `${h.nama_host} (GMV: ${fmtRp(h.gmv)}, ${h.sesi} sesi, GPJ: ${fmtRp(h.gmv_per_jam.toFixed(0))})`)
-      .join(', ')
-
-    const topSesi = [...perSesi].slice(0,3)
-      .map(s => `${s.jadwal_sesi.split('|')[0].trim()} ${s.jadwal_sesi.split('|')[1]?.trim()} (GMV: ${fmtRp(s.gmv)})`)
-      .join(', ')
-
-    const filterInfo = [
-      filterHost ? `Host: ${filterHost}` : '',
-      `Platform: ${lockedPlatform}`,
-      filterSesi ? `Sesi: ${filterSesi}` : '',
-      filterStart && filterEnd ? `Periode: ${filterStart} s/d ${filterEnd}` : '',
-    ].filter(Boolean).join(', ') || 'Semua data'
-
-    return `Kamu adalah AI analyst livestream e-commerce untuk platform marketplace Kilap.
-Kamu memiliki data performa livestream berikut dan harus menjawab berdasarkan data ini.
-
-Filter aktif: ${filterInfo}
-Pembanding jumlah hari yang sama: ${prevLiveRange ? `${prevLiveRange.start} s/d ${prevLiveRange.end}` : '-'}
-Total sesi: ${totalSesi} sesi | Total durasi: ${totalDurasi.toFixed(1)} jam
-
-DATA METRIK:
-- Omzet GMV: ${fmtRp(totalGmv)}
-- GMV per Jam: ${fmtRp(avgGmvPerJam.toFixed(0))}
-- Total Pesanan: ${fmt(totalPesanan)}
-- Total Penonton: ${fmt(sum(filtered,'penonton'))}
-- Conversion Rate: ${fmtPct(avgCvr.toFixed(2))}
-${isTiktok ? `- Avg CTR TikTok: ${fmtPct(avgCtr.toFixed(2))}
-- Avg ERR TikTok: ${fmtPct(avgErr.toFixed(2))}` : ''}
-- Avg GPM: ${fmtRp(avgGpm.toFixed(0))}
-
-TOP 3 HOST: ${topHost || 'Belum ada data'}
-TOP 3 SESI: ${topSesi || 'Belum ada data'}
-
-Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat menjawab. Jika ditanya di luar data yang tersedia, katakan data tersebut tidak tersedia.`
-  }
-
-  async function sendChat(preset) {
-    const msg = String(preset || chatInput).trim()
-    if (!msg || chatLoading) return
-
-    const userMsg = { role: 'user', content: msg }
-    const newMessages = [...chatMessages, userMsg]
-    setChatMessages(newMessages)
-    setChatInput('')
-    setChatLoading(true)
-    setChatOpen(true)
-
-    try {
-      const konteks = buildKonteksLivestream()
-      const historyText = [
-        `System: ${konteks}`,
-        ...newMessages.map(m => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.content}`)
-      ].join('\n\n')
-
-      const res  = await fetch('/api/ai-analysis', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: historyText }),
-      })
-      const json = await res.json()
-      if (json.error) throw new Error(json.error)
-      setChatMessages(prev => [...prev, { role: 'assistant', content: json.text }])
-    } catch (err) {
-      setChatMessages(prev => [...prev, {
-        role: 'assistant',
-        content: 'Maaf, terjadi kesalahan. Silakan coba lagi.',
-        error: true,
-      }])
-    }
-    setChatLoading(false)
   }
 
   // ─── Filter data ───────────────────────────────────────
@@ -1145,32 +1000,9 @@ Jawab dalam Bahasa Indonesia yang natural. Gunakan angka dari data di atas saat 
         </FilterToolbarRow>
       </FilterToolbar>
 
-      <AskAiPanel
-        title="Analisis live"
-        subtitle={`${filtered.length} sesi`}
-        report={aiText}
-        reportLoading={aiLoading}
-        reportError={aiError}
-        onGenerate={generateAI}
-        generateDisabled={loading}
-        chatEnabled
-        chatPlaceholder="Tanya live"
-        samples={[
-          'Host mana yang paling efisien per jam?',
-          'Sesi shift mana yang paling menghasilkan?',
-          'Kenapa GMV livestream turun?',
-          'Bagaimana cara meningkatkan GPM?',
-          isShopee ? 'Channel live mana yang paling menghasilkan?' : 'Shift TikTok mana yang paling menghasilkan?',
-          'Rekomendasi jadwal livestream terbaik',
-        ]}
-        chatOpen={chatOpen}
-        onToggleChat={() => setChatOpen((open) => !open)}
-        chatMessages={chatMessages}
-        chatInput={chatInput}
-        onChatInput={setChatInput}
-        onSendChat={sendChat}
-        onClearChat={() => { setChatMessages([]); setChatInput('') }}
-        chatLoading={chatLoading}
+      <ReportAnalysisCard
+        role={isTiktok ? 'livestream-tiktok' : 'livestream-shopee'}
+        subtitle={lockedPlatform}
       />
 
       <DataReveal loading={loading} skeleton={<LoadingState label="Memuat data..." />}>

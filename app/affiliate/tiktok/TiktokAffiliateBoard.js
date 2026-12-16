@@ -17,8 +17,7 @@ import {
   useAffiliateDates,
 } from './TiktokAffiliateUi'
 import ExportButtons, { SUMMARY_COLUMNS, summaryRow } from '../../../components/ExportButtons'
-import AmsAiPanel from '../AmsAiPanel'
-import { reportAnalysisFormat } from '../../../lib/ai/reportFormat'
+import ReportAnalysisCard from '../../../components/ReportAnalysisCard'
 import { KpiStage, rowAction } from '../../../components/ui'
 import { isFullCalendarMonth, previousCalendarMonth, previousComparisonRange, rangeDayCount } from '../../../lib/marketplace/pengunjungPeriode'
 import { cachedFetchJson } from '../../../lib/clientQueryCache'
@@ -851,50 +850,9 @@ export function TiktokAffiliatePage({ mode = 'performa' } = {}) {
       ) : null}
 
       {creatorsOnly ? null : (
-      <AmsAiPanel
-        title="Analisis affiliate"
+      <ReportAnalysisCard
+        role="affiliate-tiktok"
         subtitle={formatDateRangeId(dateStart, dateEnd)}
-        disabled={loading}
-        contextKey={`tiktok-aff-${dateStart}-${dateEnd}`}
-        sampleQuestions={[
-          'Kreator mana yang paling menghasilkan GMV?',
-          'Komisi sudah sebanding dengan penjualan?',
-          'Video atau LIVE yang lebih kuat?',
-          'Refund terlalu tinggi di periode ini?',
-        ]}
-        buildPrompt={(mode) => {
-          const prev = previousCards || {}
-          const base = `Kamu adalah analis affiliate TikTok Shop untuk brand Kilap Premium.
-Gunakan HANYA angka di bawah. Jangan mengarang. Jangan membulatkan menjadi JT/RB.
-Bahasa Indonesia. Gunakan **bold** untuk angka penting.
-
-Periode: ${formatDateRangeId(dateStart, dateEnd)} (${dateStart} s/d ${dateEnd})
-Pembanding: ${previousReady ? `${previousCards.compareStart} s/d ${previousCards.compareEnd}` : '-'}
-Toko: ${status.shop_name || '-'}
-
-METRIK:
-- GMV dari kreator: ${fmtRp(gmv)} (pembanding ${fmtRp(prev.gmv || 0)})
-- Produk terjual dari kreator: ${fmt(items)} (pembanding ${fmt(prev.items || 0)})
-- Pengembalian dana: ${fmtRp(refundGmv)} (pembanding ${fmtRp(prev.refund || 0)})
-- Perkiraan komisi: ${fmtRp(commission)} (pembanding ${fmtRp(prev.commission || 0)})
-- Video: ${fmt(videos)} (pembanding ${fmt(prev.videos || 0)})
-- Siaran LIVE: ${fmt(lives)} (pembanding ${fmt(prev.lives || 0)})
-- ${postingLabel}: ${fmt(postingCreators)}
-- ${sellingLabel}: ${fmt(sellingCreators)}
-- Kreator di tabel: ${fmt(filteredCreators.length)}`
-          if (mode === 'chat') {
-            return `${base}
-
-Jawab pertanyaan user berdasarkan data di atas. Jika ditanya di luar data, katakan data tersebut tidak tersedia.`
-          }
-          return `${base}
-
-${reportAnalysisFormat({
-  reportName: 'Affiliate TikTok',
-  highlight: 'Cakup GMV kreator, produk terjual, komisi, video, LIVE, dan refund bila angkanya ada.',
-  issue: 'Bandingkan metrik yang melemah vs pembanding. Jangan mengarang kreator di luar data.',
-})}`
-        }}
       />
       )}
 

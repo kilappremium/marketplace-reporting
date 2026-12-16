@@ -3,7 +3,8 @@ import { requireDashboardUser } from '../../../../lib/access/auth'
 import { createSupabaseAdmin } from '../../../../lib/supabaseServer'
 import { anthropicKey, getClaude, MODEL } from '../../../../lib/claude'
 import { chatSystemPrompt } from '../../../../lib/ai/skills.js'
-import { buildWebsiteAnalysisPayload } from '../../../../lib/ai/websiteAnalysisData.js'
+import { buildAnalysisPayload } from '../../../../lib/ai/payloads.js'
+import { resolveAnalysisRole } from '../../../../lib/ai/roles.js'
 import { monthlyBudgetUsd, spendUsd, utcMonthStartIso } from '../../../../lib/ai/budget.js'
 import { countUserAnalysesSince, insertAnalysis, usageByModelSince } from '../../../../lib/ai/store.js'
 
@@ -43,6 +44,7 @@ export async function POST(request) {
   }
 
   const kind = body?.kind === 'monthly' ? 'monthly' : 'weekly'
+  const role = resolveAnalysisRole(body?.role)
   const question = String(body?.question || '').trim()
   const report = String(body?.report || '').trim()
   const { curStart, curEnd, prevStart, prevEnd } = body || {}
@@ -63,7 +65,7 @@ export async function POST(request) {
 
   let payload
   try {
-    payload = await buildWebsiteAnalysisPayload(createSupabaseAdmin(), {
+    payload = await buildAnalysisPayload(createSupabaseAdmin(), role, {
       curStart, curEnd, prevStart, prevEnd,
     })
   } catch (err) {
@@ -80,7 +82,7 @@ export async function POST(request) {
     const msg = await getClaude().messages.create({
       model: MODEL,
       max_tokens: 1500,
-      system: chatSystemPrompt(kind),
+      system: chatSystemPrompt(kind, role),
       messages: [{
         role: 'user',
         content: [
@@ -104,6 +106,7 @@ export async function POST(request) {
       insertAnalysis({
         userId: user.id,
         kind: `${kind}-chat`,
+        role,
         curStart,
         curEnd,
         prevStart,

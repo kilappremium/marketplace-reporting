@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { ANALYSIS_ROLES } from '../../../lib/ai/roles.js'
 
 function money(value) {
   const n = Number(value) || 0
@@ -24,6 +25,10 @@ function when(iso) {
 function period(start, end) {
   if (!start || !end) return '—'
   return `${start} — ${end}`
+}
+
+function roleTitle(role) {
+  return ANALYSIS_ROLES[role]?.title || 'Analisis website'
 }
 
 export default function AiUsagePage() {
@@ -133,6 +138,7 @@ export default function AiUsagePage() {
             <thead>
               <tr>
                 <th>Waktu</th>
+                <th>Peran</th>
                 <th>Jenis</th>
                 <th>Periode</th>
                 <th>Pembanding</th>
@@ -143,6 +149,7 @@ export default function AiUsagePage() {
               {history.map((row) => (
                 <tr key={row.id}>
                   <td>{when(row.createdAt)}{row.mine ? ' · Anda' : ''}</td>
+                  <td>{roleTitle(row.role)}</td>
                   <td>{row.kind === 'monthly' ? 'Monthly' : 'Weekly'}</td>
                   <td>{period(row.curStart, row.curEnd)}</td>
                   <td>{period(row.prevStart, row.prevEnd)}</td>
