@@ -4,6 +4,7 @@ import {
   applyVideoStatusRange,
   countVideoPerf,
   listVideoPerf,
+  listVideos,
   setVideoPerfSnapshot,
   setVideoStatus,
   upsertVideoPerf,
@@ -21,6 +22,10 @@ export async function GET(request) {
     const { searchParams } = request.nextUrl
     const from = searchParams.get('from') || undefined
     const to = searchParams.get('to') || undefined
+    if (searchParams.get('master') === '1') {
+      const rows = await listVideos({ status: searchParams.get('status') || undefined })
+      return Response.json({ rows, canClassify: isAdmin }, { headers: { 'Cache-Control': 'no-store' } })
+    }
     const [rows, counts] = await Promise.all([
       listVideoPerf({
         from,

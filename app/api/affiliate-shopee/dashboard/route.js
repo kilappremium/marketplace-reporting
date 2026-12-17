@@ -27,7 +27,7 @@ export async function POST(request) {
     const { user } = await requireAffiliateUser()
     const body = await request.json()
     if (body.preview && body.text != null) {
-      return Response.json({ rows: parseDashboardPaste(body.text) })
+      return Response.json({ rows: parseDashboardPaste(body.text, body.tanggal) })
     }
     const items = Array.isArray(body.rows) ? body.rows : [body]
     const saved = []

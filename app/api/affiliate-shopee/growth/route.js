@@ -6,7 +6,7 @@ import { growthPct } from '../../../../lib/affiliate-shopee/metrics'
 
 export const dynamic = 'force-dynamic'
 
-const METRICS = ['gmv', 'pesanan', 'komisi', 'roi', 'net_profit', 'biaya', 'reach', 'dealing', 'done_post', 'video_baru', 'video_lama']
+const METRICS = ['gmv', 'komisi', 'roi', 'net_profit', 'social_view', 'social_gmv', 'video_baru_gmv', 'video_lama_gmv', 'reach', 'dealing', 'done_post', 'biaya']
 
 export async function GET(request) {
   try {

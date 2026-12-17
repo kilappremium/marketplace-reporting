@@ -33,7 +33,14 @@ const PAGE_TITLES = {
   '/affiliate/tiktok/sampel': { title: 'TikTok Affiliate · Sampel', sub: 'Pipeline sampel kreator', icon: Users },
   '/affiliate/tiktok/komunikasi': { title: 'TikTok Affiliate · Komunikasi', sub: 'Inbox percakapan dengan kreator', icon: Users },
   '/affiliate/tiktok/video': { title: 'TikTok Affiliate · Video', sub: 'Konten kreator yang menghasilkan GMV', icon: Users },
-  '/affiliate/tracker': { title: 'Tracker Affiliate & MCN Shopee', sub: 'MCN, Clipper, Reach Out, dan Paid Consideration', icon: Users },
+  '/affiliate/tracker': { title: 'Shopee Tracker', sub: 'Affiliate Shopee · overview, growth, dan input harian', icon: Users },
+  '/affiliate-shopee': { title: 'Shopee Tracker', sub: 'Affiliate Shopee · overview, growth, dan input harian', icon: Users },
+  '/affiliate-shopee/overview': { title: 'Shopee Tracker', sub: 'Rekapan KPI toko, media sosial, dan pipeline', icon: Users },
+  '/affiliate-shopee/growth': { title: 'Shopee Tracker · Growth', sub: 'Tren minggu dan bulan', icon: Users },
+  '/affiliate-shopee/dashboard': { title: 'Shopee Tracker · Dashboard', sub: 'Performa media sosial per konten', icon: Users },
+  '/affiliate-shopee/produk': { title: 'Shopee Tracker · Produk', sub: 'Performa per produk', icon: Users },
+  '/affiliate-shopee/video-baru': { title: 'Shopee Tracker · Video baru', sub: 'Video making sales berstatus baru', icon: Users },
+  '/affiliate-shopee/video-lama': { title: 'Shopee Tracker · Video lama', sub: 'Video making sales berstatus lama', icon: Users },
   '/affiliate/produk': { title: 'Performa Produk', sub: 'Penjualan, klik, komisi, dan ROI per produk', icon: Users },
   '/affiliate/affiliates': { title: 'Performa Affiliate', sub: 'Kontributor, GMV, dan estimasi komisi', icon: Users },
   '/affiliate/konten': { title: 'Performa Konten', sub: 'Video dan live yang menghasilkan pesanan', icon: Users },
@@ -65,7 +72,10 @@ const PAGE_TITLES = {
 
 export default function Topbar({ navOpen = false, onOpenNav, access = null }) {
   const pathname = usePathname()
-  const page = PAGE_TITLES[pathname] || { title: 'Kilap Reporting', sub: '', icon: Wallet }
+  const page = PAGE_TITLES[pathname]
+    || (pathname.startsWith('/affiliate-shopee')
+      ? { title: 'Shopee Tracker', sub: 'Affiliate Shopee · overview, growth, dan input harian', icon: Users }
+      : { title: 'Kilap Reporting', sub: '', icon: Wallet })
   const tgl = new Date().toLocaleDateString('id-ID', {
     weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
   })

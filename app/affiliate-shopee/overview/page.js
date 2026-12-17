@@ -55,7 +55,20 @@ function Spark({ values }) {
 }
 
 function emptyLabel(kind) {
-  return `Belum ada data ${kind} untuk periode ini → Input sekarang`
+  return `Belum ada ${kind} untuk periode ini → Input sekarang`
+}
+
+function CompletenessCard({ item }) {
+  if (!item) return null
+  return (
+    <Link href={item.href} className="widget-card aff-pipeline-item" style={{ textDecoration: 'none', color: 'inherit' }}>
+      <p className="aff-pipe-label">{item.label}</p>
+      <p className="aff-pipe-value" style={{ fontSize: 16 }}>
+        {item.last ? `Terakhir ${item.last.slice(8, 10)}/${item.last.slice(5, 7)}` : 'Belum diisi'}
+      </p>
+      <p className="aff-pipe-label">{item.empty_this_week} hari kosong minggu ini</p>
+    </Link>
+  )
 }
 
 export default function OverviewPage() {
@@ -78,10 +91,9 @@ export default function OverviewPage() {
   }, [period])
 
   const kpi = data?.kpi || {}
-  const missing = data?.integrity?.missing_dashboard || []
-  const recon = data?.integrity?.recon_pct
   const spark = data?.spark || []
-  const hasAms = Boolean(data?.has_ams)
+  const hasApi = Boolean(data?.has_api ?? data?.has_ams)
+  const completeness = data?.completeness || data?.integrity?.completeness
 
   const trend = useMemo(() => {
     const prev = data?.series?.daily_prev || []
@@ -112,14 +124,6 @@ export default function OverviewPage() {
     { name: 'Video sales', value: data?.funnel?.video_sales || 0 },
   ]
 
-  const biayaBars = [{
-    name: 'Biaya',
-    komisi: data?.biaya_mix?.komisi || 0,
-    fee: data?.biaya_mix?.fee || 0,
-    campaign: data?.biaya_mix?.campaign || 0,
-    sample: data?.biaya_mix?.sample || 0,
-  }]
-
   return (
     <>
       <FilterToolbar stacked>
@@ -140,36 +144,25 @@ export default function OverviewPage() {
         </FilterToolbarRow>
       </FilterToolbar>
       {error ? <p style={{ color: 'var(--status-negative)' }}>{error}</p> : null}
-      {missing.length ? (
-        <p className="widget-card aff-empty" style={{ color: 'var(--status-warning, #EEB146)' }}>
-          Dashboard AMS belum lengkap: {missing.join(', ')}
-        </p>
-      ) : null}
-      {recon != null && recon > 0.05 ? (
-        <p className="widget-card aff-empty">
-          Rekonsiliasi GMV produk vs dashboard {formatPct(recon)} (ambang 5%).
-        </p>
-      ) : null}
 
-      {!hasAms && !loading ? (
+      {!hasApi && !loading ? (
         <p className="widget-card aff-empty">
-          Belum ada data dashboard AMS untuk periode ini → <Link href="/affiliate-shopee/tracker/dashboard">Input sekarang</Link>
+          Belum ada data API Affiliate Shopee untuk periode ini.
         </p>
-      ) : (
-        <div className="aff-kpi-row">
-          <KpiCard label="GMV" value={formatRp(kpi.gmv)} growth={data?.growth?.gmv} href="/affiliate-shopee/growth?metric=gmv" sub={<Spark values={spark} />} />
-          <KpiCard label="Pesanan" value={formatCount(kpi.pesanan)} growth={data?.growth?.pesanan} href="/affiliate-shopee/growth?metric=pesanan" />
-          <KpiCard label="Komisi" value={formatRp(kpi.komisi)} growth={data?.growth?.komisi} href="/affiliate-shopee/growth?metric=komisi" />
-          <KpiCard label="ROI" value={formatRoi(kpi.roi)} href="/affiliate-shopee/growth?metric=roi" />
-          <KpiCard label="Net Profit" value={formatRp(kpi.net_profit)} href="/affiliate-shopee/growth?metric=net_profit" sub={kpi.margin_coverage == null ? null : `Coverage margin ${formatPct(kpi.margin_coverage)}`} />
-          <KpiCard label="Biaya total" value={formatRp(kpi.biaya)} growth={data?.growth?.biaya} href="/affiliate-shopee/growth?metric=biaya" />
-          <KpiCard label="Creator aktif" value={formatCount(kpi.affiliate_aktif)} />
-          <KpiCard label="Video making sales" value={formatCount(kpi.video_sales)} href="/affiliate-shopee/growth?metric=video_baru" />
-        </div>
-      )}
+      ) : null}
+      <div className="aff-kpi-row">
+        <KpiCard label="GMV toko" value={hasApi || loading ? formatRp(kpi.gmv) : '—'} growth={data?.growth?.gmv} href="/affiliate-shopee/growth?metric=gmv" sub={<Spark values={spark} />} />
+        <KpiCard label="Komisi" value={hasApi || loading ? formatRp(kpi.komisi) : '—'} growth={data?.growth?.komisi} href="/affiliate-shopee/growth?metric=komisi" />
+        <KpiCard label="ROI" value={formatRoi(kpi.roi)} href="/affiliate-shopee/growth?metric=roi" />
+        <KpiCard label="Net Profit" value={formatRp(kpi.net_profit)} href="/affiliate-shopee/growth?metric=net_profit" sub={kpi.margin_coverage == null ? null : `Coverage margin ${formatPct(kpi.margin_coverage)}`} />
+        <KpiCard label="View media sosial" value={formatCount(kpi.social_view)} growth={data?.growth?.social_view} href="/affiliate-shopee/growth?metric=social_view" />
+        <KpiCard label="GMV media sosial" value={formatRp(kpi.social_gmv)} growth={data?.growth?.social_gmv} href="/affiliate-shopee/growth?metric=social_gmv" />
+        <KpiCard label="GMV video baru" value={formatRp(kpi.video_baru_gmv)} growth={data?.growth?.video_baru_gmv} href="/affiliate-shopee/growth?metric=video_baru_gmv" />
+        <KpiCard label="Creator aktif" value={formatCount(kpi.affiliate_aktif)} />
+      </div>
 
       <div className="aff-split-8-4">
-        <ChartCard title="Tren GMV" subtitle="Garis putus-putus = periode lalu" empty={!trend.length} emptyLabel={emptyLabel('dashboard AMS')} minHeight={280}>
+        <ChartCard title="Tren GMV toko" subtitle="Garis putus-putus = periode lalu · sumber API Affiliate" empty={!trend.length} emptyLabel={emptyLabel('data API Affiliate Shopee')} minHeight={280}>
           <ResponsiveContainer width="100%" height={280}>
             <LineChart data={trend} margin={CHART_MARGIN}>
               <CartesianGrid {...CHART_GRID} />
@@ -210,24 +203,16 @@ export default function OverviewPage() {
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
-        <ChartCard
-          title="Komposisi biaya"
-          subtitle={data?.biaya_mix?.biaya_per_gmv != null ? `Biaya ÷ GMV ${formatPct(data.biaya_mix.biaya_per_gmv)}` : ''}
-          empty={!(data?.biaya_mix?.komisi || data?.biaya_mix?.fee || data?.biaya_mix?.campaign || data?.biaya_mix?.sample)}
-          emptyLabel="Belum ada biaya di periode ini."
-          minHeight={260}
-        >
+        <ChartCard title="Performa per platform" subtitle="GMV per 1.000 view di tooltip" empty={!data?.platform?.length} emptyLabel={emptyLabel('input Dashboard media sosial')} minHeight={260}>
           <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={biayaBars} margin={CHART_MARGIN}>
+            <BarChart data={data?.platform || []} margin={CHART_MARGIN}>
               <CartesianGrid {...CHART_GRID} />
-              <XAxis dataKey="name" tick={CHART_TICK} {...CHART_AXIS} />
+              <XAxis dataKey="platform" tick={CHART_TICK} {...CHART_AXIS} />
               <YAxis tickFormatter={formatChartAxis} tick={CHART_TICK} {...CHART_AXIS} width={56} />
-              <Tooltip {...CHART_TOOLTIP_PROPS} formatter={(value) => formatRp(value)} />
+              <Tooltip {...CHART_TOOLTIP_PROPS} formatter={(value, name) => (name === 'view' ? formatCount(value) : formatRp(value))} />
               <Legend {...CHART_LEGEND_PROPS} />
-              <Bar {...chartBarProps(0)} dataKey="komisi" name="Komisi" stackId="b" fill="var(--chart-brand)" />
-              <Bar {...chartBarProps(1)} dataKey="fee" name="Fee paid" stackId="b" fill="var(--text-muted)" />
-              <Bar {...chartBarProps(2)} dataKey="campaign" name="Campaign / clipper" stackId="b" fill="var(--status-warning, #EEB146)" />
-              <Bar {...chartBarProps(3)} dataKey="sample" name="Sample" stackId="b" fill="var(--status-positive, #3d9a5f)" />
+              <Bar {...chartBarProps(0)} dataKey="view" name="View" fill="var(--text-muted)" />
+              <Bar {...chartBarProps(1)} dataKey="gmv" name="GMV" fill="var(--chart-brand)" />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
@@ -286,19 +271,28 @@ export default function OverviewPage() {
       </div>
 
       <section className="ds-table-card" style={{ marginTop: 12 }}>
-        <header className="ds-table-head"><h2 className="widget-title">Pipeline periode ini</h2></header>
+        <header className="ds-table-head"><h2 className="widget-title">Kelengkapan tracker</h2></header>
+        <div className="aff-pipeline-strip" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
+          <CompletenessCard item={completeness?.dashboard} />
+          <CompletenessCard item={completeness?.produk} />
+          <CompletenessCard item={completeness?.video} />
+        </div>
+      </section>
+
+      <section className="ds-table-card" style={{ marginTop: 12 }}>
+        <header className="ds-table-head"><h2 className="widget-title">Pipeline & biaya periode ini</h2></header>
         <div className="aff-pipeline-strip">
           {[
-            ['Reach out', data?.pipeline?.reach],
-            ['Dealing', data?.pipeline?.dealing],
-            ['Sample dikirim', data?.pipeline?.sample_sent],
-            ['Done post', data?.pipeline?.done_post],
-            ['MCN Deal', data?.pipeline?.mcn_deal],
-            ['MCN Hold', data?.pipeline?.mcn_hold],
+            ['Reach out', formatCount(data?.pipeline?.reach)],
+            ['Dealing', formatCount(data?.pipeline?.dealing)],
+            ['Sample', formatCount(data?.pipeline?.sample_sent)],
+            ['Posting', formatCount(data?.pipeline?.done_post)],
+            ['Komisi', formatRp(data?.biaya_mix?.komisi)],
+            ['Sample cost', formatRp(data?.biaya_mix?.sample)],
           ].map(([label, value]) => (
             <article key={label} className="widget-card aff-pipeline-item">
               <p className="aff-pipe-label">{label}</p>
-              <p className="aff-pipe-value">{formatCount(value)}</p>
+              <p className="aff-pipe-value">{value}</p>
             </article>
           ))}
         </div>

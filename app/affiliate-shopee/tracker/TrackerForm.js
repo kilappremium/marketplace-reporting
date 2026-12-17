@@ -262,11 +262,24 @@ export default function TrackerForm({
             {extra}
             {columns.filter((col) => col.input).map((col) => (
               <Field key={col.key} label={col.label}>
-                <input
-                  value={form[col.key] || ''}
-                  onChange={(e) => setForm((prev) => ({ ...prev, [col.key]: e.target.value }))}
-                  style={inputStyle}
-                />
+                {col.options ? (
+                  <select
+                    value={form[col.key] || ''}
+                    onChange={(e) => setForm((prev) => ({ ...prev, [col.key]: e.target.value }))}
+                    style={{ ...inputStyle, cursor: 'pointer' }}
+                  >
+                    <option value="">Pilih</option>
+                    {col.options.map((opt) => (
+                      <option key={opt.id || opt} value={opt.id || opt}>{opt.label || opt}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    value={form[col.key] || ''}
+                    onChange={(e) => setForm((prev) => ({ ...prev, [col.key]: e.target.value }))}
+                    style={inputStyle}
+                  />
+                )}
               </Field>
             ))}
           </div>
@@ -286,9 +299,9 @@ export default function TrackerForm({
       ) : null}
 
       <div className="glass-box aff-tracker-form">
-        <p style={{ margin: '0 0 8px', fontWeight: 600, fontSize: 14 }}>Paste dari dashboard</p>
+        <p style={{ margin: '0 0 8px', fontWeight: 600, fontSize: 14 }}>Paste dari clipboard</p>
         <p style={{ margin: '0 0 10px', fontSize: 12, color: 'var(--text-secondary)' }}>
-          Copy tabel AMS / sheet, tempel di sini, lalu preview sebelum simpan.
+          Copy tabel, tempel di sini, lalu preview sebelum simpan. Merah = error, simpan menimpa baris yang sama.
         </p>
         <textarea
           value={paste}

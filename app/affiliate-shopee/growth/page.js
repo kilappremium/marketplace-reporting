@@ -29,17 +29,18 @@ import { FilterPill, FilterSegGroup, FilterToolbar, FilterToolbarRow, KpiCard } 
 import { formatCount, formatGrowth, formatRoi, formatRp } from '../../../lib/affiliate-shopee/format'
 
 const METRICS = [
-  { id: 'gmv', label: 'GMV', kind: 'rp' },
-  { id: 'pesanan', label: 'Pesanan', kind: 'count' },
+  { id: 'gmv', label: 'GMV toko', kind: 'rp' },
   { id: 'komisi', label: 'Komisi', kind: 'rp' },
   { id: 'roi', label: 'ROI', kind: 'roi' },
   { id: 'net_profit', label: 'Net Profit', kind: 'rp' },
-  { id: 'biaya', label: 'Biaya', kind: 'rp' },
+  { id: 'social_view', label: 'View', kind: 'count' },
+  { id: 'social_gmv', label: 'GMV media sosial', kind: 'rp' },
+  { id: 'video_baru_gmv', label: 'GMV video baru', kind: 'rp' },
+  { id: 'video_lama_gmv', label: 'GMV video lama', kind: 'rp' },
   { id: 'reach', label: 'Reach out', kind: 'count' },
   { id: 'dealing', label: 'Dealing', kind: 'count' },
-  { id: 'done_post', label: 'Done post', kind: 'count' },
-  { id: 'video_baru', label: 'Video baru', kind: 'count' },
-  { id: 'video_lama', label: 'Video lama', kind: 'count' },
+  { id: 'done_post', label: 'Posting', kind: 'count' },
+  { id: 'biaya', label: 'Biaya', kind: 'rp' },
 ]
 
 const WEEK_RANGES = [8, 12, 26]
@@ -187,7 +188,7 @@ function GrowthBoard() {
       <ChartCard
         title={`${meta.label} per ${mode === 'month' ? 'bulan' : 'minggu'}`}
         empty={!chartRows.length}
-        emptyLabel="Belum ada data dashboard AMS untuk periode ini → Input sekarang"
+        emptyLabel="Belum ada data untuk periode ini."
         minHeight={300}
       >
         <ResponsiveContainer width="100%" height={300}>

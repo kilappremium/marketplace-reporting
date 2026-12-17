@@ -100,7 +100,7 @@ const MENU = [
           { label: 'Shopee', href: '/affiliate/shopee', tone: 'shopee' },
           { label: 'TikTok', href: '/affiliate/tiktok', tone: 'tiktok' },
           { label: 'Shopee Tracker', href: '/affiliate-shopee/overview' },
-          { label: 'Tracker Affiliate & MCN Shopee', href: '/affiliate/tracker' },
+          { label: 'Tracker Affiliate & MCN Shopee', href: '/affiliate-shopee/overview' },
         ],
       },
       {
