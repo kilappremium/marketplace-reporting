@@ -27,7 +27,7 @@ import {
   chartLineProps,
   formatChartAxis,
 } from '../../../components/dashboard/chart-card'
-import { DataTable, FilterPill, FilterSegGroup, FilterToolbar, FilterToolbarRow, KpiCard } from '../../../components/dashboard'
+import { DataTable, FilterPill, FilterSegGroup, KpiCard } from '../../../components/dashboard'
 import { DateField } from '../../../components/penjualan/chrome'
 import { formatCount, formatDateId, formatGrowth, formatPct, formatRoi, formatRp, toKpiGrowth } from '../../../lib/affiliate-shopee/format'
 import { addDays, startOfMonth } from '../../../lib/affiliate-shopee/period'
@@ -146,57 +146,55 @@ export default function OverviewPage() {
 
   return (
     <div className="aff-overview">
-      <FilterToolbar stacked>
-        <FilterToolbarRow>
-          <div style={{ flex: 1, minWidth: 220 }}>
-            <h1 className="text-page-title" style={{ margin: 0 }}>Overview</h1>
-            <p className="aff-overview-sub">
-              Spreadsheet tracker · {formatDateId(from)} – {formatDateId(to)}
-            </p>
-          </div>
-          <div className="filter-toolbar-zone">
-            <DateField
-              id="aff-ov-start"
-              label="Dari"
-              value={from}
-              min="2026-01-01"
-              max={today}
-              aria-label="Tanggal mulai"
-              onChange={(e) => {
-                const next = e.target.value
-                if (!next) return
-                commitRange(next, to)
-              }}
-            />
-            <span className="filter-date-dash" aria-hidden="true">—</span>
-            <DateField
-              id="aff-ov-end"
-              label="Sampai"
-              value={to}
-              min="2026-01-01"
-              max={today}
-              aria-label="Tanggal akhir"
-              onChange={(e) => {
-                const next = e.target.value
-                if (!next) return
-                commitRange(from, next)
-              }}
-            />
-            <FilterSegGroup id="aff-ov-dates" label="Preset periode">
-              {presets.map((preset) => (
-                <FilterPill
-                  key={preset.id}
-                  active={from === preset.start && to === preset.end}
-                  onClick={() => commitRange(preset.start, preset.end)}
-                >
-                  {preset.label}
-                </FilterPill>
-              ))}
-            </FilterSegGroup>
-          </div>
-        </FilterToolbarRow>
-      </FilterToolbar>
-      {error ? <p style={{ color: 'var(--status-negative)' }}>{error}</p> : null}
+      <header className="aff-overview-head">
+        <div>
+          <h1 className="text-page-title">Overview</h1>
+          <p className="aff-overview-sub">
+            Spreadsheet tracker · {formatDateId(from)} – {formatDateId(to)}
+          </p>
+        </div>
+        <div className="aff-overview-dates">
+          <DateField
+            id="aff-ov-start"
+            label="Dari"
+            value={from}
+            min="2026-01-01"
+            max={today}
+            aria-label="Tanggal mulai"
+            onChange={(e) => {
+              const next = e.target.value
+              if (!next) return
+              commitRange(next, to)
+            }}
+          />
+          <span className="filter-date-dash" aria-hidden="true">—</span>
+          <DateField
+            id="aff-ov-end"
+            label="Sampai"
+            value={to}
+            min="2026-01-01"
+            max={today}
+            aria-label="Tanggal akhir"
+            onChange={(e) => {
+              const next = e.target.value
+              if (!next) return
+              commitRange(from, next)
+            }}
+          />
+          <FilterSegGroup id="aff-ov-dates" label="Preset periode">
+            {presets.map((preset) => (
+              <FilterPill
+                key={preset.id}
+                active={from === preset.start && to === preset.end}
+                onClick={() => commitRange(preset.start, preset.end)}
+              >
+                {preset.label}
+              </FilterPill>
+            ))}
+          </FilterSegGroup>
+        </div>
+      </header>
+      {error ? <p className="aff-sheet-error">{error}</p> : null}
 
       <div className="kpi-grid-4 aff-overview-kpis">
         <KpiCard
@@ -296,8 +294,9 @@ export default function OverviewPage() {
         </section>
       </div>
 
+      <div className="aff-overview-rest">
       {videoBars.length || data?.platform?.length ? (
-        <div className={videoBars.length && data?.platform?.length ? 'aff-split-6-6' : undefined} style={{ marginBottom: 32 }}>
+        <div className={videoBars.length && data?.platform?.length ? 'aff-split-6-6' : undefined}>
           {videoBars.length ? (
             <ChartCard title="Video baru vs lama" subtitle="GMV per minggu" empty={false} minHeight={220}>
               <ResponsiveContainer width="100%" height={220}>
@@ -332,7 +331,7 @@ export default function OverviewPage() {
         </div>
       ) : null}
 
-      <section className="ds-table-card" style={{ marginBottom: 32 }}>
+      <section className="ds-table-card">
         <header className="ds-table-head"><h2 className="widget-title">Top 10 produk</h2></header>
         <DataTable
           emptyMessage={emptyLabel('produk')}
@@ -351,7 +350,7 @@ export default function OverviewPage() {
         />
       </section>
 
-      <div className="aff-split-6-6" style={{ marginBottom: 32 }}>
+      <div className="aff-split-6-6">
         <section className="ds-table-card">
           <header className="ds-table-head"><h2 className="widget-title">Top 10 video / creator</h2></header>
           <DataTable
@@ -400,6 +399,7 @@ export default function OverviewPage() {
           </ul>
         </section>
       ) : null}
+      </div>
     </div>
   )
 }
