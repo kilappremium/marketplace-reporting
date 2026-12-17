@@ -42,6 +42,7 @@ const PAGE_TITLES = {
   '/affiliate-shopee/produk': { title: 'Shopee Tracker · Produk', sub: 'Performa per produk', icon: Users },
   '/affiliate-shopee/video-baru': { title: 'Shopee Tracker · Video baru', sub: 'Video making sales berstatus baru', icon: Users },
   '/affiliate-shopee/video-lama': { title: 'Shopee Tracker · Video lama', sub: 'Video making sales berstatus lama', icon: Users },
+  '/affiliate-shopee/partner': { title: 'Shopee Tracker · Partner', sub: 'MCN dan clipper dari spreadsheet Susi', icon: Users },
   '/affiliate/produk': { title: 'Performa Produk', sub: 'Penjualan, klik, komisi, dan ROI per produk', icon: Users },
   '/affiliate/affiliates': { title: 'Performa Affiliate', sub: 'Kontributor, GMV, dan estimasi komisi', icon: Users },
   '/affiliate/konten': { title: 'Performa Konten', sub: 'Video dan live yang menghasilkan pesanan', icon: Users },
