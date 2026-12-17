@@ -6,7 +6,7 @@ export default function DashboardTrackerPage() {
   return (
     <TrackerForm
       title="Dashboard"
-      hint="Performa media sosial per konten. Copy dari dashboard Facebook, Instagram, Shopee Video, TikTok, dll."
+      hint="302 baris Dashboard spreadsheet (Agu–Sep). Form di bawah untuk input harian berikutnya."
       endpoint="/api/affiliate-shopee/dashboard"
       columns={[
         { key: 'tanggal', label: 'Tanggal', format: 'date' },

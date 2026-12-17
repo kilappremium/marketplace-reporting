@@ -1,12 +1,7 @@
-import Placeholder from '../../Placeholder'
-
-const items = [
-  { href: '/affiliate-shopee/pipeline/reach-out', label: 'Reach out' },
-  { href: '/affiliate-shopee/pipeline/dealing', label: 'Dealing' },
-  { href: '/affiliate-shopee/pipeline/sample-order', label: 'Sample' },
-  { href: '/affiliate-shopee/pipeline/posting', label: 'Posting' },
-]
+'use client'
+import SheetBoard from '../../SheetBoard'
+import { PIPELINE_TABS } from '../../../../lib/affiliate-shopee/sheet-tabs'
 
 export default function Page() {
-  return <Placeholder title="Sample order" items={items} />
+  return <SheetBoard sheet="sample" tabs={PIPELINE_TABS} />
 }

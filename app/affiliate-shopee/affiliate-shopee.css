@@ -1,8 +1,22 @@
 .aff-kpi-row {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 12px;
+}
+
+.aff-tracker-kpis {
+  margin-bottom: 16px;
+}
+
+.aff-tracker-kpis .kpi-tile-label-text {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: unset;
+}
+
+.aff-section-title {
+  margin: 22px 0 10px;
 }
 
 .aff-split-8-4,

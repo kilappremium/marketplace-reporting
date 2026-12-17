@@ -1,8 +1,7 @@
-import Placeholder from '../../Placeholder'
-const items = [
-  { href: '/affiliate-shopee/paid/deal', label: 'Deal' },
-  { href: '/affiliate-shopee/paid/performa', label: 'Performa' },
-  { href: '/affiliate-shopee/paid/evaluasi', label: 'Evaluasi' },
-  { href: '/affiliate-shopee/paid/spending', label: 'Spending' },
-]
-export default function Page() { return <Placeholder title="Paid deal & kontrak" items={items} /> }
+'use client'
+import SheetBoard from '../../SheetBoard'
+import { PAID_TABS } from '../../../../lib/affiliate-shopee/sheet-tabs'
+
+export default function Page() {
+  return <SheetBoard sheet="paid_deal" tabs={PAID_TABS} />
+}

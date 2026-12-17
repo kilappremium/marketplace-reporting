@@ -6,7 +6,6 @@ import {
   Folders,
   History,
   LayoutDashboard,
-  LineChart,
   Package,
 } from 'lucide-react'
 import ReportNav from '../../components/ReportNav'
@@ -42,7 +41,6 @@ export default function AffiliateShopeeNav() {
   const kelola = KELOLA_PREFIXES.some((path) => pathname === path || pathname.startsWith(`${path}/`))
   const tabs = [
     { href: '/affiliate-shopee/overview', label: 'Overview', icon: BarChart3 },
-    { href: '/affiliate-shopee/growth', label: 'Growth', icon: LineChart },
     { href: '/affiliate-shopee/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { href: '/affiliate-shopee/produk', label: 'Produk', icon: Package },
     { href: '/affiliate-shopee/video-baru', label: 'Video baru', icon: Clapperboard },

@@ -31,6 +31,7 @@ import { DataTable, FilterPill, FilterSegGroup, FilterToolbar, FilterToolbarRow,
 import { formatCount, formatGrowth, formatPct, formatRoi, formatRp } from '../../../lib/affiliate-shopee/format'
 
 const PERIODS = [
+  { id: 'all', label: 'Semua data' },
   { id: 'this_week', label: 'Minggu ini' },
   { id: 'last_week', label: 'Minggu lalu' },
   { id: 'this_month', label: 'Bulan ini' },
@@ -72,7 +73,7 @@ function CompletenessCard({ item }) {
 }
 
 export default function OverviewPage() {
-  const [period, setPeriod] = useState('this_month')
+  const [period, setPeriod] = useState('all')
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
@@ -92,15 +93,14 @@ export default function OverviewPage() {
 
   const kpi = data?.kpi || {}
   const spark = data?.spark || []
-  const hasApi = Boolean(data?.has_api ?? data?.has_ams)
   const completeness = data?.completeness || data?.integrity?.completeness
 
   const trend = useMemo(() => {
     const prev = data?.series?.daily_prev || []
-    return (data?.series?.daily || []).map((row, index) => ({
-      label: String(row.tanggal).slice(5),
+    const rows = data?.series?.social_daily?.length ? data.series.social_daily : data?.series?.daily || []
+    return rows.map((row, index) => ({
+      label: String(row.tanggal || row.periode_start).slice(5),
       gmv: Number(row.gmv) || 0,
-      komisi: Number(row.komisi) || 0,
       prev: Number(prev[index]?.gmv) || 0,
     }))
   }, [data])
@@ -131,7 +131,7 @@ export default function OverviewPage() {
           <div style={{ flex: 1, minWidth: 220 }}>
             <h1 className="text-page-title" style={{ margin: 0 }}>Overview</h1>
             <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--accent-primary)' }}>
-              Rekapan seluruh tracker Affiliate Shopee.
+              Report dari tracker spreadsheet. Metrik AMS toko ada di Affiliate Report › Shopee.
             </p>
           </div>
           <FilterSegGroup id="aff-ov-period" label="Periode">
@@ -145,24 +145,19 @@ export default function OverviewPage() {
       </FilterToolbar>
       {error ? <p style={{ color: 'var(--status-negative)' }}>{error}</p> : null}
 
-      {!hasApi && !loading ? (
-        <p className="widget-card aff-empty">
-          Belum ada data API Affiliate Shopee untuk periode ini.
-        </p>
-      ) : null}
-      <div className="aff-kpi-row">
-        <KpiCard label="GMV toko" value={hasApi || loading ? formatRp(kpi.gmv) : '—'} growth={data?.growth?.gmv} href="/affiliate-shopee/growth?metric=gmv" sub={<Spark values={spark} />} />
-        <KpiCard label="Komisi" value={hasApi || loading ? formatRp(kpi.komisi) : '—'} growth={data?.growth?.komisi} href="/affiliate-shopee/growth?metric=komisi" />
-        <KpiCard label="ROI" value={formatRoi(kpi.roi)} href="/affiliate-shopee/growth?metric=roi" />
-        <KpiCard label="Net Profit" value={formatRp(kpi.net_profit)} href="/affiliate-shopee/growth?metric=net_profit" sub={kpi.margin_coverage == null ? null : `Coverage margin ${formatPct(kpi.margin_coverage)}`} />
-        <KpiCard label="View media sosial" value={formatCount(kpi.social_view)} growth={data?.growth?.social_view} href="/affiliate-shopee/growth?metric=social_view" />
-        <KpiCard label="GMV media sosial" value={formatRp(kpi.social_gmv)} growth={data?.growth?.social_gmv} href="/affiliate-shopee/growth?metric=social_gmv" />
-        <KpiCard label="GMV video baru" value={formatRp(kpi.video_baru_gmv)} growth={data?.growth?.video_baru_gmv} href="/affiliate-shopee/growth?metric=video_baru_gmv" />
-        <KpiCard label="Creator aktif" value={formatCount(kpi.affiliate_aktif)} />
+      <div className="kpi-grid-4 aff-tracker-kpis">
+        <KpiCard label="GMV media sosial" value={kpi.social_gmv ? formatRp(kpi.social_gmv) : '—'} growth={data?.growth?.social_gmv} href="/affiliate-shopee/dashboard" sub={<Spark values={spark} />} />
+        <KpiCard label="View media sosial" value={kpi.social_view ? formatCount(kpi.social_view) : '—'} growth={data?.growth?.social_view} href="/affiliate-shopee/dashboard" />
+        <KpiCard label="Terjual sosmed" value={kpi.social_terjual ? formatCount(kpi.social_terjual) : '—'} href="/affiliate-shopee/dashboard" />
+        <KpiCard label="Konten dashboard" value={kpi.social_n ? formatCount(kpi.social_n) : '—'} href="/affiliate-shopee/dashboard" />
+        <KpiCard label="Reach out" value={kpi.reach_n ? formatCount(kpi.reach_n) : '—'} href="/affiliate-shopee/pipeline/reach-out" />
+        <KpiCard label="Dealing" value={kpi.deal_n ? formatCount(kpi.deal_n) : '—'} href="/affiliate-shopee/pipeline/dealing" />
+        <KpiCard label="Posting" value={kpi.post_n ? formatCount(kpi.post_n) : '—'} href="/affiliate-shopee/pipeline/posting" />
+        <KpiCard label="Video" value={kpi.video_n ? formatCount(kpi.video_n) : '—'} href="/affiliate-shopee/video-lama" />
       </div>
 
       <div className="aff-split-8-4">
-        <ChartCard title="Tren GMV toko" subtitle="Garis putus-putus = periode lalu · sumber API Affiliate" empty={!trend.length} emptyLabel={emptyLabel('data API Affiliate Shopee')} minHeight={280}>
+        <ChartCard title="Tren GMV media sosial" subtitle="Dari tracker Dashboard · garis putus-putus = periode lalu" empty={!trend.length} emptyLabel={emptyLabel('input Dashboard media sosial')} minHeight={280}>
           <ResponsiveContainer width="100%" height={280}>
             <LineChart data={trend} margin={CHART_MARGIN}>
               <CartesianGrid {...CHART_GRID} />

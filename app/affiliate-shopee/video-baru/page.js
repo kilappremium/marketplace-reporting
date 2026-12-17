@@ -5,16 +5,23 @@ export default function VideoBaruPage() {
   return (
     <TrackerForm
       title="Video making sales baru"
-      hint="Paste performa video making sales baru. Baris tanpa status masuk tab Belum diklasifikasi. Status video hanya admin."
+      hint="Report video berstatus baru. Spreadsheet migrasi 1.029 video masuk tab Video lama."
       endpoint="/api/affiliate-shopee/videos"
+      listQuery={{ master: '1' }}
       defaultStatus="baru"
       classifyOnSave="baru"
       statusTabs={[
         { id: 'baru', label: 'Baru' },
         { id: 'none', label: 'Belum diklasifikasi' },
       ]}
+      reportColumns={[
+        { key: 'tanggal_upload', label: 'Tanggal', format: 'date' },
+        { key: 'username', label: 'Username' },
+        { key: 'link_video', label: 'Link' },
+        { key: 'platform', label: 'Platform' },
+        { key: 'status_video', label: 'Status' },
+      ]}
       columns={[
-        { key: 'periode_start', label: 'Tanggal', format: 'date' },
         { key: 'username', label: 'Username', input: true },
         { key: 'link_video', label: 'Link', input: true },
         { key: 'platform', label: 'Platform', input: true },
@@ -24,7 +31,6 @@ export default function VideoBaruPage() {
         { key: 'terjual', label: 'Terjual', input: true },
         { key: 'pesanan', label: 'Pesanan', input: true },
         { key: 'komisi', label: 'Komisi', format: 'rp', input: true },
-        { key: 'status_snapshot', label: 'Status' },
       ]}
     />
   )

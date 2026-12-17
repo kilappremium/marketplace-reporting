@@ -64,8 +64,10 @@ export default function TrackerForm({
   hint,
   endpoint,
   columns,
+  reportColumns = null,
   extra = null,
   listKey = 'rows',
+  listQuery = null,
   statusTabs = null,
   defaultStatus = '',
   classifyOnSave = '',
@@ -80,13 +82,15 @@ export default function TrackerForm({
   const [error, setError] = useState('')
   const [notif, setNotif] = useState('')
   const [saving, setSaving] = useState(false)
-  const [openForm, setOpenForm] = useState(false)
+  const [openForm, setOpenForm] = useState(true)
   const [q, setQ] = useState('')
   const [status, setStatus] = useState(defaultStatus || (statusTabs ? statusTabs[0].id : ''))
   const [form, setForm] = useState({})
 
+  const tableCols = reportColumns || columns
+
   function load() {
-    const qs = new URLSearchParams()
+    const qs = new URLSearchParams(listQuery || {})
     if (status) qs.set('status', status)
     fetch(`${endpoint}?${qs}`, { cache: 'no-store' })
       .then((res) => res.json())
@@ -101,13 +105,13 @@ export default function TrackerForm({
       .catch((err) => setError(err.message))
   }
 
-  useEffect(() => { load() }, [endpoint, status])
+  useEffect(() => { load() }, [endpoint, status, JSON.stringify(listQuery || {})])
 
   const visible = useMemo(() => {
     const needle = q.trim().toLowerCase()
     if (!needle) return rows
-    return rows.filter((row) => columns.some((col) => String(row[col.key] ?? '').toLowerCase().includes(needle)))
-  }, [rows, q, columns])
+    return rows.filter((row) => tableCols.some((col) => String(row[col.key] ?? '').toLowerCase().includes(needle)))
+  }, [rows, q, tableCols])
 
   async function runPreview() {
     setError('')
@@ -183,7 +187,7 @@ export default function TrackerForm({
     const res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'status', video_id: row.video_id, status: nextStatus }),
+      body: JSON.stringify({ action: 'status', video_id: row.video_id || row.id, status: nextStatus }),
     })
     const json = await res.json()
     if (!res.ok) {
@@ -235,26 +239,66 @@ export default function TrackerForm({
         </div>
       ) : null}
 
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', margin: '16px 0' }}>
+      <h2 className="widget-title aff-section-title">Report</h2>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', margin: '0 0 12px' }}>
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Cari di tabel"
           style={{ ...inputStyle, maxWidth: 240, padding: '8px 12px' }}
         />
-        <span style={{ flex: 1 }} />
+      </div>
+
+      <div className="aff-sheet-scroller" style={{ marginBottom: 8 }}>
+        <table className="aff-sheet-table">
+          <thead>
+            <tr>
+              {tableCols.map((col) => (
+                <th key={col.key}>{col.label}</th>
+              ))}
+              {showClassify ? <th /> : null}
+            </tr>
+          </thead>
+          <tbody>
+            {visible.length ? visible.map((row) => (
+              <tr key={row.id}>
+                {tableCols.map((col) => (
+                  <td key={col.key}>{cellValue(col, row)}</td>
+                ))}
+                {showClassify ? (
+                  <td>
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      <button type="button" style={ghostBtn} onClick={() => setVideoStatus(row, 'baru')}>Baru</button>
+                      <button type="button" style={ghostBtn} onClick={() => setVideoStatus(row, 'lama')}>Lama</button>
+                    </div>
+                  </td>
+                ) : null}
+              </tr>
+            )) : (
+              <tr>
+                <td colSpan={tableCols.length + (showClassify ? 1 : 0)} style={{ padding: 16, color: 'var(--text-muted)' }}>
+                  Belum ada data di report ini.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <h2 className="widget-title aff-section-title">Input tracker</h2>
+      <div style={{ display: 'flex', gap: 8, margin: '0 0 12px' }}>
         <button
           type="button"
-          onClick={() => { setOpenForm(true); setForm({}) }}
-          style={primaryBtn}
+          onClick={() => { setOpenForm((prev) => !prev); setForm({}) }}
+          style={openForm ? ghostBtn : primaryBtn}
         >
-          + Input
+          {openForm ? 'Tutup form' : '+ Buka form'}
         </button>
       </div>
 
       {openForm ? (
         <form onSubmit={saveForm} className="glass-box aff-tracker-form">
-          <p style={{ margin: '0 0 12px', fontWeight: 600, fontSize: 14 }}>Input data</p>
+          <p style={{ margin: '0 0 12px', fontWeight: 600, fontSize: 14 }}>Form 1 baris</p>
           <div className="aff-tracker-grid">
             <Field label="Tanggal">
               <input type="date" value={tanggal} onChange={(e) => setTanggal(e.target.value)} style={inputStyle} />
@@ -306,7 +350,7 @@ export default function TrackerForm({
         <textarea
           value={paste}
           onChange={(e) => setPaste(e.target.value)}
-          placeholder="Paste TSV dari AMS / sheet di sini"
+          placeholder="Paste TSV dari spreadsheet tracker di sini"
           rows={6}
           style={{ ...inputStyle, resize: 'vertical', minHeight: 96, fontFamily: 'inherit' }}
         />
@@ -344,42 +388,6 @@ export default function TrackerForm({
           </table>
         </div>
       ) : null}
-
-      <div className="aff-sheet-scroller">
-        <table className="aff-sheet-table">
-          <thead>
-            <tr>
-              {columns.map((col) => (
-                <th key={col.key}>{col.label}</th>
-              ))}
-              {showClassify ? <th /> : null}
-            </tr>
-          </thead>
-          <tbody>
-            {visible.length ? visible.map((row) => (
-              <tr key={row.id}>
-                {columns.map((col) => (
-                  <td key={col.key}>{cellValue(col, row)}</td>
-                ))}
-                {showClassify ? (
-                  <td>
-                    <div style={{ display: 'flex', gap: 6 }}>
-                      <button type="button" style={ghostBtn} onClick={() => setVideoStatus(row, 'baru')}>Baru</button>
-                      <button type="button" style={ghostBtn} onClick={() => setVideoStatus(row, 'lama')}>Lama</button>
-                    </div>
-                  </td>
-                ) : null}
-              </tr>
-            )) : (
-              <tr>
-                <td colSpan={columns.length + (showClassify ? 1 : 0)} style={{ padding: 16, color: 'var(--text-muted)' }}>
-                  Belum ada data.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
     </div>
   )
 }
