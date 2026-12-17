@@ -148,6 +148,19 @@ function avatarColor(name) {
   return colors[hash]
 }
 
+function paidCreatorOptions(rows) {
+  const map = new Map()
+  for (const row of rows || []) {
+    const username = String(row.username || '').trim()
+    if (!username) continue
+    const jenis = String(row.jenis || '').toLowerCase().includes('kontrak') ? 'Kontrak' : 'Paid'
+    const prev = map.get(username)
+    if (!prev) map.set(username, { username, labels: [jenis] })
+    else if (!prev.labels.includes(jenis)) prev.labels.push(jenis)
+  }
+  return [...map.values()].sort((a, b) => a.username.localeCompare(b.username, 'id', { sensitivity: 'base' }))
+}
+
 function VideoThumb({ row }) {
   const live = row.channel === 'LiveStreaming'
   const social = isSocialContent(row.channel)
@@ -413,7 +426,7 @@ const CONFIG = {
   },
   affiliate: {
     title: 'Performa affiliate',
-    hint: 'Cari nama, username, atau Affiliate ID. Klik judul kolom untuk mengurutkan.',
+    hint: 'Pilih kreator Paid/Kontrak, atau cari nama, username, atau Affiliate ID.',
     placeholder: 'Cari nama, username, atau Affiliate ID',
     channels: ALL_CHANNELS,
     defaultChannel: 'AllChannel',
@@ -614,7 +627,22 @@ export default function AmsExplorer({ type }) {
   const [reloadTick, setReloadTick] = useState(0)
   const [pasteText, setPasteText] = useState('')
   const [detailIndex, setDetailIndex] = useState(-1)
+  const [paidCreators, setPaidCreators] = useState([])
   const fileRef = useRef(null)
+
+  useEffect(() => {
+    if (type !== 'affiliate') return undefined
+    let cancelled = false
+    fetch('/api/affiliate-shopee/sheets?sheet=paid_deal', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : { rows: [] }))
+      .then((json) => {
+        if (!cancelled) setPaidCreators(paidCreatorOptions(json.rows))
+      })
+      .catch(() => {
+        if (!cancelled) setPaidCreators([])
+      })
+    return () => { cancelled = true }
+  }, [type])
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -819,6 +847,24 @@ export default function AmsExplorer({ type }) {
       <FilterToolbar stacked>
         <FilterToolbarRow>
         <div className="filter-toolbar-zone">
+        {type === 'affiliate' && paidCreators.length ? (
+          <label style={fieldStyle()}>
+            <span style={labelStyle}>Kreator</span>
+            <select
+              value={paidCreators.some((row) => row.username === query) ? query : ''}
+              onChange={(e) => setQuery(e.target.value)}
+              aria-label="Filter kreator Paid atau Kontrak"
+              style={inputStyle}
+            >
+              <option value="">Semua kreator</option>
+              {paidCreators.map((row) => (
+                <option key={row.username} value={row.username}>
+                  {row.username} · {row.labels.join(' · ')}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
         <SearchField
           value={query}
           placeholder={config.placeholder}
