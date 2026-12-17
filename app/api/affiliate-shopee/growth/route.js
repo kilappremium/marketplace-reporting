@@ -1,46 +1,37 @@
 import { requireAffiliateUser } from '../../../../lib/affiliate-shopee/access'
-import { addDays, startOfMonth, startOfWeekMonday } from '../../../../lib/affiliate-shopee/period'
+import { equalLengthPrev, rangeFromPreset } from '../../../../lib/affiliate-shopee/period'
 import { todayWib } from '../../../../lib/affiliate-shopee/parse'
-import { growthSeries } from '../../../../lib/affiliate-shopee/store'
-import { growthPct } from '../../../../lib/affiliate-shopee/metrics'
+import { amsGrowth } from '../../../../lib/affiliate-shopee/store'
 
 export const dynamic = 'force-dynamic'
-
-const METRICS = ['gmv', 'komisi', 'roi', 'net_profit', 'social_view', 'social_gmv', 'video_baru_gmv', 'video_lama_gmv', 'reach', 'dealing', 'done_post', 'biaya']
 
 export async function GET(request) {
   try {
     await requireAffiliateUser()
     const params = request.nextUrl.searchParams
-    const grain = params.get('mode') === 'month' || params.get('grain') === 'month' ? 'month' : 'week'
-    const range = Math.max(1, Number(params.get('range')) || (grain === 'month' ? 6 : 8))
-    const metric = METRICS.includes(params.get('metric')) ? params.get('metric') : 'gmv'
+    const grain = ['day', 'week', 'month'].includes(params.get('grain')) ? params.get('grain') : 'day'
+    const preset = params.get('period') || '7d'
     const today = todayWib()
-    const from = grain === 'month'
-      ? startOfMonth(addDays(startOfMonth(today), -30 * (range - 1)))
-      : startOfWeekMonday(addDays(today, -7 * (range - 1)))
-    const rows = await growthSeries({ grain, from, to: today })
-    const withGrowth = rows.map((row, index) => {
-      const prev = rows[index - 1]
-      const next = { ...row, partial: false }
-      for (const key of METRICS) {
-        next[`${key}_growth`] = prev ? growthPct(row[key], prev[key]) : null
-      }
-      return next
-    })
-    if (withGrowth.length) {
-      const last = withGrowth[withGrowth.length - 1]
-      const start = String(last.periode).slice(0, 10)
-      last.partial = start < today
-      last.partial_until = today
+    let from = params.get('from') || params.get('dateStart')
+    let to = params.get('to') || params.get('dateEnd')
+    if (!from || !to) {
+      const range = rangeFromPreset(preset)
+      from = range.from
+      to = range.to
     }
+    if (to > today) to = today
+    let prevFrom = params.get('compareStart') || params.get('prevFrom')
+    let prevTo = params.get('compareEnd') || params.get('prevTo')
+    if (!prevFrom || !prevTo) {
+      const prev = equalLengthPrev(from, to)
+      prevFrom = prev.prevFrom
+      prevTo = prev.prevTo
+    }
+    const data = await amsGrowth({ from, to, prevFrom, prevTo, grain })
     return Response.json({
-      grain,
-      metric,
-      range,
-      from,
-      to: today,
-      rows: withGrowth,
+      ...data,
+      period: preset,
+      channel: params.get('channel') || 'AllChannel',
     }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (err) {
     return Response.json({ error: err.message || 'Terjadi kesalahan.' }, { status: err.status || 500 })

@@ -52,10 +52,22 @@ function CompositionTooltip({ active, payload }) {
   )
 }
 
-export function AmsTrendChart({ data = [], legend, empty = false }) {
+export function AmsTrendChart({
+  data = [],
+  legend,
+  empty = false,
+  title = 'Penjualan Tren',
+  metricKey = 'sales',
+  compareKey,
+  dualKey,
+  metricLabel = 'Penjualan',
+  dualLabel,
+  formatValue,
+}) {
+  const fmt = formatValue || ((value) => fmtRp(value))
   return (
     <ChartCard
-      title="Penjualan Tren"
+      title={title}
       legend={legend}
       empty={empty}
       emptyLabel="Belum ada tren penjualan untuk filter ini."
@@ -66,16 +78,38 @@ export function AmsTrendChart({ data = [], legend, empty = false }) {
           <CartesianGrid {...CHART_GRID} />
           <XAxis dataKey="label" tick={CHART_TICK} {...CHART_AXIS} />
           <YAxis tickFormatter={formatChartAxis} tick={CHART_TICK} {...CHART_AXIS} width={56} />
+          {dualKey ? (
+            <YAxis yAxisId="dual" orientation="right" tickFormatter={formatChartAxis} tick={CHART_TICK} {...CHART_AXIS} width={56} />
+          ) : null}
           <Tooltip
             {...CHART_TOOLTIP_PROPS}
             cursor={CHART_LINE_CURSOR}
-            formatter={(v) => [fmtRp(v), 'Penjualan']}
+            formatter={(value, name) => [fmt(value), name]}
           />
           <Line
             {...chartLineProps(0)}
-            dataKey="sales"
+            dataKey={metricKey}
+            name={metricLabel}
             stroke="var(--chart-shopee)"
           />
+          {compareKey ? (
+            <Line
+              {...chartLineProps(1)}
+              dataKey={compareKey}
+              name="Pembanding"
+              stroke="var(--text-muted)"
+              strokeDasharray="4 4"
+            />
+          ) : null}
+          {dualKey ? (
+            <Line
+              {...chartLineProps(2)}
+              yAxisId="dual"
+              dataKey={dualKey}
+              name={dualLabel || dualKey}
+              stroke="var(--chart-brand)"
+            />
+          ) : null}
         </LineChart>
       </ResponsiveContainer>
     </ChartCard>

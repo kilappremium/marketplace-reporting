@@ -16,20 +16,20 @@ const apply = args.includes('--apply')
 const fileArg = args.includes('--file') ? args[args.indexOf('--file') + 1] : ''
 const file = fileArg && !fileArg.startsWith('--')
   ? fileArg
-  : '/root/.cursor/projects/root/uploads/seed-affiliate-shopee_9f97.json'
+  : '/root/.cursor/projects/root/uploads/seed-affiliate-shopee__1__9d92.json'
 
 const ACTOR = 'seed'
 const EXPECTED = {
-  creator: 1939,
+  creator: 1940,
   product: 50,
-  video: 562,
+  video: 1029,
   social_perf: 302,
   social_gmv: 2408300,
   social_terjual: 32,
   social_view: 935115,
-  reach_out: 1726,
-  reach_esa: 287,
-  reach_q3: 1439,
+  reach_out: 1730,
+  reach_esa: 288,
+  reach_q3: 1442,
   deal: 292,
   sample_order: 23,
   sample_hpp: 799244,
@@ -40,7 +40,7 @@ const EXPECTED = {
   rate_offer: 2,
   blacklist: 1,
   paid_deal: 5,
-  paid_weekly: 29,
+  paid_weekly: 32,
   paid_evaluation: 16,
   spending: 5,
   spending_nominal: 2640000,
@@ -50,8 +50,10 @@ const EXPECTED = {
   template: 12,
   resource_link: 17,
   schedule: 41,
-  errors: 3,
+  errors: 0,
   paid_oct: { 1: 1402667, 2: 1468738, 3: 1422390, 4: 578572 },
+  paid_sept: { bimjarrr: 34246786, ridwan_keenan: 160727562, threeautocare: 28515875 },
+  paid_okt_w1_kontrak_komisi: 2206474,
 }
 
 function loadEnv() {
@@ -80,10 +82,10 @@ function num(value) {
 export function compareVerify(got, expected = EXPECTED) {
   const diffs = []
   for (const [key, want] of Object.entries(expected)) {
-    if (key === 'paid_oct') {
-      for (const week of Object.keys(want)) {
-        if (Number(got.paid_oct?.[week]) !== Number(want[week])) {
-          diffs.push({ key: `paid_oct_w${week}`, got: got.paid_oct?.[week], want: want[week] })
+    if (want && typeof want === 'object') {
+      for (const inner of Object.keys(want)) {
+        if (Number(got[key]?.[inner]) !== Number(want[inner])) {
+          diffs.push({ key: `${key}_${inner}`, got: got[key]?.[inner], want: want[inner] })
         }
       }
       continue
@@ -91,6 +93,10 @@ export function compareVerify(got, expected = EXPECTED) {
     if (Number(got[key]) !== Number(want)) diffs.push({ key, got: got[key], want })
   }
   return diffs
+}
+
+function seedLink(value) {
+  return String(value || '').trim().replace(/\/$/, '')
 }
 
 async function importSeed(client, tables) {
@@ -174,7 +180,7 @@ async function importSeed(client, tables) {
   }
 
   for (const row of tables.video || []) {
-    const link = normalizeVideoLink(row.link)
+    const link = seedLink(row.link)
     if (!link) continue
     const creator = row.username ? await creatorOf(row.username, { source: row.sources?.[0] }) : null
     let video = await one(`SELECT * FROM aff_video WHERE link_video = $1 AND deleted_at IS NULL`, [link])
@@ -192,14 +198,11 @@ async function importSeed(client, tables) {
   }
 
   for (const row of tables.social_perf || []) {
-    const link = normalizeVideoLink(row.link)
+    const link = seedLink(row.link) || normalizeVideoLink(row.link)
     const creator = row.username ? await creatorOf(row.username, { source: row.source }) : null
     let video = link ? await one(`SELECT * FROM aff_video WHERE link_video = $1 AND deleted_at IS NULL`, [link]) : null
-    if (link && !video) {
-      video = await one(
-        `INSERT INTO aff_video (link_video, creator_id, platform, status_video, created_by, source) VALUES ($1,$2,$3,'lama',$4,$5) RETURNING *`,
-        [link, creator?.id || null, normalizePlatform(row.platform) || 'facebook', ACTOR, row.source],
-      )
+    if (!video && link) {
+      video = await one(`SELECT * FROM aff_video WHERE link_video = $1 AND deleted_at IS NULL`, [normalizeVideoLink(link)])
     }
     const saved = await one(
       `INSERT INTO aff_social_perf (periode_type, periode_start, platform, creator_id, video_id, view, gmv, terjual, created_by, source)
@@ -214,16 +217,10 @@ async function importSeed(client, tables) {
 
   for (const row of tables.reach_out || []) {
     const creator = await creatorOf(row.username, row)
-    const existing = await one(
-      `SELECT id FROM aff_reach_out
-       WHERE tanggal = $1 AND creator_id = $2 AND COALESCE(program,'') = COALESCE($3,'') AND deleted_at IS NULL`,
-      [row.tanggal, creator.id, row.program || null],
-    )
-    if (existing) continue
     await run(
-      `INSERT INTO aff_reach_out (tanggal, creator_id, kategori, status, program, created_by, source)
-       VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-      [row.tanggal, creator.id, row.kategori || null, row.status || 'reach', row.program || null, ACTOR, row.source],
+      `INSERT INTO aff_reach_out (tanggal, creator_id, kategori, status, program, koreksi, created_by, source)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+      [row.tanggal, creator.id, row.kategori || null, row.status || 'reach', row.program || null, row.koreksi || null, ACTOR, row.source],
     )
   }
 
@@ -252,14 +249,10 @@ async function importSeed(client, tables) {
 
   for (const row of tables.post || []) {
     const creator = await creatorOf(row.username, row)
-    const link = normalizeVideoLink(row.link)
+    const link = seedLink(row.link) || normalizeVideoLink(row.link)
     let video = link ? await one(`SELECT * FROM aff_video WHERE link_video = $1 AND deleted_at IS NULL`, [link]) : null
-    if (link && !video) {
-      video = await one(
-        `INSERT INTO aff_video (link_video, creator_id, platform, tanggal_post, status_video, created_by, source)
-         VALUES ($1,$2,$3,$4,'lama',$5,$6) RETURNING *`,
-        [link, creator.id, normalizePlatform(row.platform) || 'shopee_video', row.tanggal_post, ACTOR, row.source],
-      )
+    if (!video && link) {
+      video = await one(`SELECT * FROM aff_video WHERE link_video = $1 AND deleted_at IS NULL`, [normalizeVideoLink(link)])
     }
     const product = row.products?.[0] ? await productOf(row.products[0]) : null
     await run(
@@ -310,9 +303,9 @@ async function importSeed(client, tables) {
   for (const row of tables.paid_weekly || []) {
     const creator = await creatorOf(row.username, row)
     await run(
-      `INSERT INTO aff_paid_weekly (creator_id, jenis, bulan, minggu_ke, gmv, komisi, item_sold, video, roi_sheet, created_by, source)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
-      [creator.id, row.jenis || null, row.bulan, row.minggu_ke, num(row.gmv) || 0, num(row.komisi), num(row.item_sold) || 0, num(row.video) || 0, num(row.roi_sheet), ACTOR, row.source],
+      `INSERT INTO aff_paid_weekly (creator_id, jenis, bulan, minggu_ke, gmv, komisi, item_sold, video, roi_sheet, koreksi, created_by, source)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+      [creator.id, row.jenis || null, row.bulan, row.minggu_ke, num(row.gmv) || 0, num(row.komisi), num(row.item_sold) || 0, num(row.video) || 0, num(row.roi_sheet), row.koreksi || null, ACTOR, row.source],
     )
   }
   for (const row of tables.paid_monthly_sheet_total || []) {
@@ -321,6 +314,19 @@ async function importSeed(client, tables) {
       `INSERT INTO aff_paid_monthly_sheet_total (creator_id, bulan, gmv, komisi, item_sold, video, created_by, source)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
       [creator.id, row.bulan, num(row.gmv), num(row.komisi), num(row.item_sold), num(row.video), ACTOR, row.source],
+    )
+  }
+
+  for (const row of tables.benchmark_setting || []) {
+    await run(
+      `INSERT INTO aff_benchmark_setting (key, value) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+      [row.key, num(row.value)],
+    )
+  }
+  for (const row of tables.benchmark_level || []) {
+    await run(
+      `UPDATE aff_benchmark_level SET nama=$2, offer_video_min=$3, offer_video_max=$4, offer_live_min=$5, offer_live_max=$6, alasan=$7 WHERE level=$1`,
+      [row.level, row.nama, num(row.offer_video_min), num(row.offer_video_max), num(row.offer_live_min), num(row.offer_live_max), row.alasan || null],
     )
   }
 
@@ -383,18 +389,6 @@ async function importSeed(client, tables) {
   for (const row of tables.schedule || []) {
     await run(`INSERT INTO aff_schedule (hari, jam, aktivitas, created_by, source) VALUES ($1,$2,$3,$4,$5)`, [row.hari, row.jam, row.aktivitas, ACTOR, row.source])
   }
-  for (const row of tables.benchmark_setting || []) {
-    await run(
-      `INSERT INTO aff_benchmark_setting (key, value) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
-      [row.key, num(row.value)],
-    )
-  }
-  for (const row of tables.benchmark_level || []) {
-    await run(
-      `UPDATE aff_benchmark_level SET nama=$2, offer_video_min=$3, offer_video_max=$4, offer_live_min=$5, offer_live_max=$6, alasan=$7 WHERE level=$1`,
-      [row.level, row.nama, num(row.offer_video_min), num(row.offer_video_max), num(row.offer_live_min), num(row.offer_live_max), row.alasan || null],
-    )
-  }
   for (const row of tables._errors || []) {
     await run(
       `INSERT INTO aff_migration_issue (source, issue, value, created_by) VALUES ($1,$2,$3,$4)`,
@@ -412,6 +406,14 @@ async function verify(client) {
      GROUP BY 1`,
   )
   for (const row of weeks.rows) paidOct[row.minggu_ke] = row.gmv
+  const paidSept = {}
+  const sept = await client.query(
+    `SELECT c.username, SUM(w.gmv)::float AS gmv
+     FROM aff_paid_weekly w JOIN aff_creator c ON c.id = w.creator_id
+     WHERE w.deleted_at IS NULL AND w.jenis = 'kontrak' AND w.bulan = '2026-09-01'
+     GROUP BY 1`,
+  )
+  for (const row of sept.rows) paidSept[row.username] = row.gmv
   return {
     creator: await count(`SELECT COUNT(*)::int AS n FROM aff_creator WHERE deleted_at IS NULL AND username <> '_unknown'`),
     product: await count(`SELECT COUNT(*)::int AS n FROM aff_product WHERE deleted_at IS NULL`),
@@ -445,6 +447,11 @@ async function verify(client) {
     schedule: await count(`SELECT COUNT(*)::int AS n FROM aff_schedule WHERE deleted_at IS NULL`),
     errors: await count(`SELECT COUNT(*)::int AS n FROM aff_migration_issue WHERE deleted_at IS NULL`),
     paid_oct: paidOct,
+    paid_sept: paidSept,
+    paid_okt_w1_kontrak_komisi: await count(
+      `SELECT COALESCE(SUM(komisi),0)::float AS n FROM aff_paid_weekly
+       WHERE deleted_at IS NULL AND jenis = 'kontrak' AND bulan = '2026-10-01' AND minggu_ke = 1`,
+    ),
   }
 }
 
@@ -500,9 +507,11 @@ async function main() {
       '',
       '| Tabel | DB | Kontrol |',
       '|---|---:|---:|',
-      ...Object.entries(EXPECTED).filter(([key]) => key !== 'paid_oct').map(([key, want]) => `| ${key} | ${got[key]} | ${want} |`),
+      ...Object.entries(EXPECTED).filter(([, want]) => typeof want !== 'object').map(([key, want]) => `| ${key} | ${got[key]} | ${want} |`),
       '',
       'Paid Okt GMV W1–W4: ' + [1, 2, 3, 4].map((week) => got.paid_oct[week]).join(' · '),
+      'Kontrak Sept GMV: bimjarrr ' + got.paid_sept.bimjarrr + ' · ridwan_keenan ' + got.paid_sept.ridwan_keenan + ' · threeautocare ' + got.paid_sept.threeautocare,
+      'Kontrak Okt W1 komisi: ' + got.paid_okt_w1_kontrak_komisi,
       '',
       '**HASIL: LOLOS**',
       '',
