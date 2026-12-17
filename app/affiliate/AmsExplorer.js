@@ -4,6 +4,7 @@ import AmsAiPanel from './AmsAiPanel'
 import { reportAnalysisFormat } from '../../lib/ai/reportFormat'
 import AmsNav from './AmsNav'
 import ContentDetailModal from './ContentDetailModal'
+import CreatorDailyPanel from './CreatorDailyPanel'
 import { cachedFetchJson, invalidateQueries, peekQuery } from '../../lib/clientQueryCache'
 import { shopeeVideoWatchUrl } from '../../lib/shopeeVideo'
 import { useAmsFilters } from './useAmsFilters'
@@ -155,8 +156,11 @@ function paidCreatorOptions(rows) {
     if (!username) continue
     const jenis = String(row.jenis || '').toLowerCase().includes('kontrak') ? 'Kontrak' : 'Paid'
     const prev = map.get(username)
-    if (!prev) map.set(username, { username, labels: [jenis] })
-    else if (!prev.labels.includes(jenis)) prev.labels.push(jenis)
+    if (!prev) map.set(username, { username, labels: [jenis], channel: row.channel || '' })
+    else {
+      if (!prev.labels.includes(jenis)) prev.labels.push(jenis)
+      if (!prev.channel && row.channel) prev.channel = row.channel
+    }
   }
   return [...map.values()].sort((a, b) => a.username.localeCompare(b.username, 'id', { sensitivity: 'base' }))
 }
@@ -628,6 +632,8 @@ export default function AmsExplorer({ type }) {
   const [pasteText, setPasteText] = useState('')
   const [detailIndex, setDetailIndex] = useState(-1)
   const [paidCreators, setPaidCreators] = useState([])
+  const [paidReady, setPaidReady] = useState(false)
+  const [detailCreator, setDetailCreator] = useState(null)
   const fileRef = useRef(null)
 
   useEffect(() => {
@@ -636,10 +642,16 @@ export default function AmsExplorer({ type }) {
     fetch('/api/affiliate-shopee/sheets?sheet=paid_deal', { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : { rows: [] }))
       .then((json) => {
-        if (!cancelled) setPaidCreators(paidCreatorOptions(json.rows))
+        if (!cancelled) {
+          setPaidCreators(paidCreatorOptions(json.rows))
+          setPaidReady(true)
+        }
       })
       .catch(() => {
-        if (!cancelled) setPaidCreators([])
+        if (!cancelled) {
+          setPaidCreators([])
+          setPaidReady(true)
+        }
       })
     return () => { cancelled = true }
   }, [type])
@@ -694,8 +706,9 @@ export default function AmsExplorer({ type }) {
         period,
         channel,
         orderType,
-        page: String(page),
+        page: type === 'affiliate' ? '1' : String(page),
       })
+      if (type === 'affiliate') params.set('allPages', '1')
       if (period === 'month' && customStart) params.set('dateStart', `${customStart.slice(0, 7)}-01`)
       if (period === 'custom' && customStart && customEnd) {
         const start = customStart <= customEnd ? customStart : customEnd
@@ -703,7 +716,7 @@ export default function AmsExplorer({ type }) {
         params.set('dateStart', start)
         params.set('dateEnd', end)
       }
-      if (search) params.set('search', search)
+      if (search && type !== 'affiliate') params.set('search', search)
       if (verifiedStatus) params.set('verifiedStatus', verifiedStatus)
       if (orderStatus) params.set('orderStatus', orderStatus)
       const social = type === 'content' && isSocialContent(channel)
@@ -735,10 +748,43 @@ export default function AmsExplorer({ type }) {
     return () => { cancelled = true }
   }, [type, period, channel, orderType, customStart, customEnd, page, search, verifiedStatus, orderStatus, reloadTick, hydrated])
 
-  const rows = useMemo(
-    () => sortRows(normalizeRows(type, data?.list || []), sortKey, sortDir),
-    [data, type, sortKey, sortDir],
-  )
+  const allRows = useMemo(() => {
+    const ams = sortRows(normalizeRows(type, data?.list || []), sortKey, sortDir)
+    if (type !== 'affiliate' || !paidReady) return ams
+    if (!paidCreators.length) return []
+    const byUser = new Map()
+    for (const row of ams) {
+      const key = String(row.affiliate_username || '').replace(/^@+/, '').toLowerCase()
+      if (key) byUser.set(key, row)
+    }
+    let list = paidCreators.map((paid) => {
+      const amsRow = byUser.get(paid.username.toLowerCase()) || {}
+      return {
+        ...amsRow,
+        affiliate_username: amsRow.affiliate_username || paid.username,
+        affiliate_name: amsRow.affiliate_name || paid.username,
+        sales: amsRow.sales ?? 0,
+        items_sold: amsRow.items_sold ?? 0,
+        orders: amsRow.orders ?? 0,
+        clicks: amsRow.clicks ?? 0,
+        est_commission: amsRow.est_commission ?? 0,
+        _paid: paid,
+      }
+    })
+    if (search) {
+      const q = search.toLowerCase()
+      list = list.filter((row) => (
+        String(row.affiliate_username || '').toLowerCase().includes(q)
+        || String(row.affiliate_name || '').toLowerCase().includes(q)
+        || String(row.affiliate_id || '').includes(search)
+      ))
+    }
+    return sortRows(list, sortKey, sortDir)
+  }, [data, type, sortKey, sortDir, paidCreators, paidReady, search])
+  const total = type === 'affiliate' ? allRows.length : (Number(data?.total_count) || 0)
+  const rows = type === 'affiliate'
+    ? allRows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+    : allRows
   const rowIds = rows.map((row, idx) => String(row.id || row.content_id || row.item_id || row.affiliate_id || row.order_sn || idx))
   const risen = useRankHighlight(rowIds)
 
@@ -851,12 +897,26 @@ export default function AmsExplorer({ type }) {
     }
   }
 
-  const total = Number(data?.total_count) || 0
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const from = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1
   const to = Math.min(page * PAGE_SIZE, total)
   const pages = total ? visiblePages(page, pageCount) : []
   const social = type === 'content' && isSocialContent(channel)
+  const panelRange = useMemo(() => {
+    if (period === 'custom' && customStart && customEnd) {
+      return {
+        start: customStart <= customEnd ? customStart : customEnd,
+        end: customStart <= customEnd ? customEnd : customStart,
+      }
+    }
+    if (period === 'month' && customStart) {
+      const start = `${customStart.slice(0, 7)}-01`
+      const [y, m] = start.split('-').map(Number)
+      const last = new Date(Date.UTC(y, m, 0)).getUTCDate()
+      return { start, end: `${customStart.slice(0, 7)}-${String(last).padStart(2, '0')}` }
+    }
+    return null
+  }, [period, customStart, customEnd])
 
   function exportHref(format) {
     const params = new URLSearchParams({
@@ -1322,7 +1382,11 @@ ${reportAnalysisFormat({
                   <td colSpan={config.columns.length} style={emptyCell}>
                     {type === 'content' && isSocialContent(channel)
                       ? `Belum ada data ${channel} di filter ini. Copy tabel AMS, tempel di kotak atas, lalu Masukkan.`
-                      : 'Tidak ada data untuk filter ini. Coba ubah periode, channel, atau kata kunci.'}
+                      : type === 'affiliate' && paidReady && !paidCreators.length
+                        ? 'Belum ada kreator Paid/Kontrak di Data Paid. Tambahkan di sheet Data Paid dulu.'
+                        : type === 'affiliate' && (loading || !paidReady)
+                          ? 'Memuat kreator Paid/Kontrak…'
+                          : 'Tidak ada data untuk filter ini. Coba ubah periode, channel, atau kata kunci.'}
                   </td>
                 </tr>
               )}
@@ -1359,7 +1423,74 @@ ${reportAnalysisFormat({
                             fontWeight: col.sticky ? 600 : 400,
                           }}
                         >
-                          {cellValue(view, col)}
+                          {type === 'affiliate' && col.key === 'affiliate_username' ? (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                setDetailCreator({
+                                  username: row.affiliate_username || row._paid?.username || '',
+                                  affiliateId: row.affiliate_id || '',
+                                  channel: row._paid?.channel || '',
+                                  jenis: (row._paid?.labels || []).includes('Kontrak') ? 'Kontrak' : 'Paid',
+                                  labels: row._paid?.labels || [],
+                                })
+                              }}
+                              style={{
+                                display: 'inline-flex',
+                                flexDirection: 'column',
+                                alignItems: 'flex-start',
+                                gap: 4,
+                                padding: 0,
+                                border: 0,
+                                background: 'transparent',
+                                cursor: 'pointer',
+                                textAlign: 'left',
+                                color: 'var(--text-primary)',
+                                font: 'inherit',
+                                fontWeight: 600,
+                              }}
+                            >
+                              <span style={{ textDecoration: 'underline', textUnderlineOffset: 2 }}>
+                                {row.affiliate_username || '—'}
+                              </span>
+                              <span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 4 }}>
+                                {(row._paid?.labels || []).map((label) => (
+                                  <span
+                                    key={label}
+                                    style={{
+                                      fontSize: 10,
+                                      fontWeight: 700,
+                                      letterSpacing: '0.04em',
+                                      padding: '2px 6px',
+                                      borderRadius: 999,
+                                      background: label === 'Kontrak' ? 'color-mix(in srgb, var(--chart-cat-3) 16%, transparent)' : 'color-mix(in srgb, var(--chart-shopee) 16%, transparent)',
+                                      color: label === 'Kontrak' ? 'var(--chart-cat-3)' : 'var(--chart-shopee)',
+                                    }}
+                                  >
+                                    {label === 'Kontrak' ? 'CONTRACT' : 'PAID'}
+                                  </span>
+                                ))}
+                                {row._paid?.channel ? (
+                                  <span
+                                    style={{
+                                      fontSize: 10,
+                                      fontWeight: 600,
+                                      padding: '2px 6px',
+                                      borderRadius: 999,
+                                      background: 'var(--bg-elevated)',
+                                      color: 'var(--text-muted)',
+                                      border: '1px solid var(--border-subtle)',
+                                    }}
+                                  >
+                                    {String(row._paid.channel)}
+                                  </span>
+                                ) : null}
+                              </span>
+                            </button>
+                          ) : (
+                            cellValue(view, col)
+                          )}
                         </td>
                       ))}
                     </MotionRow>
@@ -1427,7 +1558,12 @@ ${reportAnalysisFormat({
                 </button>
               )
             ))}
-            <button type="button" className="page-btn" disabled={page >= pageCount || !data?.has_more || loading} onClick={() => setPage((n) => Math.min(pageCount, n + 1))}>
+            <button
+              type="button"
+              className="page-btn"
+              disabled={page >= pageCount || (type !== 'affiliate' && !data?.has_more) || loading}
+              onClick={() => setPage((n) => Math.min(pageCount, n + 1))}
+            >
               Berikutnya
             </button>
           </div>
@@ -1440,6 +1576,14 @@ ${reportAnalysisFormat({
           index={detailIndex}
           onClose={() => setDetailIndex(-1)}
           onIndex={setDetailIndex}
+        />
+      ) : null}
+
+      {detailCreator ? (
+        <CreatorDailyPanel
+          creator={detailCreator}
+          range={panelRange}
+          onClose={() => setDetailCreator(null)}
         />
       ) : null}
     </div>
