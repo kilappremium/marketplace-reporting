@@ -35,6 +35,24 @@
   gap: 12px;
 }
 
+.aff-pipeline-strip.is-wide {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.aff-sort-btn {
+  all: unset;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.aff-sort-btn:hover {
+  color: var(--text-primary);
+}
+
 .aff-pipeline-item {
   padding: 12px 14px;
 }

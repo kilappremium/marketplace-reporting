@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { yesterdayWib } from '../../../lib/affiliate-shopee/parse'
 import { formatDateId, formatRp } from '../../../lib/affiliate-shopee/format'
 import { FilterPill, FilterSegGroup, FilterToolbar, FilterToolbarRow } from '../../../components/dashboard/filter-toolbar'
+import { applySheetView, nextSort } from '../sheet-utils'
 
 const inputStyle = {
   width: '100%',
@@ -86,6 +87,7 @@ export default function TrackerForm({
   const [q, setQ] = useState('')
   const [status, setStatus] = useState(defaultStatus || (statusTabs ? statusTabs[0].id : ''))
   const [form, setForm] = useState({})
+  const [sort, setSort] = useState(null)
 
   const tableCols = reportColumns || columns
 
@@ -107,11 +109,10 @@ export default function TrackerForm({
 
   useEffect(() => { load() }, [endpoint, status, JSON.stringify(listQuery || {})])
 
-  const visible = useMemo(() => {
-    const needle = q.trim().toLowerCase()
-    if (!needle) return rows
-    return rows.filter((row) => tableCols.some((col) => String(row[col.key] ?? '').toLowerCase().includes(needle)))
-  }, [rows, q, tableCols])
+  const visible = useMemo(
+    () => applySheetView(rows, { q, columns: tableCols, sort }),
+    [rows, q, tableCols, sort],
+  )
 
   async function runPreview() {
     setError('')
@@ -239,52 +240,6 @@ export default function TrackerForm({
         </div>
       ) : null}
 
-      <h2 className="widget-title aff-section-title">Report</h2>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', margin: '0 0 12px' }}>
-        <input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Cari di tabel"
-          style={{ ...inputStyle, maxWidth: 240, padding: '8px 12px' }}
-        />
-      </div>
-
-      <div className="aff-sheet-scroller" style={{ marginBottom: 8 }}>
-        <table className="aff-sheet-table">
-          <thead>
-            <tr>
-              {tableCols.map((col) => (
-                <th key={col.key}>{col.label}</th>
-              ))}
-              {showClassify ? <th /> : null}
-            </tr>
-          </thead>
-          <tbody>
-            {visible.length ? visible.map((row) => (
-              <tr key={row.id}>
-                {tableCols.map((col) => (
-                  <td key={col.key}>{cellValue(col, row)}</td>
-                ))}
-                {showClassify ? (
-                  <td>
-                    <div style={{ display: 'flex', gap: 6 }}>
-                      <button type="button" style={ghostBtn} onClick={() => setVideoStatus(row, 'baru')}>Baru</button>
-                      <button type="button" style={ghostBtn} onClick={() => setVideoStatus(row, 'lama')}>Lama</button>
-                    </div>
-                  </td>
-                ) : null}
-              </tr>
-            )) : (
-              <tr>
-                <td colSpan={tableCols.length + (showClassify ? 1 : 0)} style={{ padding: 16, color: 'var(--text-muted)' }}>
-                  Belum ada data di report ini.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-
       <h2 className="widget-title aff-section-title">Input tracker</h2>
       <div style={{ display: 'flex', gap: 8, margin: '0 0 12px' }}>
         <button
@@ -388,6 +343,57 @@ export default function TrackerForm({
           </table>
         </div>
       ) : null}
+
+      <h2 className="widget-title aff-section-title">Report</h2>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', margin: '0 0 12px' }}>
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Cari di tabel"
+          style={{ ...inputStyle, maxWidth: 240, padding: '8px 12px' }}
+        />
+      </div>
+
+      <div className="aff-sheet-scroller" style={{ marginBottom: 8 }}>
+        <table className="aff-sheet-table">
+          <thead>
+            <tr>
+              {tableCols.map((col) => (
+                <th key={col.key}>
+                  <button type="button" className="aff-sort-btn" onClick={() => setSort((prev) => nextSort(prev, col))}>
+                    {col.label}
+                    {sort?.key === col.key ? (sort.dir === 'asc' ? ' ↑' : ' ↓') : ''}
+                  </button>
+                </th>
+              ))}
+              {showClassify ? <th /> : null}
+            </tr>
+          </thead>
+          <tbody>
+            {visible.length ? visible.map((row) => (
+              <tr key={row.id}>
+                {tableCols.map((col) => (
+                  <td key={col.key}>{cellValue(col, row)}</td>
+                ))}
+                {showClassify ? (
+                  <td>
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      <button type="button" style={ghostBtn} onClick={() => setVideoStatus(row, 'baru')}>Baru</button>
+                      <button type="button" style={ghostBtn} onClick={() => setVideoStatus(row, 'lama')}>Lama</button>
+                    </div>
+                  </td>
+                ) : null}
+              </tr>
+            )) : (
+              <tr>
+                <td colSpan={tableCols.length + (showClassify ? 1 : 0)} style={{ padding: 16, color: 'var(--text-muted)' }}>
+                  Belum ada data di report ini.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   )
 }

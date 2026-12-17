@@ -6,6 +6,8 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
+  LabelList,
   Legend,
   Line,
   LineChart,
@@ -28,7 +30,7 @@ import {
   formatChartAxis,
 } from '../../../components/dashboard/chart-card'
 import { DataTable, FilterPill, FilterSegGroup, FilterToolbar, FilterToolbarRow, KpiCard } from '../../../components/dashboard'
-import { formatCount, formatGrowth, formatPct, formatRoi, formatRp } from '../../../lib/affiliate-shopee/format'
+import { formatCount, formatGrowth, formatPct, formatRoi, formatRp, momGrowth, toKpiGrowth } from '../../../lib/affiliate-shopee/format'
 
 const PERIODS = [
   { id: 'all', label: 'Semua data' },
@@ -36,6 +38,14 @@ const PERIODS = [
   { id: 'last_week', label: 'Minggu lalu' },
   { id: 'this_month', label: 'Bulan ini' },
   { id: 'last_month', label: 'Bulan lalu' },
+]
+
+const CHART_CAT = [
+  'var(--chart-cat-1)',
+  'var(--chart-cat-2)',
+  'var(--chart-cat-3)',
+  'var(--chart-cat-4)',
+  'var(--chart-cat-5)',
 ]
 
 function Spark({ values }) {
@@ -50,7 +60,7 @@ function Spark({ values }) {
   }).join(' ')
   return (
     <svg className="aff-spark" width="64" height="22" aria-hidden="true">
-      <polyline fill="none" stroke="currentColor" strokeWidth="1.5" points={pts} />
+      <polyline fill="none" stroke="var(--chart-cat-2)" strokeWidth="1.5" points={pts} />
     </svg>
   )
 }
@@ -70,6 +80,11 @@ function CompletenessCard({ item }) {
       <p className="aff-pipe-label">{item.empty_this_week} hari kosong minggu ini</p>
     </Link>
   )
+}
+
+function kpiGrowth(period, ratio, series, key) {
+  if (period === 'all') return momGrowth(series, key) ?? toKpiGrowth(ratio)
+  return toKpiGrowth(ratio)
 }
 
 export default function OverviewPage() {
@@ -94,6 +109,7 @@ export default function OverviewPage() {
   const kpi = data?.kpi || {}
   const spark = data?.spark || []
   const completeness = data?.completeness || data?.integrity?.completeness
+  const socialDaily = data?.series?.social_daily || []
 
   const trend = useMemo(() => {
     const prev = data?.series?.daily_prev || []
@@ -104,6 +120,9 @@ export default function OverviewPage() {
       prev: Number(prev[index]?.gmv) || 0,
     }))
   }, [data])
+
+  const hasPrev = trend.some((row) => row.prev)
+  const useBars = trend.length > 0 && trend.length <= 8
 
   const videoBars = useMemo(() => {
     const byPeriod = {}
@@ -117,12 +136,13 @@ export default function OverviewPage() {
   }, [data])
 
   const funnelBars = [
-    { name: 'Reach', value: data?.funnel?.reach || 0 },
-    { name: 'Dealing', value: data?.funnel?.dealing || 0 },
-    { name: 'Sample', value: data?.funnel?.sample_sent || 0 },
-    { name: 'Posted', value: data?.funnel?.posted || 0 },
-    { name: 'Video sales', value: data?.funnel?.video_sales || 0 },
+    { name: 'Reach Q3-Q4', value: kpi.reach_q3_n || 0 },
+    { name: 'ESA', value: kpi.esa_n || 0 },
+    { name: 'Dealing', value: kpi.deal_n || 0 },
+    { name: 'Sample ESA', value: kpi.sample_n || 0 },
+    { name: 'LINK Q3-Q4', value: kpi.post_n || 0 },
   ]
+  const funnelMax = Math.max(...funnelBars.map((row) => row.value), 1)
 
   return (
     <>
@@ -146,38 +166,118 @@ export default function OverviewPage() {
       {error ? <p style={{ color: 'var(--status-negative)' }}>{error}</p> : null}
 
       <div className="kpi-grid-4 aff-tracker-kpis">
-        <KpiCard label="GMV media sosial" value={kpi.social_gmv ? formatRp(kpi.social_gmv) : '—'} growth={data?.growth?.social_gmv} href="/affiliate-shopee/dashboard" sub={<Spark values={spark} />} />
-        <KpiCard label="View media sosial" value={kpi.social_view ? formatCount(kpi.social_view) : '—'} growth={data?.growth?.social_view} href="/affiliate-shopee/dashboard" />
-        <KpiCard label="Terjual sosmed" value={kpi.social_terjual ? formatCount(kpi.social_terjual) : '—'} href="/affiliate-shopee/dashboard" />
+        <KpiCard
+          label="GMV media sosial"
+          value={kpi.social_gmv ? formatRp(kpi.social_gmv) : '—'}
+          growth={kpiGrowth(period, data?.growth?.social_gmv, socialDaily, 'gmv')}
+          href="/affiliate-shopee/dashboard"
+          sub={<Spark values={spark} />}
+        />
+        <KpiCard
+          label="View media sosial"
+          value={kpi.social_view ? formatCount(kpi.social_view) : '—'}
+          growth={kpiGrowth(period, data?.growth?.social_view, socialDaily, 'view')}
+          href="/affiliate-shopee/dashboard"
+        />
+        <KpiCard
+          label="Terjual sosmed"
+          value={kpi.social_terjual ? formatCount(kpi.social_terjual) : '—'}
+          growth={toKpiGrowth(data?.growth?.social_terjual)}
+          href="/affiliate-shopee/dashboard"
+        />
         <KpiCard label="Konten dashboard" value={kpi.social_n ? formatCount(kpi.social_n) : '—'} href="/affiliate-shopee/dashboard" />
-        <KpiCard label="Reach out" value={kpi.reach_n ? formatCount(kpi.reach_n) : '—'} href="/affiliate-shopee/pipeline/reach-out" />
-        <KpiCard label="Dealing" value={kpi.deal_n ? formatCount(kpi.deal_n) : '—'} href="/affiliate-shopee/pipeline/dealing" />
-        <KpiCard label="Posting" value={kpi.post_n ? formatCount(kpi.post_n) : '—'} href="/affiliate-shopee/pipeline/posting" />
+        <KpiCard
+          label="Reach Q3-Q4"
+          value={kpi.reach_q3_n ? formatCount(kpi.reach_q3_n) : '—'}
+          growth={toKpiGrowth(data?.growth?.reach_n)}
+          href="/affiliate-shopee/pipeline/reach-out"
+        />
+        <KpiCard
+          label="ESA"
+          value={kpi.esa_n ? formatCount(kpi.esa_n) : '—'}
+          growth={toKpiGrowth(data?.growth?.esa_n)}
+          href="/affiliate-shopee/pipeline/reach-out"
+        />
+        <KpiCard
+          label="(ESA) Sample"
+          value={kpi.sample_n ? formatCount(kpi.sample_n) : '—'}
+          growth={toKpiGrowth(data?.growth?.sample_n)}
+          href="/affiliate-shopee/pipeline/sample-order"
+          sub={kpi.sample_n ? `HPP ${formatRp(kpi.sample_hpp)} · ongkir ${formatRp(kpi.sample_ongkir)}` : null}
+        />
+        <KpiCard
+          label="Dealing"
+          value={kpi.deal_n ? formatCount(kpi.deal_n) : '—'}
+          growth={toKpiGrowth(data?.growth?.deal_n)}
+          href="/affiliate-shopee/pipeline/dealing"
+        />
+        <KpiCard
+          label="LINK Q3-Q4"
+          value={kpi.post_n ? formatCount(kpi.post_n) : '—'}
+          growth={toKpiGrowth(data?.growth?.post_n)}
+          href="/affiliate-shopee/pipeline/posting"
+        />
         <KpiCard label="Video" value={kpi.video_n ? formatCount(kpi.video_n) : '—'} href="/affiliate-shopee/video-lama" />
+        <KpiCard label="Paid GMV" value={kpi.paid_gmv ? formatRp(kpi.paid_gmv) : '—'} href="/affiliate-shopee/paid/performa" />
+        <KpiCard label="MCN" value={kpi.mcn_n ? formatCount(kpi.mcn_n) : '—'} href="/affiliate-shopee/partner" />
       </div>
+      {loading ? <p className="aff-empty">Memuat overview…</p> : null}
 
       <div className="aff-split-8-4">
-        <ChartCard title="Tren GMV media sosial" subtitle="Dari tracker Dashboard · garis putus-putus = periode lalu" empty={!trend.length} emptyLabel={emptyLabel('input Dashboard media sosial')} minHeight={280}>
+        <ChartCard
+          title="Tren GMV media sosial"
+          subtitle={hasPrev ? 'Dari tracker Dashboard · batang kedua = periode lalu' : 'Dari tracker Dashboard · agregat bulanan spreadsheet'}
+          empty={!trend.length}
+          emptyLabel={emptyLabel('input Dashboard media sosial')}
+          minHeight={280}
+        >
           <ResponsiveContainer width="100%" height={280}>
-            <LineChart data={trend} margin={CHART_MARGIN}>
-              <CartesianGrid {...CHART_GRID} />
-              <XAxis dataKey="label" tick={CHART_TICK} {...CHART_AXIS} />
-              <YAxis tickFormatter={formatChartAxis} tick={CHART_TICK} {...CHART_AXIS} width={56} />
-              <Tooltip {...CHART_TOOLTIP_PROPS} cursor={CHART_LINE_CURSOR} formatter={(value) => formatRp(value)} />
-              <Legend {...CHART_LEGEND_PROPS} />
-              <Line {...chartLineProps(0)} dataKey="gmv" name="GMV" stroke="var(--chart-brand)" />
-              <Line {...chartLineProps(1)} dataKey="prev" name="Periode lalu" stroke="var(--text-muted)" strokeDasharray="4 4" />
-            </LineChart>
+            {useBars ? (
+              <BarChart data={trend} margin={CHART_MARGIN}>
+                <CartesianGrid {...CHART_GRID} />
+                <XAxis dataKey="label" tick={CHART_TICK} {...CHART_AXIS} />
+                <YAxis tickFormatter={formatChartAxis} tick={CHART_TICK} {...CHART_AXIS} width={56} />
+                <Tooltip {...CHART_TOOLTIP_PROPS} formatter={(value) => formatRp(value)} />
+                <Legend {...CHART_LEGEND_PROPS} />
+                <Bar {...chartBarProps(0)} dataKey="gmv" name="GMV" fill="var(--chart-cat-2)" />
+                {hasPrev ? (
+                  <Bar {...chartBarProps(1)} dataKey="prev" name="Periode lalu" fill="var(--chart-cat-4)" />
+                ) : null}
+              </BarChart>
+            ) : (
+              <LineChart data={trend} margin={CHART_MARGIN}>
+                <CartesianGrid {...CHART_GRID} />
+                <XAxis dataKey="label" tick={CHART_TICK} {...CHART_AXIS} />
+                <YAxis tickFormatter={formatChartAxis} tick={CHART_TICK} {...CHART_AXIS} width={56} />
+                <Tooltip {...CHART_TOOLTIP_PROPS} cursor={CHART_LINE_CURSOR} formatter={(value) => formatRp(value)} />
+                <Legend {...CHART_LEGEND_PROPS} />
+                <Line {...chartLineProps(0)} dataKey="gmv" name="GMV" stroke="var(--chart-cat-2)" />
+                {hasPrev ? (
+                  <Line {...chartLineProps(1)} dataKey="prev" name="Periode lalu" stroke="var(--chart-cat-4)" strokeDasharray="4 4" />
+                ) : null}
+              </LineChart>
+            )}
           </ResponsiveContainer>
         </ChartCard>
         <ChartCard title="Funnel creator" empty={funnelBars.every((row) => !row.value)} emptyLabel="Belum ada data pipeline." minHeight={280}>
           <ResponsiveContainer width="100%" height={280}>
-            <BarChart data={funnelBars} layout="vertical" margin={CHART_MARGIN}>
+            <BarChart data={funnelBars} layout="vertical" margin={{ ...CHART_MARGIN, right: 48 }}>
               <CartesianGrid {...CHART_GRID} />
-              <XAxis type="number" tickFormatter={formatChartAxis} tick={CHART_TICK} {...CHART_AXIS} />
-              <YAxis type="category" dataKey="name" tick={CHART_TICK} {...CHART_AXIS} width={88} />
-              <Tooltip {...CHART_TOOLTIP_PROPS} />
-              <Bar {...chartBarProps(0)} dataKey="value" name="Jumlah" fill="var(--chart-brand)" />
+              <XAxis type="number" tickFormatter={formatChartAxis} tick={CHART_TICK} {...CHART_AXIS} domain={[0, funnelMax]} />
+              <YAxis type="category" dataKey="name" tick={CHART_TICK} {...CHART_AXIS} width={96} />
+              <Tooltip
+                {...CHART_TOOLTIP_PROPS}
+                formatter={(value, name, item) => [
+                  `${formatCount(value)} · ${((Number(value) / funnelMax) * 100).toFixed(1)}% skala`,
+                  item?.payload?.name || name,
+                ]}
+              />
+              <Bar {...chartBarProps(0)} dataKey="value" name="Jumlah" radius={[0, 8, 8, 0]}>
+                {funnelBars.map((row, index) => (
+                  <Cell key={row.name} fill={CHART_CAT[index % CHART_CAT.length]} />
+                ))}
+                <LabelList dataKey="value" position="right" formatter={formatCount} fill="var(--text-secondary)" fontSize={11} />
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
@@ -192,9 +292,9 @@ export default function OverviewPage() {
               <YAxis tickFormatter={formatChartAxis} tick={CHART_TICK} {...CHART_AXIS} width={56} />
               <Tooltip {...CHART_TOOLTIP_PROPS} formatter={(value) => formatRp(value)} />
               <Legend {...CHART_LEGEND_PROPS} />
-              <Bar {...chartBarProps(0)} dataKey="baru" name="Baru" stackId="v" fill="var(--chart-brand)" />
-              <Bar {...chartBarProps(1)} dataKey="lama" name="Lama" stackId="v" fill="var(--text-muted)" />
-              <Bar {...chartBarProps(2)} dataKey="none" name="Belum diklasifikasi" stackId="v" fill="var(--status-warning, #EEB146)" />
+              <Bar {...chartBarProps(0)} dataKey="baru" name="Baru" stackId="v" fill="var(--chart-cat-2)" />
+              <Bar {...chartBarProps(1)} dataKey="lama" name="Lama" stackId="v" fill="var(--chart-cat-1)" />
+              <Bar {...chartBarProps(2)} dataKey="none" name="Belum diklasifikasi" stackId="v" fill="var(--chart-cat-5)" />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
@@ -206,8 +306,8 @@ export default function OverviewPage() {
               <YAxis tickFormatter={formatChartAxis} tick={CHART_TICK} {...CHART_AXIS} width={56} />
               <Tooltip {...CHART_TOOLTIP_PROPS} formatter={(value, name) => (name === 'view' ? formatCount(value) : formatRp(value))} />
               <Legend {...CHART_LEGEND_PROPS} />
-              <Bar {...chartBarProps(0)} dataKey="view" name="View" fill="var(--text-muted)" />
-              <Bar {...chartBarProps(1)} dataKey="gmv" name="GMV" fill="var(--chart-brand)" />
+              <Bar {...chartBarProps(0)} dataKey="view" name="View" fill="var(--chart-cat-4)" />
+              <Bar {...chartBarProps(1)} dataKey="gmv" name="GMV" fill="var(--chart-cat-2)" />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
@@ -276,14 +376,16 @@ export default function OverviewPage() {
 
       <section className="ds-table-card" style={{ marginTop: 12 }}>
         <header className="ds-table-head"><h2 className="widget-title">Pipeline & biaya periode ini</h2></header>
-        <div className="aff-pipeline-strip">
+        <div className="aff-pipeline-strip is-wide">
           {[
-            ['Reach out', formatCount(data?.pipeline?.reach)],
+            ['Reach Q3-Q4', formatCount(data?.pipeline?.reach_q3)],
+            ['ESA', formatCount(data?.pipeline?.esa)],
+            ['(ESA) Sample', formatCount(data?.pipeline?.sample_sent)],
             ['Dealing', formatCount(data?.pipeline?.dealing)],
-            ['Sample', formatCount(data?.pipeline?.sample_sent)],
-            ['Posting', formatCount(data?.pipeline?.done_post)],
-            ['Komisi', formatRp(data?.biaya_mix?.komisi)],
-            ['Sample cost', formatRp(data?.biaya_mix?.sample)],
+            ['LINK Q3-Q4', formatCount(data?.pipeline?.done_post)],
+            ['Paid GMV', formatRp(data?.pipeline?.paid_gmv)],
+            ['Spending', formatRp(data?.pipeline?.spending)],
+            ['MCN', formatCount(data?.pipeline?.mcn)],
           ].map(([label, value]) => (
             <article key={label} className="widget-card aff-pipeline-item">
               <p className="aff-pipe-label">{label}</p>

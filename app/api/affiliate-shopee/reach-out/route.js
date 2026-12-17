@@ -43,7 +43,7 @@ export async function POST(request) {
         tanggal: row.tanggal || todayWib(),
         username: row.username,
         kategori: row.kategori,
-        program: row.program,
+        program: row.program || body.program,
         kontak: row.kontak,
         alamat: row.alamat,
         user: actorOf(user),

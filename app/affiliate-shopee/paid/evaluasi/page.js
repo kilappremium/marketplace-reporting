@@ -4,13 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import SubNav from '../../SubNav'
 import { DataTable } from '../../../../components/dashboard'
 import { formatPct, formatRp, formatRoi } from '../../../../lib/affiliate-shopee/format'
-
-const ITEMS = [
-  { href: '/affiliate-shopee/paid/deal', label: 'Deal' },
-  { href: '/affiliate-shopee/paid/performa', label: 'Performa' },
-  { href: '/affiliate-shopee/paid/evaluasi', label: 'Evaluasi' },
-  { href: '/affiliate-shopee/paid/spending', label: 'Spending' },
-]
+import { PAID_TABS } from '../../../../lib/affiliate-shopee/sheet-tabs'
 
 const EMPTY = {
   username: '',
@@ -107,7 +101,7 @@ export default function EvaluasiPage() {
 
   return (
     <>
-      <SubNav items={ITEMS} />
+      <SubNav items={PAID_TABS} />
       <h1 className="text-page-title">Evaluasi paid</h1>
       <p style={{ color: 'var(--text-muted)', fontSize: 13, marginTop: 0 }}>
         Default lulus: GMV ≥ Rp 4.000.000, productive ≥ 60%, stability ≥ 60%. Pembagi 0 dihitung 0, bukan error.

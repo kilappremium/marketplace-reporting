@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { FilterPill, FilterSegGroup } from '../../../components/dashboard/filter-toolbar'
 import { formatDateId } from '../../../lib/affiliate-shopee/format'
 import { SUSI_STATUS_TONE } from '../../../lib/susi/constants'
+import { applySheetView, nextSort } from '../sheet-utils'
 
 const TYPES = [
   { id: 'mcn', label: 'MCN' },
@@ -71,6 +72,17 @@ function Cell({ column, row }) {
   return value || '—'
 }
 
+const inputStyle = {
+  width: '100%',
+  padding: '9px 12px',
+  borderRadius: 8,
+  border: '1px solid var(--border-default)',
+  fontSize: 13,
+  color: 'var(--text-primary)',
+  background: 'var(--bg-surface)',
+  boxSizing: 'border-box',
+}
+
 function PartnerBoard() {
   const router = useRouter()
   const params = useSearchParams()
@@ -79,9 +91,13 @@ function PartnerBoard() {
   const [totals, setTotals] = useState({ mcn: 0, clipper: 0 })
   const [q, setQ] = useState('')
   const [status, setStatus] = useState('')
+  const [sort, setSort] = useState(null)
   const [error, setError] = useState('')
+  const [notif, setNotif] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [form, setForm] = useState({})
 
-  useEffect(() => {
+  function load() {
     fetch('/api/affiliate-shopee/partners', { cache: 'no-store' })
       .then((res) => res.json())
       .then((json) => {
@@ -90,11 +106,14 @@ function PartnerBoard() {
         setTotals(json.totals || { mcn: 0, clipper: 0 })
       })
       .catch((err) => setError(err.message))
-  }, [])
+  }
+
+  useEffect(() => { load() }, [])
 
   function setTipe(next) {
     setStatus('')
     setQ('')
+    setSort(null)
     router.replace(`/affiliate-shopee/partner?tipe=${next}`)
   }
 
@@ -107,16 +126,35 @@ function PartnerBoard() {
     }
     return next
   }, [typed])
-  const filtered = useMemo(() => {
-    const needle = q.trim().toLowerCase()
-    return typed.filter((row) => {
-      if (status && String(row.progress || '') !== status) return false
-      if (!needle) return true
-      return [row.nama, row.pic, row.notes, row.sku, row.platform]
-        .some((value) => String(value || '').toLowerCase().includes(needle))
-    })
-  }, [typed, q, status])
+  const filtered = useMemo(() => applySheetView(typed, {
+    q,
+    columns: COLUMNS[tipe],
+    filters: status ? { progress: status } : {},
+    sort,
+  }), [typed, q, status, sort, tipe])
   const columns = COLUMNS[tipe]
+
+  async function save(event) {
+    event.preventDefault()
+    setSaving(true)
+    setError('')
+    setNotif('')
+    try {
+      const res = await fetch('/api/affiliate-shopee/partners', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tipe, ...form }),
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || 'Gagal simpan.')
+      setForm({})
+      setNotif('Partner tersimpan.')
+      load()
+    } catch (err) {
+      setError(err.message)
+    }
+    setSaving(false)
+  }
 
   return (
     <>
@@ -126,7 +164,7 @@ function PartnerBoard() {
             {tipe === 'clipper' ? 'Clipper' : 'MCN'}
           </h1>
           <p style={{ margin: 0, fontSize: 13, color: 'var(--accent-primary)' }}>
-            {totals.mcn} MCN · {totals.clipper} Clipper · sama dengan spreadsheet 17 Des
+            {totals.mcn} MCN · {totals.clipper} Clipper · sesuai sheet MCN spreadsheet
           </p>
         </div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -138,6 +176,35 @@ function PartnerBoard() {
         </div>
       </div>
       {error ? <p style={{ color: 'var(--status-negative)' }}>{error}</p> : null}
+      {notif ? <p style={{ color: 'var(--status-positive)', fontSize: 13 }}>{notif}</p> : null}
+
+      <h2 className="widget-title aff-section-title" style={{ marginTop: 0 }}>Input tracker</h2>
+      <form onSubmit={save} className="glass-box aff-tracker-form">
+        <div className="aff-tracker-grid">
+          {[
+            ['nama', tipe === 'clipper' ? 'Agensi / Komunitas' : 'Nama MCN'],
+            ['progress', 'Status'],
+            ['platform', 'Platform'],
+            ['pic', 'PIC'],
+            ['notes', 'Notes'],
+          ].map(([key, label]) => (
+            <label key={key} style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>
+              {label}
+              <input
+                value={form[key] || ''}
+                onChange={(event) => setForm((prev) => ({ ...prev, [key]: event.target.value }))}
+                required={key === 'nama'}
+                style={{ ...inputStyle, marginTop: 5 }}
+              />
+            </label>
+          ))}
+        </div>
+        <button type="submit" className="filter-toolbar-cta" disabled={saving} style={{ marginTop: 14 }}>
+          {saving ? 'Menyimpan…' : 'Simpan'}
+        </button>
+      </form>
+
+      <h2 className="widget-title aff-section-title">Report</h2>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 16 }}>
         <FilterSegGroup id="aff-partner-type" label="Tipe partner">
           {TYPES.map((item) => (
@@ -182,7 +249,14 @@ function PartnerBoard() {
         <table className="aff-sheet-table">
           <thead>
             <tr>
-              {columns.map((column) => <th key={column.key}>{column.label}</th>)}
+              {columns.map((column) => (
+                <th key={column.key}>
+                  <button type="button" className="aff-sort-btn" onClick={() => setSort((prev) => nextSort(prev, column))}>
+                    {column.label}
+                    {sort?.key === column.key ? (sort.dir === 'asc' ? ' ↑' : ' ↓') : ''}
+                  </button>
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
