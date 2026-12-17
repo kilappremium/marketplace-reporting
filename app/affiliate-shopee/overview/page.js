@@ -30,15 +30,18 @@ import {
   formatChartAxis,
 } from '../../../components/dashboard/chart-card'
 import { DataTable, FilterPill, FilterSegGroup, FilterToolbar, FilterToolbarRow, KpiCard } from '../../../components/dashboard'
-import { formatCount, formatGrowth, formatPct, formatRoi, formatRp, momGrowth, toKpiGrowth } from '../../../lib/affiliate-shopee/format'
+import { DateField } from '../../../components/penjualan/chrome'
+import { formatCount, formatGrowth, formatPct, formatRoi, formatRp, toKpiGrowth } from '../../../lib/affiliate-shopee/format'
+import { addDays, startOfMonth } from '../../../lib/affiliate-shopee/period'
+import {
+  clampDateRange,
+  readDashboardDates,
+  readDashboardDatesFromUrl,
+  writeDashboardDates,
+} from '../../../lib/dashboard/dateFilter'
+import { todayWib } from '../../../lib/affiliate-shopee/parse'
 
-const PERIODS = [
-  { id: 'all', label: 'Semua data' },
-  { id: 'this_week', label: 'Minggu ini' },
-  { id: 'last_week', label: 'Minggu lalu' },
-  { id: 'this_month', label: 'Bulan ini' },
-  { id: 'last_month', label: 'Bulan lalu' },
-]
+const DATA_START = '2026-08-01'
 
 const CHART_CAT = [
   'var(--chart-cat-1)',
@@ -48,25 +51,16 @@ const CHART_CAT = [
   'var(--chart-cat-5)',
 ]
 
-function Spark({ values }) {
-  if (!values?.length) return null
-  const max = Math.max(...values, 1)
-  const min = Math.min(...values, 0)
-  const span = max - min || 1
-  const pts = values.map((value, index) => {
-    const x = (index / Math.max(values.length - 1, 1)) * 64
-    const y = 20 - ((value - min) / span) * 18
-    return `${x},${y}`
-  }).join(' ')
-  return (
-    <svg className="aff-spark" width="64" height="22" aria-hidden="true">
-      <polyline fill="none" stroke="var(--chart-cat-2)" strokeWidth="1.5" points={pts} />
-    </svg>
-  )
-}
-
 function emptyLabel(kind) {
   return `Belum ada ${kind} untuk periode ini → Input sekarang`
+}
+
+function dayCount(from, to) {
+  if (!from || !to) return undefined
+  const start = new Date(`${from}T12:00:00+07:00`)
+  const end = new Date(`${to}T12:00:00+07:00`)
+  const n = Math.round((end - start) / 86400000) + 1
+  return n > 0 ? n : undefined
 }
 
 function CompletenessCard({ item }) {
@@ -82,21 +76,38 @@ function CompletenessCard({ item }) {
   )
 }
 
-function kpiGrowth(period, ratio, series, key) {
-  if (period === 'all') return momGrowth(series, key) ?? toKpiGrowth(ratio)
-  return toKpiGrowth(ratio)
-}
-
 export default function OverviewPage() {
-  const [period, setPeriod] = useState('all')
+  const today = todayWib()
+  const [from, setFrom] = useState(DATA_START)
+  const [to, setTo] = useState(today)
+  const [ready, setReady] = useState(false)
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    const stored = readDashboardDatesFromUrl() || readDashboardDates()
+    const range = stored || clampDateRange(DATA_START, today)
+    if (range) {
+      setFrom(range.start)
+      setTo(range.end)
+    }
+    setReady(true)
+  }, [today])
+
+  function commitRange(start, end) {
+    const range = clampDateRange(start, end, today)
+    if (!range) return
+    setFrom(range.start)
+    setTo(range.end)
+    writeDashboardDates(range.start, range.end)
+  }
+
+  useEffect(() => {
+    if (!ready) return
     setLoading(true)
     setError('')
-    fetch(`/api/affiliate-shopee/overview?period=${period}`, { cache: 'no-store' })
+    fetch(`/api/affiliate-shopee/overview?from=${from}&to=${to}`, { cache: 'no-store' })
       .then((res) => res.json())
       .then((json) => {
         if (json.error) throw new Error(json.error)
@@ -104,12 +115,19 @@ export default function OverviewPage() {
       })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false))
-  }, [period])
+  }, [ready, from, to])
 
   const kpi = data?.kpi || {}
-  const spark = data?.spark || []
   const completeness = data?.completeness || data?.integrity?.completeness
-  const socialDaily = data?.series?.social_daily || []
+  const days = dayCount(from, to)
+  const monthStart = startOfMonth(today)
+  const presets = [
+    { id: 'today', label: 'Hari ini', start: today, end: today },
+    { id: 'yesterday', label: 'Kemarin', start: addDays(today, -1), end: addDays(today, -1) },
+    { id: 'week', label: '7 hari', start: addDays(today, -6), end: today },
+    { id: 'month', label: 'Bulan ini', start: monthStart, end: today },
+    { id: 'all', label: 'Semua', start: DATA_START, end: today },
+  ]
 
   const trend = useMemo(() => {
     const prev = data?.series?.daily_prev || []
@@ -154,69 +172,60 @@ export default function OverviewPage() {
               Report dari tracker spreadsheet. Metrik AMS toko ada di Affiliate Report › Shopee.
             </p>
           </div>
-          <FilterSegGroup id="aff-ov-period" label="Periode">
-            {PERIODS.map((item) => (
-              <FilterPill key={item.id} active={period === item.id} onClick={() => setPeriod(item.id)}>
-                {item.label}
-              </FilterPill>
-            ))}
-          </FilterSegGroup>
+          <div className="filter-toolbar-zone">
+            <DateField
+              id="aff-ov-start"
+              label="Dari"
+              value={from}
+              min="2026-01-01"
+              max={today}
+              aria-label="Tanggal mulai"
+              onChange={(e) => {
+                const next = e.target.value
+                if (!next) return
+                commitRange(next, to)
+              }}
+            />
+            <span className="filter-date-dash" aria-hidden="true">—</span>
+            <DateField
+              id="aff-ov-end"
+              label="Sampai"
+              value={to}
+              min="2026-01-01"
+              max={today}
+              aria-label="Tanggal akhir"
+              onChange={(e) => {
+                const next = e.target.value
+                if (!next) return
+                commitRange(from, next)
+              }}
+            />
+            <FilterSegGroup id="aff-ov-dates" label="Preset periode">
+              {presets.map((preset) => (
+                <FilterPill
+                  key={preset.id}
+                  active={from === preset.start && to === preset.end}
+                  onClick={() => commitRange(preset.start, preset.end)}
+                >
+                  {preset.label}
+                </FilterPill>
+              ))}
+            </FilterSegGroup>
+          </div>
         </FilterToolbarRow>
       </FilterToolbar>
       {error ? <p style={{ color: 'var(--status-negative)' }}>{error}</p> : null}
 
       <div className="kpi-grid-4 aff-tracker-kpis">
-        <KpiCard
-          label="GMV media sosial"
-          value={kpi.social_gmv ? formatRp(kpi.social_gmv) : '—'}
-          growth={kpiGrowth(period, data?.growth?.social_gmv, socialDaily, 'gmv')}
-          href="/affiliate-shopee/dashboard"
-          sub={<Spark values={spark} />}
-        />
-        <KpiCard
-          label="View media sosial"
-          value={kpi.social_view ? formatCount(kpi.social_view) : '—'}
-          growth={kpiGrowth(period, data?.growth?.social_view, socialDaily, 'view')}
-          href="/affiliate-shopee/dashboard"
-        />
-        <KpiCard
-          label="Terjual sosmed"
-          value={kpi.social_terjual ? formatCount(kpi.social_terjual) : '—'}
-          growth={toKpiGrowth(data?.growth?.social_terjual)}
-          href="/affiliate-shopee/dashboard"
-        />
+        <KpiCard label="GMV media sosial" value={kpi.social_gmv ? formatRp(kpi.social_gmv) : '—'} growth={toKpiGrowth(data?.growth?.social_gmv)} days={days} href="/affiliate-shopee/dashboard" />
+        <KpiCard label="View media sosial" value={kpi.social_view ? formatCount(kpi.social_view) : '—'} growth={toKpiGrowth(data?.growth?.social_view)} days={days} href="/affiliate-shopee/dashboard" />
+        <KpiCard label="Terjual sosmed" value={kpi.social_terjual ? formatCount(kpi.social_terjual) : '—'} growth={toKpiGrowth(data?.growth?.social_terjual)} days={days} href="/affiliate-shopee/dashboard" />
         <KpiCard label="Konten dashboard" value={kpi.social_n ? formatCount(kpi.social_n) : '—'} href="/affiliate-shopee/dashboard" />
-        <KpiCard
-          label="Reach Q3-Q4"
-          value={kpi.reach_q3_n ? formatCount(kpi.reach_q3_n) : '—'}
-          growth={toKpiGrowth(data?.growth?.reach_n)}
-          href="/affiliate-shopee/pipeline/reach-out"
-        />
-        <KpiCard
-          label="ESA"
-          value={kpi.esa_n ? formatCount(kpi.esa_n) : '—'}
-          growth={toKpiGrowth(data?.growth?.esa_n)}
-          href="/affiliate-shopee/pipeline/reach-out"
-        />
-        <KpiCard
-          label="(ESA) Sample"
-          value={kpi.sample_n ? formatCount(kpi.sample_n) : '—'}
-          growth={toKpiGrowth(data?.growth?.sample_n)}
-          href="/affiliate-shopee/pipeline/sample-order"
-          sub={kpi.sample_n ? `HPP ${formatRp(kpi.sample_hpp)} · ongkir ${formatRp(kpi.sample_ongkir)}` : null}
-        />
-        <KpiCard
-          label="Dealing"
-          value={kpi.deal_n ? formatCount(kpi.deal_n) : '—'}
-          growth={toKpiGrowth(data?.growth?.deal_n)}
-          href="/affiliate-shopee/pipeline/dealing"
-        />
-        <KpiCard
-          label="LINK Q3-Q4"
-          value={kpi.post_n ? formatCount(kpi.post_n) : '—'}
-          growth={toKpiGrowth(data?.growth?.post_n)}
-          href="/affiliate-shopee/pipeline/posting"
-        />
+        <KpiCard label="Reach Q3-Q4" value={kpi.reach_q3_n ? formatCount(kpi.reach_q3_n) : '—'} growth={toKpiGrowth(data?.growth?.reach_n)} days={days} href="/affiliate-shopee/pipeline/reach-out" />
+        <KpiCard label="ESA" value={kpi.esa_n ? formatCount(kpi.esa_n) : '—'} growth={toKpiGrowth(data?.growth?.esa_n)} days={days} href="/affiliate-shopee/pipeline/reach-out" />
+        <KpiCard label="(ESA) Sample" value={kpi.sample_n ? formatCount(kpi.sample_n) : '—'} growth={toKpiGrowth(data?.growth?.sample_n)} days={days} href="/affiliate-shopee/pipeline/sample-order" />
+        <KpiCard label="Dealing" value={kpi.deal_n ? formatCount(kpi.deal_n) : '—'} growth={toKpiGrowth(data?.growth?.deal_n)} days={days} href="/affiliate-shopee/pipeline/dealing" />
+        <KpiCard label="LINK Q3-Q4" value={kpi.post_n ? formatCount(kpi.post_n) : '—'} growth={toKpiGrowth(data?.growth?.post_n)} days={days} href="/affiliate-shopee/pipeline/posting" />
         <KpiCard label="Video" value={kpi.video_n ? formatCount(kpi.video_n) : '—'} href="/affiliate-shopee/video-lama" />
         <KpiCard label="Paid GMV" value={kpi.paid_gmv ? formatRp(kpi.paid_gmv) : '—'} href="/affiliate-shopee/paid/performa" />
         <KpiCard label="MCN" value={kpi.mcn_n ? formatCount(kpi.mcn_n) : '—'} href="/affiliate-shopee/partner" />

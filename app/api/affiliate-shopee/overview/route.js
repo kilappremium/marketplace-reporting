@@ -1,5 +1,5 @@
 import { requireAffiliateUser } from '../../../../lib/affiliate-shopee/access'
-import { periodRange } from '../../../../lib/affiliate-shopee/period'
+import { equalLengthPrev, periodRange } from '../../../../lib/affiliate-shopee/period'
 import { overview } from '../../../../lib/affiliate-shopee/store'
 
 export const dynamic = 'force-dynamic'
@@ -12,7 +12,7 @@ export async function GET(request) {
     const customFrom = searchParams.get('from')
     const customTo = searchParams.get('to')
     const range = customFrom && customTo
-      ? { from: customFrom, to: customTo, prevFrom: null, prevTo: null }
+      ? { from: customFrom, to: customTo, ...equalLengthPrev(customFrom, customTo) }
       : periodRange(kind)
     const data = await overview(range)
     return Response.json(data, { headers: { 'Cache-Control': 'no-store' } })
