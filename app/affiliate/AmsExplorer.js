@@ -4,7 +4,7 @@ import AmsAiPanel from './AmsAiPanel'
 import { reportAnalysisFormat } from '../../lib/ai/reportFormat'
 import AmsNav from './AmsNav'
 import ContentDetailModal from './ContentDetailModal'
-import { cachedFetchJson, peekQuery } from '../../lib/clientQueryCache'
+import { cachedFetchJson, invalidateQueries, peekQuery } from '../../lib/clientQueryCache'
 import { shopeeVideoWatchUrl } from '../../lib/shopeeVideo'
 import { useAmsFilters } from './useAmsFilters'
 import { KpiStage } from '../../components/ui'
@@ -770,6 +770,47 @@ export default function AmsExplorer({ type }) {
     if (fileRef.current) fileRef.current.value = ''
   }
 
+  function importMonth() {
+    if (period === 'month' && customStart) return customStart.slice(0, 7)
+    return String(data?.last_report_date || data?.dateStart || '').slice(0, 7)
+  }
+
+  async function importAffiliates({ file, paste } = {}) {
+    const month = importMonth()
+    if (!month) {
+      setImportMsg('Pilih periode bulan dulu.')
+      return
+    }
+    if (!file && !String(paste || '').trim()) {
+      setImportMsg('Tempel tabel AMS atau pilih file Excel.')
+      return
+    }
+    setUploading(true)
+    setImportMsg('')
+    setError('')
+    try {
+      const body = new FormData()
+      body.append('month', month)
+      body.append('orderType', orderType)
+      if (file) body.append('file', file)
+      if (paste) body.append('paste', paste)
+      const res = await fetch('/api/shopee-ams-list', { method: 'POST', body })
+      const json = await res.json()
+      if (json.error) throw new Error(json.error)
+      setImportMsg(json.summary || `Masuk ${json.imported} kreator.`)
+      setPasteText('')
+      invalidateQueries('fetch:/api/shopee-ams-list')
+      setPeriod('month')
+      setCustomStart(`${month}-01`)
+      setPage(1)
+      setReloadTick((n) => n + 1)
+    } catch (err) {
+      setImportMsg(err.message || 'Gagal import.')
+    }
+    setUploading(false)
+    if (fileRef.current) fileRef.current.value = ''
+  }
+
   async function pasteSocialTable() {
     const text = pasteText.trim()
     if (!text) {
@@ -1066,6 +1107,60 @@ ${reportAnalysisFormat({
           → tempel di kotak bawah. Bisa diulang tiap halaman.
         </p>
       )}
+      {type === 'affiliate' ? (
+        <div style={{ margin: '-4px 0 12px' }}>
+          <p style={{ margin: '0 0 8px', fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.45 }}>
+            Import Excel atau tempel tabel Performa affiliate AMS. Kreator yang sudah ada ditimpa, bukan ditambah baris baru.
+          </p>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 8 }}>
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".xlsx,.xls,.csv"
+              hidden
+              onChange={(e) => importAffiliates({ file: e.target.files?.[0] })}
+            />
+            <button
+              type="button"
+              disabled={uploading}
+              onClick={() => fileRef.current?.click()}
+              className="btn-primary"
+              style={{ padding: '8px 14px', fontSize: 12 }}
+            >
+              {uploading ? 'Mengunggah…' : 'Import Excel'}
+            </button>
+            {importMsg ? <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{importMsg}</span> : null}
+          </div>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+            <textarea
+              value={pasteText}
+              onChange={(e) => setPasteText(e.target.value)}
+              placeholder="Tempel copy tabel Performa affiliate AMS di sini (Ctrl+V)."
+              rows={4}
+              style={{
+                flex: 1,
+                minHeight: 88,
+                border: '1px solid var(--border-default)',
+                borderRadius: 10,
+                padding: '10px 12px',
+                fontSize: 12,
+                fontFamily: 'inherit',
+                resize: 'vertical',
+                color: 'var(--text-primary)',
+              }}
+            />
+            <button
+              type="button"
+              disabled={uploading}
+              onClick={() => importAffiliates({ paste: pasteText })}
+              className="btn-primary"
+              style={{ padding: '10px 14px', fontSize: 12, whiteSpace: 'nowrap' }}
+            >
+              {uploading ? 'Memasukkan…' : 'Masukkan'}
+            </button>
+          </div>
+        </div>
+      ) : null}
       {type === 'content' && isSocialContent(channel) && (
         <div style={{ margin: '-4px 0 12px' }}>
         <div style={{
